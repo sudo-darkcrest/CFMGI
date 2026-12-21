@@ -1,0 +1,135 @@
+// Every balance number lives here so the game can be tuned in one place.
+
+export const SAVE_VERSION = 1;
+
+/** Rating keys, in the order they are stored in Player.ratings. */
+export const RATING_KEYS = [
+  // Physical
+  'spd', 'acc', 'agi', 'str', 'jmp', 'sta', 'inj',
+  // Passing
+  'thp', 'sac', 'mac', 'dac', 'tor', 'pkt', 'rls',
+  // Ball carrier
+  'car', 'vis', 'elu', 'btk', 'trk', 'jkm', 'spm',
+  // Receiving
+  'cth', 'srr', 'mrr', 'drr', 'rel', 'cit', 'spc',
+  // Blocking
+  'pbk', 'rbk', 'ibl', 'lbk',
+  // Defense
+  'tak', 'hpw', 'pur', 'prc', 'bsh', 'pmv', 'fmv', 'mcv', 'zcv', 'prs',
+  // Kicking
+  'kpw', 'kac', 'ppw', 'pac',
+  // Mental
+  'iq', 'awr', 'cmp', 'ldr', 'wrk', 'cch',
+] as const;
+
+export type RKey = (typeof RATING_KEYS)[number];
+
+export const RATING_NAMES: Record<RKey, string> = {
+  spd: 'Speed', acc: 'Acceleration', agi: 'Agility', str: 'Strength', jmp: 'Jumping', sta: 'Stamina', inj: 'Injury resistance',
+  thp: 'Throw power', sac: 'Short accuracy', mac: 'Medium accuracy', dac: 'Deep accuracy', tor: 'Throw on the run', pkt: 'Pocket presence', rls: 'Release',
+  car: 'Carrying', vis: 'Vision', elu: 'Elusiveness', btk: 'Break tackle', trk: 'Trucking', jkm: 'Juke', spm: 'Spin',
+  cth: 'Catching', srr: 'Short routes', mrr: 'Medium routes', drr: 'Deep routes', rel: 'Release off line', cit: 'Catch in traffic', spc: 'Spectacular catch',
+  pbk: 'Pass block', rbk: 'Run block', ibl: 'Impact block', lbk: 'Lead block',
+  tak: 'Tackle', hpw: 'Hit power', pur: 'Pursuit', prc: 'Play recognition', bsh: 'Block shedding', pmv: 'Power rush', fmv: 'Finesse rush', mcv: 'Man coverage', zcv: 'Zone coverage', prs: 'Press',
+  kpw: 'Kick power', kac: 'Kick accuracy', ppw: 'Punt power', pac: 'Punt accuracy',
+  iq: 'Football IQ', awr: 'Awareness', cmp: 'Composure', ldr: 'Leadership', wrk: 'Work ethic', cch: 'Coachability',
+};
+
+export const RATING_GROUPS: { name: string; keys: RKey[] }[] = [
+  { name: 'Physical', keys: ['spd', 'acc', 'agi', 'str', 'jmp', 'sta', 'inj'] },
+  { name: 'Passing', keys: ['thp', 'sac', 'mac', 'dac', 'tor', 'pkt', 'rls'] },
+  { name: 'Ball carrier', keys: ['car', 'vis', 'elu', 'btk', 'trk', 'jkm', 'spm'] },
+  { name: 'Receiving', keys: ['cth', 'srr', 'mrr', 'drr', 'rel', 'cit', 'spc'] },
+  { name: 'Blocking', keys: ['pbk', 'rbk', 'ibl', 'lbk'] },
+  { name: 'Defense', keys: ['tak', 'hpw', 'pur', 'prc', 'bsh', 'pmv', 'fmv', 'mcv', 'zcv', 'prs'] },
+  { name: 'Kicking', keys: ['kpw', 'kac', 'ppw', 'pac'] },
+  { name: 'Mental', keys: ['iq', 'awr', 'cmp', 'ldr', 'wrk', 'cch'] },
+];
+
+export const POSITIONS = ['QB', 'RB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT', 'DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS', 'K', 'P'] as const;
+
+/**
+ * Overall (OVR) weights per position. OVR = weighted average of these ratings.
+ * Ratings not listed don't count toward OVR (they still matter in the sim).
+ */
+export const OVR_WEIGHTS: Record<(typeof POSITIONS)[number], Partial<Record<RKey, number>>> = {
+  QB: { thp: 3, sac: 3, mac: 3, dac: 2, tor: 1.5, pkt: 2, rls: 1, awr: 2, iq: 1.5, spd: 0.5, agi: 0.5 },
+  RB: { spd: 2.5, acc: 2, agi: 1.5, car: 2, vis: 2, elu: 1.5, btk: 1.5, trk: 1, jkm: 1, cth: 0.5, awr: 0.5 },
+  FB: { lbk: 3, rbk: 2, ibl: 1.5, str: 2, car: 1, trk: 1, cth: 0.5, awr: 1 },
+  WR: { spd: 2.5, acc: 1, agi: 1, cth: 3, srr: 1.5, mrr: 1.5, drr: 1.5, rel: 1.5, cit: 1, spc: 0.5, jmp: 0.5 },
+  TE: { cth: 2.5, rbk: 1.5, pbk: 1, srr: 1.5, mrr: 1, cit: 1.5, str: 1, spd: 1, rel: 0.5 },
+  LT: { pbk: 3.5, rbk: 2, str: 2, agi: 1, awr: 1, ibl: 0.5 },
+  LG: { rbk: 3, pbk: 2.5, str: 2.5, ibl: 1, awr: 1 },
+  C: { rbk: 2.5, pbk: 2.5, str: 2, awr: 2, iq: 1 },
+  RG: { rbk: 3, pbk: 2.5, str: 2.5, ibl: 1, awr: 1 },
+  RT: { pbk: 3, rbk: 2.5, str: 2, agi: 1, awr: 1 },
+  DE: { pmv: 2.5, fmv: 2.5, bsh: 2, spd: 1.5, str: 1.5, tak: 1.5, pur: 1, prc: 0.5 },
+  DT: { bsh: 3, str: 3, pmv: 2, tak: 1.5, prc: 1, fmv: 0.5, pur: 0.5 },
+  OLB: { tak: 2, pur: 2, spd: 1.5, prc: 1.5, bsh: 1, zcv: 1, mcv: 0.5, pmv: 0.5, fmv: 0.5, hpw: 0.5 },
+  MLB: { tak: 3, prc: 2.5, pur: 2, bsh: 1.5, hpw: 1, zcv: 1, awr: 1, spd: 0.5 },
+  CB: { mcv: 3, zcv: 2, spd: 2.5, prs: 1.5, agi: 1, acc: 1, prc: 1, cth: 0.5, jmp: 0.5, tak: 0.5 },
+  FS: { zcv: 3, spd: 2, prc: 2, mcv: 1, tak: 1.5, pur: 1, cth: 0.5, hpw: 0.5 },
+  SS: { zcv: 2, tak: 2, hpw: 1.5, prc: 2, spd: 1.5, mcv: 1, pur: 1, str: 0.5 },
+  K: { kpw: 3, kac: 3.5, cmp: 1 },
+  P: { ppw: 3, pac: 3, cmp: 0.5 },
+};
+
+/** Which rating groups a position is "good at"; used when generating players. */
+export const POSITION_STRENGTHS: Record<(typeof POSITIONS)[number], RKey[]> = Object.fromEntries(
+  Object.entries(OVR_WEIGHTS).map(([pos, w]) => [pos, Object.keys(w) as RKey[]]),
+) as Record<(typeof POSITIONS)[number], RKey[]>;
+
+/** Body size ranges per position: [height min, max (in)], [weight min, max (lb)] */
+export const BODY: Record<(typeof POSITIONS)[number], [[number, number], [number, number]]> = {
+  QB: [[72, 78], [200, 235]], RB: [[67, 73], [190, 225]], FB: [[71, 75], [235, 260]], WR: [[69, 77], [175, 215]],
+  TE: [[75, 79], [235, 265]], LT: [[76, 80], [295, 330]], LG: [[74, 78], [300, 335]], C: [[73, 77], [290, 320]],
+  RG: [[74, 78], [300, 335]], RT: [[76, 80], [295, 330]], DE: [[74, 79], [245, 280]], DT: [[73, 77], [285, 330]],
+  OLB: [[72, 76], [220, 250]], MLB: [[72, 76], [230, 255]], CB: [[69, 74], [175, 200]], FS: [[70, 75], [190, 210]],
+  SS: [[70, 75], [195, 220]], K: [[69, 75], [175, 210]], P: [[71, 76], [185, 220]],
+};
+
+/** How many of each position a full roster carries (sums to 85). Lower tiers scale it down. */
+export const ROSTER_TEMPLATE: Record<(typeof POSITIONS)[number], number> = {
+  QB: 4, RB: 5, FB: 2, WR: 10, TE: 4, LT: 3, LG: 3, C: 3, RG: 3, RT: 3,
+  DE: 7, DT: 6, OLB: 7, MLB: 4, CB: 9, FS: 4, SS: 4, K: 2, P: 2,
+};
+
+export const DIVISIONS = [
+  { tier: 1 as const, name: 'Division I', teams: 130, conferences: 10, rosterScale: 1, prestige: [25, 98], ratingMean: 56 },
+  { tier: 2 as const, name: 'Division II', teams: 120, conferences: 10, rosterScale: 0.75, prestige: [10, 60], ratingMean: 52 },
+  { tier: 3 as const, name: 'Division III', teams: 150, conferences: 12, rosterScale: 0.65, prestige: [1, 35], ratingMean: 45 },
+];
+
+/** Ratings for a position's key skills are drawn around this offset above the division mean. */
+export const KEY_SKILL_BONUS = 4;
+export const RATING_SD = 9;
+/** Each class year adds this much to the mean (FR +0, SO +3, JR +6, SR +9). */
+export const YEAR_BONUS = 3;
+/** Team prestige shifts a team's player ratings by (prestige - 50) * this. */
+export const PRESTIGE_RATING_EFFECT = 0.24;
+
+export const DEV_SPEEDS = ['Slow', 'Normal', 'Fast', 'Elite'] as const;
+export const DEV_WEIGHTS = [0.25, 0.5, 0.2, 0.05];
+export const PERSONALITIES = ['Leader', 'Team player', 'Diva', 'Hothead', 'Grinder'] as const;
+export const PERSONALITY_WEIGHTS = [0.12, 0.5, 0.1, 0.08, 0.2];
+
+export const OFF_SCHEMES = ['Air Raid', 'Spread Option', 'Pro Style', 'West Coast', 'Power Run', 'Pistol', 'Flexbone', 'RPO'] as const;
+export const DEF_SCHEMES = ['4-3', '3-4', 'Nickel', '3-3-5', '46', 'Tampa 2'] as const;
+
+export const COACH_BACKGROUNDS = {
+  Recruiter: '+15% weekly recruiting points, recruits trust you faster',
+  'Play caller': 'Better in-game coordinator suggestions, faster play installs',
+  Motivator: 'Higher team morale, better composure in close games',
+  'Program builder': 'Cheaper facility upgrades, boosters give more',
+} as const;
+
+export const DEFAULT_SETTINGS = {
+  careerMode: 'coach' as const,
+  realism: 70,
+  injuries: 60,
+  nil: true,
+  portal: true,
+  playoffSize: 12 as const,
+  sound: true,
+  music: true,
+};

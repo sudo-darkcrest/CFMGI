@@ -1,0 +1,19 @@
+[Unit]
+Description=Gridiron Dynasty accounts and cloud saves
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dude
+WorkingDirectory=/home/dude/gridiron-accounts
+Environment=PORT=8790
+Environment=HOST=127.0.0.1
+Environment=PATH_PREFIX=/gridiron
+Environment=ALLOW_ORIGINS=https://gridiron-dynasty.onrender.com
+ExecStart=/usr/bin/env node /home/dude/gridiron-accounts/accounts.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

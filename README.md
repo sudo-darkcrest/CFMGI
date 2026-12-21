@@ -1,0 +1,53 @@
+# Gridiron Dynasty
+
+A web-based college football head coach game. Build a program one week at a time: recruit, develop players, hire staff, call plays, and play for as many seasons as you like.
+
+The full design is in the [concept document](https://claude.ai/code/artifact/fa681af4-1d8d-498a-8869-08becfdd8c68).
+
+## Status
+
+| Milestone | What it adds | Status |
+| --- | --- | --- |
+| 1. Foundation | Data model, league generator (3 divisions, 400 schools, ~27,500 players), new career (coach creation, Coach or Program mode, pick a school or start at the bottom), local saves, export/import, accounts and cloud saves, roster, team, league and settings screens | Done |
+| 2. Season loop | Schedule, Advance Week, instant sim, box scores, standings, rankings, stats | Next |
+| 3. Play engine | Play-by-play sim, playbooks, play calling, 2D replay | |
+| 4. Program management | Recruiting, scouting fog, development and XP, depth chart, practice, offseason | |
+| 5. Staff and facilities | Coaching and support staff, facilities, budget, prestige, job security | |
+| 6. Depth layer | Transfer portal, NIL, special abilities, play designer, playoffs, bowls, awards, draft | |
+| 7. History and polish | Records, leaderboards, league editor, logo sheets, tutorial, achievements, balance pass | |
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```
+npm install
+npm run dev
+```
+
+Then open the address it prints (usually http://localhost:5173).
+
+Other commands: `npm test` runs the tests, `npm run build` makes the website in `dist/`.
+
+## Put it on the web (Render)
+
+1. On [render.com](https://render.com), click **New** > **Blueprint**, and pick this repository. Render reads `render.yaml` and creates a static site called `gridiron-dynasty`.
+2. Every push to `main` redeploys it automatically.
+3. The site address will be `https://gridiron-dynasty.onrender.com` (if Render gives a different name, put it in `ALLOW_ORIGINS` in `server/gridiron-accounts.service`).
+
+## Accounts and cloud saves (the DL380)
+
+The `server/` folder is the log-in and cloud-save server. It runs on kilo04 next to the Raidbound server and doesn't change it. Setup steps are in [server/README.txt](server/README.txt). In short: copy the folder to kilo04, run `bash install.sh`, then `sudo tailscale funnel --bg --set-path /gridiron http://127.0.0.1:8790`.
+
+The game works fully without it; saves stay in the browser and can be exported as `.gdsave` files.
+
+## Code map
+
+- `src/engine/` game rules and data types (no React). `types.ts` is the data model.
+- `src/data/balance.ts` every tuning number in one place.
+- `src/data/names.ts` name pools for players and fictional schools.
+- `src/gen/league.ts` the league generator.
+- `src/data/db.ts` local saves (IndexedDB). `src/data/account.ts` cloud saves.
+- `src/ui/` the React screens.
+- `server/accounts.js` the accounts server (Node.js, no dependencies).
+- `test/` Vitest tests.
