@@ -27,7 +27,7 @@ const PORT = +process.env.PORT || 8790;
 const HOST = process.env.HOST || '127.0.0.1';
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PREFIX = (process.env.PATH_PREFIX || '/gridiron').replace(/\/$/, '');
-const ORIGINS = (process.env.ALLOW_ORIGINS || 'https://gridiron-dynasty.onrender.com').split(',').map(s => s.trim()).filter(Boolean);
+const ORIGINS = (process.env.ALLOW_ORIGINS || 'https://gridiron-dynasty-118l.onrender.com').split(',').map(s => s.trim()).filter(Boolean);
 const MAX_JSON = 64 * 1024;
 const MAX_SAVE = 48 * 1024 * 1024;      // compressed save; a new league is about 3 MB
 const MAX_SLOTS = 20, MAX_SEASONS = 2000;

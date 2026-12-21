@@ -10,7 +10,7 @@ WorkingDirectory=/home/dude/gridiron-accounts
 Environment=PORT=8790
 Environment=HOST=127.0.0.1
 Environment=PATH_PREFIX=/gridiron
-Environment=ALLOW_ORIGINS=https://gridiron-dynasty.onrender.com
+Environment=ALLOW_ORIGINS=https://gridiron-dynasty-118l.onrender.com
 ExecStart=/usr/bin/env node /home/dude/gridiron-accounts/accounts.js
 Restart=always
 RestartSec=3

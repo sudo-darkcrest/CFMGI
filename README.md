@@ -31,9 +31,7 @@ Other commands: `npm test` runs the tests, `npm run build` makes the website in 
 
 ## Put it on the web (Render)
 
-1. On [render.com](https://render.com), click **New** > **Blueprint**, and pick this repository. Render reads `render.yaml` and creates a static site called `gridiron-dynasty`.
-2. Every push to `main` redeploys it automatically.
-3. The site address will be `https://gridiron-dynasty.onrender.com` (if Render gives a different name, put it in `ALLOW_ORIGINS` in `server/gridiron-accounts.service`).
+The game is live at **https://gridiron-dynasty-118l.onrender.com** (Render static site `gridiron-dynasty`). Every push to `main` redeploys it automatically. `render.yaml` describes the same setup if it ever needs to be recreated.
 
 ## Accounts and cloud saves (the DL380)
 
