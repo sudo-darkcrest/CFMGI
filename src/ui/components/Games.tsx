@@ -7,7 +7,7 @@ import { Logo } from './common';
 import { FieldReplay } from './Field';
 import { useState } from 'react';
 
-export const weekLabel = (w: number) => (w === 14 ? 'Conf. champ' : `Week ${w}`);
+export const weekLabel = (w: number) => (w === 14 ? 'Conf. champ' : w >= 15 ? `Bowl wk ${w - 14}` : `Week ${w}`);
 
 /** "No. 7 Ashford State" style label */
 export function TeamName({ lg, id, short, rank = true }: { lg: League; id: number; short?: boolean; rank?: boolean }) {
@@ -43,7 +43,7 @@ export function GameLine({ lg, g, teamId }: { lg: League; g: Game; teamId: numbe
           <Logo team={lg.teams[opp - 1]} size={20} /><TeamName lg={lg} id={opp} />
         </button>
       </td>
-      <td className="text-xs text-slate-500">{g.kind === 'confChamp' ? 'Championship' : g.rivalry ? 'Rivalry' : g.conf ? 'Conference' : ''}</td>
+      <td className="text-xs text-slate-500">{g.kind === 'confChamp' ? 'Championship' : g.name ? g.name : g.rivalry ? 'Rivalry' : g.conf ? 'Conference' : ''}</td>
       <td className={`text-right font-semibold ${res ? (res.win ? 'text-good' : 'text-bad') : 'text-slate-500'}`}>{res ? res.text : '-'}</td>
     </tr>
   );

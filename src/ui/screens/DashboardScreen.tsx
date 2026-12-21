@@ -79,13 +79,13 @@ export function DashboardScreen() {
               <button className="w-full flex items-center gap-4 text-left" onClick={() => showTeam(opp)}>
                 <Logo team={ot} size={56} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-slate-400 text-sm">{next.neutral ? 'Neutral site vs' : next.home === team.id ? 'Home vs' : 'Away at'}{next.kind === 'confChamp' ? ' · Conference championship' : next.rivalry ? ' · Rivalry game' : ''}</div>
+                  <div className="text-slate-400 text-sm">{next.neutral ? 'Neutral site vs' : next.home === team.id ? 'Home vs' : 'Away at'}{next.kind === 'confChamp' ? ' · Conference championship' : next.name ? ` · ${next.name}` : next.rivalry ? ' · Rivalry game' : ''}</div>
                   <div className="font-display text-2xl truncate"><TeamName lg={lg} id={opp} /></div>
                   <div className="text-sm text-slate-400">{recText(orc)} · Team OVR {teamRatings(lg, ot).ovr} · {ot.offScheme} / {ot.defScheme}</div>
                 </div>
               </button>
             );
-          })() : <p className="text-sm text-slate-400">{lg.phase === 'offseason' ? `The ${lg.season} season is over. Press "Start ${lg.season + 1} season" when you're ready.` : lg.week === 14 ? 'Your season is over. The conference championships are this week.' : 'Bye week.'}</p>}
+          })() : <p className="text-sm text-slate-400">{lg.phase === 'offseason' ? `The ${lg.season} season is over. Press "Start ${lg.season + 1} season" when you're ready.` : lg.week >= 14 ? 'Your season is over. Other teams are still playing: see Bowls & Playoffs.' : 'Bye week.'}</p>}
           {last && (() => { const r = resultFor(last, team.id)!; const opp = last.home === team.id ? last.away : last.home; return (
             <button className="mt-4 w-full text-left text-sm bg-panel2 rounded-lg px-3 py-2 hover:ring-1 hover:ring-accent" onClick={() => showBox(last.id)}>
               Last game: <span className={r.win ? 'text-good font-semibold' : 'text-bad font-semibold'}>{r.text}</span> {last.home === team.id ? 'vs' : '@'} {lg.teams[opp - 1].school} · box score

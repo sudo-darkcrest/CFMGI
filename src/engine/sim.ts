@@ -9,6 +9,7 @@ import { rating } from './player';
 import { clamp, type Rng } from './rng';
 import { depthChart } from './team';
 import { staffEdge } from './staff';
+import { abilityValue } from './abilities';
 import type { Game, League, Player, Position, Team, TeamBox } from './types';
 
 export const SI: Record<StatKey, number> = Object.fromEntries(STAT_KEYS.map((k, i) => [k, i])) as Record<StatKey, number>;
@@ -42,6 +43,9 @@ export function unitFor(lg: League, team: Team): Unit {
   const runDef = avg([...dts, ...des, ...mlb, ...olbs].map(p => (rating(p, 'tak') + rating(p, 'bsh') + p.ovr) / 3));
   // coordinators, analysts and the head coach
   const e = staffEdge(lg, team);
+  // special abilities, roughly
+  const ao = abilityValue([qb, ...rbs, ...wrs, ...te, ...ol]) / 3, ad = abilityValue([...des, ...dts, ...olbs, ...mlb, ...cbs, ...safeties]) / 3;
+  e.off += ao; e.def += ad;
   return {
     team, depth, passRate: PASS_RATE[team.offScheme] ?? 0.5, passOff: passOff + e.off, runOff: runOff + e.off, passDef: passDef + e.def, runDef: runDef + e.def,
     qb, rbs, targets: [...wrs, ...te, ...rbs.slice(0, 1)], ol,

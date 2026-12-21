@@ -13,6 +13,7 @@ import { startSeason } from '../engine/season';
 import { emptyRecruiting } from '../engine/recruiting';
 import { fitPayroll, genStaff, generateStaffs, invalidateStaff, staffIn } from '../engine/staff';
 import { emptyFinance, emptyJob, seasonStartProgram, setupUserCoach } from '../engine/program';
+import { resetNil } from '../engine/portal';
 import type { Coach, Conference, Division, Facilities, Job, League, NewGameOptions, Player, Team } from '../engine/types';
 
 function abbrOf(name: string): string {
@@ -183,6 +184,7 @@ export function generateLeague(opts: NewGameOptions): League {
     games: [], seasonStats: {}, polls: [], history: [], alumni: [], news: [],
     recruiting: emptyRecruiting(2028), practice: { focus: 'balanced', auto: true, autoSkill: true }, offStep: 0,
     staff: [], staffAuto: true, staffOffers: [],
+    post: null, awards: [], drafts: [], portal: { entries: [], met: {}, log: [] }, nil: { budget: 0, spent: 0 }, customPlays: [],
     finance: emptyFinance(teams[userTeamId - 1]),
     job: undefined as unknown as Job,
   };
@@ -239,6 +241,7 @@ export function setUserTeam(lg: League, teamId: number): void {
     lg.finance.auto = true;
     lg.job = { ...emptyJob(lg), tree: lg.job?.tree ?? [] };
     if (lg.phase === 'preseason') seasonStartProgram(lg, rng);
+    if (lg.nil) resetNil(lg);
     lg.rngState = rng.state();
   }
 }

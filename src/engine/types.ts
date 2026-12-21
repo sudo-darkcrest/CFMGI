@@ -54,6 +54,10 @@ export interface Player {
   ovr: number;
   /** finished seasons, newest last (this season's numbers live in League.seasonStats) */
   career: CareerLine[];
+  /** honors, e.g. "2028 All-American (1st team)" (milestone 6) */
+  awards?: string[];
+  /** a transfer who joined this season */
+  transfer?: { from: number; season: number };
 }
 
 /** One season of a player's stats, in STAT_KEYS order. */
@@ -62,6 +66,9 @@ export interface CareerLine { season: number; teamId: number; year: ClassYear; o
 /** A former player of the user's program, kept for the record books. */
 export interface Alumnus {
   id: number; first: string; last: string; pos: Position; teamId: number; lastSeason: number; ovr: number; career: CareerLine[];
+  awards?: string[];
+  /** e.g. "Round 1, pick 7 by the Metro Hawks" */
+  drafted?: string;
 }
 
 export interface TeamBox {
@@ -79,7 +86,7 @@ export interface TeamBox {
 /** A player's line in one game, in STAT_KEYS order (only kept for the user's games). */
 export interface PlayerGameLine { id: number; teamId: number; stats: number[] }
 
-export type GameKind = 'regular' | 'confChamp';
+export type GameKind = 'regular' | 'confChamp' | 'bowl' | 'playoff';
 
 export interface Game {
   id: number;
@@ -93,6 +100,10 @@ export interface Game {
   conf: boolean;
   rivalry: boolean;
   played: boolean;
+  /** bowl or playoff round name */
+  name?: string;
+  /** playoff round, 0 = first */
+  round?: number;
   seed?: number;
   home_box?: TeamBox;
   away_box?: TeamBox;
@@ -111,7 +122,7 @@ export interface SeasonSummary {
   /** final #1 in each division's poll */
   divisionNo1: { divisionId: number; teamId: number; record: string }[];
   confChamps: { conferenceId: number; teamId: number }[];
-  user: { teamId: number; record: string; confRecord: string; finalRank: number | null; confChamp: boolean };
+  user: { teamId: number; record: string; confRecord: string; finalRank: number | null; confChamp: boolean; post?: string };
 }
 
 export interface NewsItem { season: number; week: number; text: string; teamIds: number[] }
@@ -148,6 +159,8 @@ export interface Team {
   defScheme: string;
   /** roster player ids */
   roster: number[];
+  /** season a new head coach took over (players may transfer) */
+  newCoach?: number;
 }
 
 export interface Conference { id: number; name: string; abbr: string; divisionId: number; teamIds: number[]; tvDeal: number }
@@ -235,7 +248,16 @@ export interface League {
   /** facility upgrade under construction */
   build?: { fac: string; toLevel: number; weeksLeft: number; cost: number };
   job: Job;
-  /** offseason steps done: 0 season over, 1 coaching carousel, 2 departures, 3 signing day, 4 training camp */
+  /** this season's playoffs and bowls (milestone 6) */
+  post: Postseason | null;
+  /** national awards and All-Americans by season (all-conference teams kept for the latest season only) */
+  awards: SeasonAwards[];
+  drafts: DraftClass[];
+  portal: PortalState;
+  nil: { budget: number; spent: number };
+  /** plays you drew in the play designer */
+  customPlays: CustomPlay[];
+  /** offseason steps done: 0 season over, 1 coaching carousel, 2 departures and draft, 3 transfer portal, 4 signing day, 5 training camp */
   offStep: number;
 }
 
@@ -261,6 +283,8 @@ export interface Prospect {
   hcVisit?: boolean;
   /** the game id of a scheduled campus visit */
   visit?: number;
+  /** NIL money you promised him */
+  nil?: number;
 }
 
 export interface RecruitingState {
@@ -401,4 +425,74 @@ export interface Job {
   review?: string[];
   /** fired this offseason: you must take one of the offers before the new season */
   fired?: boolean;
+}
+
+/* ---------------- postseason, awards, draft, portal, plays (milestone 6) ---------------- */
+
+export interface Bracket {
+  divisionId: number;
+  /** team ids in seed order (seed 1 first) */
+  seeds: number[];
+  /** rounds[r] = team ids in bracket order (0 = bye or not decided yet); the last round holds the champion */
+  rounds: number[][];
+  champion?: number;
+}
+
+export interface Postseason {
+  brackets: Bracket[];
+  /** first week of the postseason (bowls and the first playoff round) */
+  startWeek: number;
+}
+
+export interface AwardEntry {
+  /** award id: poy, coy, froy, pos:QB, aa1, aa2, aa3, ac (all-conference) */
+  k: string;
+  d: number;
+  c?: number;
+  pid: number;
+  name: string;
+  pos: string;
+  teamId: number;
+  note?: string;
+}
+export interface SeasonAwards { season: number; list: AwardEntry[]; finalists?: { d: number; pid: number; name: string; pos: string; teamId: number; note: string }[] }
+
+/** [round, pick, player name, position, college team id, ovr, pro team index] */
+export type DraftPick = [number, number, string, string, number, number, number];
+export interface DraftClass { season: number; picks: DraftPick[] }
+
+export interface PortalEntry {
+  pid: number;
+  from: number;
+  /** your scouts have seen him: true ratings shown */
+  scouted?: boolean;
+  /** you offered him a spot */
+  offered?: boolean;
+  /** NIL money you offered */
+  nil?: number;
+  /** where he signed (filled when the portal closes) */
+  to?: number;
+}
+export interface PortalState {
+  entries: PortalEntry[];
+  /** retention meetings held this season (player id -> result) */
+  met: Record<number, 'stayed' | 'leaving' | 'nil'>;
+  /** last window's moves, for the report */
+  log: string[];
+}
+
+export interface CustomPlay {
+  id: string;
+  name: string;
+  /** player spots: role, yards off the ball (negative = backfield), yards from the middle */
+  spots: [string, number, number][];
+  /** route (or block / run) per role */
+  routes: Record<string, string>;
+  /** QB reads in order */
+  reads: string[];
+  kind: 'pass' | 'run' | 'screen';
+  playAction: boolean;
+  /** run plays: ball carrier and direction */
+  carrier?: string;
+  dir?: number;
 }

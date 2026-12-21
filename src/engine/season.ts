@@ -14,7 +14,11 @@ import { classRank, classScores, earlySigning, generateClass, recruitWeek, signi
 import { rosterOf, teamRatings } from './team';
 import { academicPrestige, campMult, clearEffectCache, staffWeek } from './staff';
 import { acceptJob, autoBuild, coachingCarousel, coachXp, progressBuild, resolveStaffOffers, seasonReview, seasonStartProgram, weeklyFinance } from './program';
-import { COACH, FACILITY_INFO } from '../data/balance';
+import { COACH, FACILITY_INFO, POSTSEASON } from '../data/balance';
+import { advancePlayoffs, startPostseason } from './postseason';
+import { runDraft, seasonAwards } from './awards';
+import { checkAbilities } from './abilities';
+import { closePortal, openPortal, resetNil } from './portal';
 import type { ClassYear, Game, League, Player, PlayLog, Position, TeamRecord } from './types';
 
 /* ---------------- records and standings ---------------- */
@@ -49,7 +53,7 @@ export function confStandings(lg: League, confId: number, recs = records(lg)) {
 
 /* ---------------- polls ---------------- */
 
-export function computePoll(lg: League, divisionId: number, weeksPlayed: number, recs = records(lg)): number[] {
+export function computePoll(lg: League, divisionId: number, weeksPlayed: number, recs = records(lg), size: number = SEASON.pollSize): number[] {
   const teams = lg.teams.filter(t => t.divisionId === divisionId);
   const pre = Math.max(0, POLL.preseasonWeight - weeksPlayed * POLL.fadePerWeek);
   const margins = new Map<number, number[]>();
@@ -71,7 +75,7 @@ export function computePoll(lg: League, divisionId: number, weeksPlayed: number,
     const results = r.w + r.l ? pct(r.w, r.l) * 60 + (m.reduce((a, b) => a + b, 0) / Math.max(1, m.length)) * 0.6 + sos * 25 - r.l * 4 : 0;
     return { id: t.id, s: results + opinion * pre * 1.2 };
   });
-  return score.sort((a, b) => b.s - a.s).slice(0, SEASON.pollSize).map(x => x.id);
+  return score.sort((a, b) => b.s - a.s).slice(0, size).map(x => x.id);
 }
 
 export function rankOf(lg: League, teamId: number, week = lg.polls.length - 1): number | null {
@@ -91,6 +95,9 @@ export function startSeason(lg: League): void {
   lg.phase = 'preseason';
   lg.polls = [lg.divisions.map(d => computePoll(lg, d.id, 0))];
   lg.offStep = 0;
+  lg.post = null;
+  lg.portal.met = {};
+  if (lg.nil) resetNil(lg);
   generateClass(lg, rng);
   if (lg.job && lg.finance) seasonStartProgram(lg, rng);
   lg.rngState = rng.state();
@@ -201,13 +208,37 @@ export function advanceWeek(lg: League): WeekReport {
     lg.week = SEASON.champWeek;
     lg.phase = 'postseason';
     headlines.push('The regular season is over. Conference championship games are set.');
+  } else if (week === SEASON.champWeek) {
+    const poll = lg.polls[lg.polls.length - 1];
+    headlines.push(...startPostseason(lg, recs, d => {
+      // the committee: this week's poll, then everyone else in order
+      const full = computePoll(lg, d, week, recs, 400);
+      const top = poll[d - 1];
+      return [...top, ...full.filter(id => !top.includes(id))];
+    }));
+    headlines.push('Bowl season is here: the playoff brackets and bowl matchups are set.');
+    lg.week = week + 1;
+    lg.phase = 'postseason';
   } else {
-    endSeason(lg, records(lg));
-    earlySigning(lg);
-    lg.week = SEASON.champWeek + 1;
-    lg.phase = 'offseason';
-    lg.offStep = 0;
-    headlines.push(`The ${lg.season} season is complete. The early signing period has closed.`);
+    const r = advancePlayoffs(lg, week);
+    headlines.push(...r.headlines);
+    if (r.more) lg.week = week + 1;
+    else {
+      // champions go to the top of the final poll
+      const last = lg.polls[lg.polls.length - 1];
+      for (const b of lg.post?.brackets ?? []) {
+        if (!b.champion) continue;
+        const list = last[b.divisionId - 1].filter(id => id !== b.champion);
+        last[b.divisionId - 1] = [b.champion, ...list].slice(0, SEASON.pollSize);
+      }
+      endSeason(lg, records(lg));
+      headlines.push(...seasonAwards(lg));
+      earlySigning(lg);
+      lg.week = week + 1;
+      lg.phase = 'offseason';
+      lg.offStep = 0;
+      headlines.push(`The ${lg.season} season is complete. The early signing period has closed.`);
+    }
   }
   lg.rngState = rng.state();
   trimNews(lg);
@@ -234,6 +265,7 @@ function endSeason(lg: League, recs: Map<number, TeamRecord>) {
     return { conferenceId: lg.teams[w - 1].conferenceId, teamId: w };
   });
   const me = recs.get(lg.userTeamId)!;
+  const post = postText(lg, lg.userTeamId);
   lg.history.push({
     season: lg.season,
     divisionNo1: lg.divisions.map(d => ({ divisionId: d.id, teamId: finalPoll[d.id - 1][0], record: recText(recs.get(finalPoll[d.id - 1][0])!) })),
@@ -241,6 +273,7 @@ function endSeason(lg: League, recs: Map<number, TeamRecord>) {
     user: {
       teamId: lg.userTeamId, record: recText(me), confRecord: `${me.cw}-${me.cl}`,
       finalRank: rankOf(lg, lg.userTeamId), confChamp: confChamps.some(c => c.teamId === lg.userTeamId),
+      ...(post ? { post } : {}),
     },
   });
   // prestige moves with results and drifts slowly toward the division's middle
@@ -251,6 +284,15 @@ function endSeason(lg: League, recs: Map<number, TeamRecord>) {
     let delta = (r.w - r.l) / 2 * PRESTIGE.perWinAbove500 + (mid - t.prestige) * PRESTIGE.drift;
     if (confChamps.some(c => c.teamId === t.id)) delta += PRESTIGE.confTitle;
     if (finalPoll[t.divisionId - 1][0] === t.id) delta += PRESTIGE.no1;
+    // the postseason
+    for (const g of lg.games) {
+      if ((g.kind !== 'bowl' && g.kind !== 'playoff') || !g.played || (g.home !== t.id && g.away !== t.id)) continue;
+      const won = (g.home === t.id) === (g.home_box!.pts > g.away_box!.pts);
+      if (g.kind === 'bowl' && won) delta += POSTSEASON.bowlWinPrestige;
+      if (g.kind === 'playoff' && won) delta += POSTSEASON.playoffPrestige / 4;
+    }
+    if (lg.post?.brackets.some(b => b.seeds.includes(t.id))) delta += POSTSEASON.playoffPrestige / 2;
+    if (lg.post?.brackets.some(b => b.champion === t.id)) delta += POSTSEASON.titlePrestige;
     // graduation rate: the academic center and (for schools that have one) the academic advisor
     delta += (t.facilities.academic - 5) * 0.1 + academicPrestige(lg, t);
     t.prestige = Math.round(clamp(t.prestige + delta, d.prestige[0], d.prestige[1]));
@@ -258,9 +300,20 @@ function endSeason(lg: League, recs: Map<number, TeamRecord>) {
 }
 
 
+/** "Won the Sunburst Bowl", "Lost in the playoff semifinal", "National champions" */
+export function postText(lg: League, teamId: number): string | undefined {
+  if (lg.post?.brackets.some(b => b.champion === teamId)) return 'National champions';
+  const gs = lg.games.filter(g => (g.kind === 'bowl' || g.kind === 'playoff') && g.played && (g.home === teamId || g.away === teamId)).sort((a, b) => a.week - b.week);
+  const g = gs[gs.length - 1];
+  if (!g) return undefined;
+  const won = (g.home === teamId) === (g.home_box!.pts > g.away_box!.pts);
+  if (g.kind === 'bowl') return `${won ? 'Won' : 'Lost'} the ${g.name}`;
+  return `Lost in the ${(g.name ?? 'playoff').replace(/^.* · /, '').replace('Playoff ', 'playoff ').toLowerCase()}`;
+}
+
 /* ---------------- the offseason, one step per click ---------------- */
 
-export const OFFSEASON_STEPS = ['Coaching carousel', 'Departures', 'Signing Day', 'Training camp', 'New season'] as const;
+export const OFFSEASON_STEPS = ['Coaching carousel', 'Departures and draft', 'Transfer portal', 'Signing Day', 'Training camp', 'New season'] as const;
 
 /** Run the next offseason step and report what happened. */
 export function offseasonStep(lg: League): WeekReport {
@@ -268,8 +321,9 @@ export function offseasonStep(lg: League): WeekReport {
   let report: WeekReport;
   if (lg.offStep === 0) report = carousel(lg, rng);
   else if (lg.offStep === 1) report = departures(lg, rng);
-  else if (lg.offStep === 2) report = nationalSigningDay(lg, rng);
-  else if (lg.offStep === 3) report = camp(lg, rng);
+  else if (lg.offStep === 2) report = portalStep(lg, rng);
+  else if (lg.offStep === 3) report = nationalSigningDay(lg, rng);
+  else if (lg.offStep === 4) report = camp(lg, rng);
   else report = beginSeason(lg, rng);
   if (lg.phase === 'offseason') {
     lg.offStep++;
@@ -328,6 +382,7 @@ function departures(lg: League, rng: Rng): WeekReport {
     if (s && s[SI.gp] > 0) p.career.push({ season, teamId: p.teamId, year: p.year, ovr: p.ovr, stats: s });
   }
   const grads: string[] = [], pros: string[] = [], shirts: string[] = [];
+  const leaving: Player[] = [];
   for (const t of lg.teams) {
     const keep: number[] = [];
     const mine = t.id === lg.userTeamId;
@@ -344,8 +399,9 @@ function departures(lg: League, rng: Rng): WeekReport {
       const early = p.year === 'JR' && t.divisionId === 1 && p.ovr >= DEVELOP.draftOvr && rng.chance(DEVELOP.draftChance);
       const next = NEXT_YEAR[p.year];
       if (!next || early) {
+        leaving.push(p);
         if (mine) {
-          lg.alumni.push({ id: p.id, first: p.first, last: p.last, pos: p.pos, teamId: t.id, lastSeason: season, ovr: p.ovr, career: p.career });
+          lg.alumni.push({ id: p.id, first: p.first, last: p.last, pos: p.pos, teamId: t.id, lastSeason: season, ovr: p.ovr, career: p.career, ...(p.awards ? { awards: p.awards } : {}) });
           (early ? pros : grads).push(`${nm(p)}, ${p.ovr} OVR`);
         }
         delete lg.players[id];
@@ -357,13 +413,29 @@ function departures(lg: League, rng: Rng): WeekReport {
     t.roster = keep;
     if (t.depth) for (const pos of Object.keys(t.depth) as Position[]) t.depth[pos] = t.depth[pos]!.filter(id => lg.players[id]);
   }
+  const draft = runDraft(lg, rng, leaving);
+  const portal = openPortal(lg, rng);
   const sections = [
     ...(left.length ? [{ title: 'Staff departures', lines: left }] : []),
+    { title: `Pro draft: ${draft.mine.length} of your players picked`, lines: draft.mine.length ? draft.mine : ['None of your players were drafted this year.'] },
+    ...(portal.mine.length ? [{ title: `Entered the transfer portal (${portal.mine.length})`, lines: portal.mine }] : []),
     { title: `Graduated (${grads.length})`, lines: grads },
     ...(pros.length ? [{ title: 'Left early for the pros', lines: pros }] : []),
     { title: `Redshirted (${shirts.length}): played ${DEVELOP.redshirtGames} games or fewer, keep a year`, lines: shirts },
   ];
-  return { week: 0, title: 'Departures', headlines: [`${grads.length + pros.length} players left your program. National Signing Day is next.`], sections };
+  return { week: 0, title: 'Departures and the draft', headlines: [`${grads.length + pros.length} players left your program. The transfer portal is open: ${portal.total} players are looking for a new school (see the Transfer Portal screen).`], sections };
+}
+
+function portalStep(lg: League, rng: Rng): WeekReport {
+  const r = closePortal(lg, rng);
+  return {
+    week: 0, title: 'Transfer portal',
+    headlines: [`The portal closed: ${r.signed} players found new schools. You added ${r.mine.length}. National Signing Day is next.`],
+    sections: [
+      { title: `Transfers you signed (${r.mine.length})`, lines: r.mine.length ? r.mine : ['Nobody this time.'] },
+      ...(r.lost.length ? [{ title: 'Ones that got away', lines: r.lost }] : []),
+    ],
+  };
 }
 
 function nationalSigningDay(lg: League, rng: Rng): WeekReport {
@@ -424,11 +496,14 @@ function nationalSigningDay(lg: League, rng: Rng): WeekReport {
 
 function camp(lg: League, rng: Rng): WeekReport {
   const gains: { p: Player; g: number }[] = [];
+  const unlocked: string[] = [];
   for (const t of lg.teams) {
     const mult = campMult(lg, t) * (0.95 + t.facilities.nutrition / 100);
     for (const id of t.roster) {
       const p = lg.players[id];
       const g = trainingCamp(rng, p, t.facilities.weightRoom, mult);
+      const got = checkAbilities(p, rng);
+      if (got.length && t.id === lg.userTeamId) unlocked.push(`${nm(p)}: ${got.join(', ')}`);
       if (t.id === lg.userTeamId) gains.push({ p, g });
     }
   }
@@ -437,7 +512,10 @@ function camp(lg: League, rng: Rng): WeekReport {
   return {
     week: 0, title: 'Training camp',
     headlines: [`Your players gained ${avg.toFixed(1)} OVR on average.`],
-    sections: [{ title: 'Biggest jumps', lines: gains.slice(0, 10).map(x => `${nm(x.p)} (${x.p.year}): +${x.g} to ${x.p.ovr} OVR`) }],
+    sections: [
+      { title: 'Biggest jumps', lines: gains.slice(0, 10).map(x => `${nm(x.p)} (${x.p.year}): +${x.g} to ${x.p.ovr} OVR`) },
+      ...(unlocked.length ? [{ title: 'New special abilities', lines: unlocked }] : []),
+    ],
   };
 }
 

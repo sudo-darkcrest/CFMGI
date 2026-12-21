@@ -14,7 +14,7 @@ export function RankingsScreen() {
   const poll = lg.polls[w]?.[div - 1] ?? [];
   const prev = w > 0 ? lg.polls[w - 1]?.[div - 1] ?? [] : [];
   const recs = records(lg);
-  const label = (i: number) => (i === 0 ? 'Preseason' : i === 14 ? 'Final' : `After week ${i}`);
+  const label = (i: number) => (i === 0 ? 'Preseason' : lg.phase === 'offseason' && i === lg.polls.length - 1 ? 'Final' : i === 14 ? 'After championships' : i > 14 ? `After bowl week ${i - 14}` : `After week ${i}`);
   return (
     <div className="space-y-4 max-w-4xl">
       <div className="flex flex-wrap gap-2 items-center">

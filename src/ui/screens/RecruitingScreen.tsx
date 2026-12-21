@@ -9,6 +9,8 @@ import { rating } from '../../engine/player';
 import type { League, Prospect } from '../../engine/types';
 import { Logo, Section, Stars, Tip } from '../components/common';
 import { useGame, useLeague } from '../store';
+import { nilOn, nilPrice, nilRecruit, nilRecruitBlocked } from '../../engine/portal';
+import { fmtMoney } from '../../engine/team';
 
 const ACTIONS: { a: RecruitAction; short: string }[] = [
   { a: 'call', short: 'Call' }, { a: 'coach', short: 'Coach' }, { a: 'hc', short: 'HC visit' },
@@ -121,6 +123,16 @@ function ActionButtons({ lg, pr }: { lg: League; pr: Prospect }) {
           </button>
         );
       })}
+      {nilOn(lg) && (() => {
+        const why = nilRecruitBlocked(lg, pr);
+        return (
+          <button disabled={!!why} title={why || `NIL deal: ${fmtMoney(nilPrice(lg, pr.p.stars))} from your NIL budget. A big interest boost.`}
+            className="px-1.5 py-0.5 rounded text-[11px] border border-line bg-panel2 hover:border-accent disabled:opacity-35 disabled:hover:border-line"
+            onClick={() => touch(l => notify(nilRecruit(l, pr.p.id)))}>
+            {pr.nil ? 'NIL ✓' : 'NIL'}
+          </button>
+        );
+      })()}
     </div>
   );
 }
@@ -199,6 +211,7 @@ export function RecruitingScreen() {
         <div><div className="text-xs text-slate-400">Class of</div><div className="font-display text-2xl">{r.classOf}</div></div>
         <div><div className="text-xs text-slate-400"><Tip tip="Spend them on calls, visits and offers. They refill every week; unspent points are lost.">Recruiting points</Tip></div><div className="font-display text-2xl">{r.points} <span className="text-base text-slate-400">/ {r.budget}</span></div></div>
         <div><div className="text-xs text-slate-400"><Tip tip="Each scouting pass uses 5 hours and narrows a prospect's rating ranges.">Scouting hours</Tip></div><div className="font-display text-2xl">{r.hours} <span className="text-base text-slate-400">/ {r.hoursBudget}</span></div></div>
+        {nilOn(lg) && <div><div className="text-xs text-slate-400"><Tip tip="NIL money for recruits, transfers and keeping your own stars. It refills each season. Going over costs you money from the bank and team chemistry.">NIL left</Tip></div><div className={`font-display text-2xl ${lg.nil.spent > lg.nil.budget ? 'text-bad' : ''}`}>{fmtMoney(Math.max(0, lg.nil.budget - lg.nil.spent))} <span className="text-base text-slate-400">/ {fmtMoney(lg.nil.budget)}</span></div></div>}
         <div><div className="text-xs text-slate-400">Your class</div><div className="font-display text-2xl">{mine.length} commits{rank ? <span className="text-base text-slate-400"> · No. {rank}</span> : ''}</div></div>
         <label className="flex items-center gap-2 text-sm ml-auto cursor-pointer">
           <input type="checkbox" checked={r.auto} onChange={e => touch(l => { l.recruiting.auto = e.target.checked; })} />

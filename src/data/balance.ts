@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -310,7 +310,7 @@ export const PRACTICE: Record<string, { name: string; desc: string; positions: s
 
 /* ---------------- Milestone 5: staff, facilities, money and job security ---------------- */
 
-export type StaffRole = 'OC' | 'DC' | 'STC' | 'RC' | 'QB' | 'RB' | 'WR' | 'TE' | 'OL' | 'DL' | 'LB' | 'DB' | 'GA' | 'STR' | 'NUT' | 'ACA' | 'PER' | 'VID';
+export type StaffRole = 'OC' | 'DC' | 'STC' | 'RC' | 'QB' | 'RB' | 'WR' | 'TE' | 'OL' | 'DL' | 'LB' | 'DB' | 'GA' | 'STR' | 'NUT' | 'ACA' | 'PER' | 'VID' | 'NIL';
 
 export interface PerkDef { id: string; name: string; desc: string }
 export interface RoleDef {
@@ -354,6 +354,7 @@ export const STAFF_ROLES: Record<StaffRole, RoleDef> = {
   ACA: { name: 'Academic advisor', group: 'support', count: 1, keys: ['mot', 'dev'], effect: 'Graduation rate: a little program prestige every year.', salary: [60_000, 180_000], perks: [{ id: 'honor', name: 'Honor Roll', desc: '+0.3 program prestige a year per rank' }] },
   PER: { name: 'Director of player personnel', group: 'support', count: 1, keys: ['scout', 'rec'], effect: 'Extra scouting hours.', salary: [90_000, 350_000], perks: [{ id: 'eye', name: 'Eye for Talent', desc: '+3 scouting hours a week per rank' }] },
   VID: { name: 'Video and analytics director', group: 'support', count: 1, keys: ['scout', 'call'], effect: 'Opponent tendency reports: small edge on both sides of the ball.', salary: [70_000, 300_000], perks: [{ id: 'tendency', name: 'Tendency Reports', desc: '+0.4 offense and defense rating in games per rank' }] },
+  NIL: { name: 'NIL / collective director', group: 'support', count: 1, keys: ['rec', 'mot'], effect: 'A bigger NIL budget from your collective each year.', salary: [80_000, 300_000], perks: [{ id: 'collective', name: 'Deep Pockets', desc: '+5% NIL budget per rank' }] },
 };
 export const STAFF_ORDER = Object.keys(STAFF_ROLES) as StaffRole[];
 /** roles every computer-run school fills (the rest count as average for them) */
@@ -427,4 +428,106 @@ export const JOB = {
   offerAbove: 65,
   /** CPU schools fire their head coach after a season this bad (wins at most) with this chance */
   cpuFireWins: 3, cpuFireChance: 0.35, cpuRetireAge: 70,
+};
+
+/* ---------------- Milestone 6: postseason, awards, draft, abilities, portal, NIL ---------------- */
+
+export const POSTSEASON = {
+  /** teams need this many wins for a bowl */
+  bowlWins: 6,
+  /** payouts as a share of the school's budget */
+  bowlPayout: [0.06, 0.02], // top bowl .. smallest bowl
+  playoffPayout: 0.05, // per playoff game played
+  bowlWinPrestige: 1, playoffPrestige: 2, titlePrestige: 4,
+};
+
+/** Bowl games (Division I), richest first. The first six also host the later playoff rounds. */
+export const BOWLS: { name: string; site: string }[] = [
+  { name: 'Sunburst Bowl', site: 'Palm Harbor' }, { name: 'Magnolia Bowl', site: 'New Avalon' }, { name: 'Golden Plains Bowl', site: 'Prairie City' },
+  { name: 'Evergreen Bowl', site: 'Cascade Falls' }, { name: 'Desert Star Bowl', site: 'Mesa Verde' }, { name: 'Bayou Classic Bowl', site: 'Port Sabine' },
+  { name: 'Citrus Grove Bowl', site: 'Orange Bluff' }, { name: 'Liberty Harbor Bowl', site: 'Bay Haven' }, { name: 'Frontier Bowl', site: 'Big Sky' },
+  { name: 'Gulf Coast Bowl', site: 'Shell Point' }, { name: 'Blue Ridge Bowl', site: 'Ashford' }, { name: 'Canyon Bowl', site: 'Red Rock' },
+  { name: 'Lakeshore Bowl', site: 'North Harbor' }, { name: 'Peach State Bowl', site: 'Maple Grove' }, { name: 'Silver State Bowl', site: 'Silver City' },
+  { name: 'Heartland Bowl', site: 'Cedar Plains' }, { name: 'Pioneer Bowl', site: 'Westbrook' }, { name: 'Riverboat Bowl', site: 'Delta Point' },
+  { name: 'Alamo Ridge Bowl', site: 'San Ramos' }, { name: 'Coastal Carolina Bowl', site: 'Pine Bluff' }, { name: 'Northern Lights Bowl', site: 'Glacier Bay' },
+  { name: 'Ironworks Bowl', site: 'Steel City' }, { name: 'Harvest Bowl', site: 'Amber Fields' }, { name: 'Sun Valley Bowl', site: 'Sun Valley' },
+  { name: 'Lone Star Bowl', site: 'Fort Bravo' }, { name: 'Bluegrass Bowl', site: 'Horse Creek' }, { name: 'Capital City Bowl', site: 'Federal Hill' },
+  { name: 'Island Bowl', site: 'Coral Key' }, { name: 'Gateway Bowl', site: 'Arch City' }, { name: 'Mountain West Bowl', site: 'Summit Peak' },
+  { name: 'Tidewater Bowl', site: 'Harbor Point' }, { name: 'Copper Bowl', site: 'Copper Ridge' }, { name: 'Redwood Bowl', site: 'Grand Timber' },
+  { name: 'Prairie Fire Bowl', site: 'Wichita Flats' }, { name: 'Boardwalk Bowl', site: 'Seaside' }, { name: 'Mardi Gras Bowl', site: 'Crescent City' },
+  { name: 'Lighthouse Bowl', site: 'Cape Haven' }, { name: 'Cotton Field Bowl', site: 'Dallas Fork' }, { name: 'Snowcap Bowl', site: 'Alpine' },
+  { name: 'Hometown Bowl', site: 'Middletown' },
+];
+
+/** Fictional pro teams that draft college players. */
+export const PRO_TEAMS = [
+  'Metro Hawks', 'Bay City Mariners', 'Capital Guardians', 'Lakeside Storm', 'Desert Vipers', 'Harbor Kings', 'Mountain Rams', 'River City Barons',
+  'Prairie Wolves', 'Steel Town Forge', 'Coastal Sharks', 'Northern Moose', 'Sun Coast Flames', 'Golden State Miners', 'Twin Rivers Bison', 'Southern Generals',
+  'Empire Titans', 'Frontier Outlaws', 'Great Lakes Lumberjacks', 'Bluegrass Thoroughbreds', 'Delta Gators', 'Pacific Orcas', 'Midland Stallions', 'Iron Range Bears',
+  'Atlantic Admirals', 'Canyon Coyotes', 'Heartland Huskers', 'Gulf Pelicans', 'Rocky Ridge Eagles', 'Old Dominion Colonials', 'Lone Star Rangers', 'Evergreen Sasquatch',
+];
+export const DRAFT = { rounds: 7, perRound: 32, prestigePerPick: 0.1, prestigeFirstRound: 0.35, prestigeCap: 2.5 };
+
+/** Award names (fictional). */
+export const AWARD_NAMES: Record<string, string> = {
+  poy: 'Gridiron Trophy (Player of the Year)', coy: 'Coach of the Year', froy: 'Freshman of the Year',
+  'pos:QB': 'Golden Arm Award (best QB)', 'pos:RB': 'Workhorse Award (best RB)', 'pos:WR': 'Sure Hands Award (best WR)', 'pos:TE': 'Iron Mike Award (best TE)',
+  'pos:OL': 'Trench Award (best offensive lineman)', 'pos:DL': 'Sack King Award (best defensive lineman)', 'pos:LB': 'Thumper Award (best linebacker)',
+  'pos:DB': 'Ballhawk Award (best defensive back)', 'pos:K': 'Straight Arrow Award (best kicker)', 'pos:P': 'Big Boot Award (best punter)',
+  aa1: 'All-American (1st team)', aa2: 'All-American (2nd team)', aa3: 'All-American (3rd team)', ac: 'All-Conference (1st team)',
+};
+/** All-American and all-conference team slots. */
+export const ALL_TEAM_SLOTS: [string, string[], number][] = [
+  ['QB', ['QB'], 1], ['RB', ['RB'], 2], ['WR', ['WR'], 3], ['TE', ['TE'], 1], ['OL', ['LT', 'LG', 'C', 'RG', 'RT'], 5],
+  ['DL', ['DE', 'DT'], 4], ['LB', ['OLB', 'MLB'], 3], ['DB', ['CB', 'FS', 'SS'], 4], ['K', ['K'], 1], ['P', ['P'], 1],
+];
+
+/** Special abilities. req = ratings (and level) needed to unlock; Legendary ones also need luck. */
+export interface AbilityDef { name: string; tier: 'Perk' | 'Bronze' | 'Silver' | 'Gold' | 'Legendary'; desc: string; pos: string[]; req: [RKey, number][]; level?: number; ovr?: number }
+export const ABILITIES: Record<string, AbilityDef> = {
+  gymrat: { name: 'Gym Rat', tier: 'Perk', desc: '+10% XP from practice and games', pos: ['*'], req: [['wrk', 85]] },
+  captain: { name: 'Team Captain', tier: 'Perk', desc: 'Small lift for his unit in games', pos: ['*'], req: [['ldr', 88]], level: 4 },
+  quickfeet: { name: 'Quick Feet', tier: 'Perk', desc: 'A little extra on every carry', pos: ['RB', 'QB', 'WR'], req: [['elu', 82], ['agi', 80]] },
+  bigleg: { name: 'Big Leg', tier: 'Perk', desc: 'Better from 45+ yards', pos: ['K'], req: [['kpw', 86]] },
+  coffin: { name: 'Coffin Corner', tier: 'Perk', desc: 'Longer, better-placed punts', pos: ['P'], req: [['pac', 84]] },
+  surehands: { name: 'Sure Hands', tier: 'Bronze', desc: 'Fewer drops, especially in traffic', pos: ['WR', 'TE', 'RB'], req: [['cth', 82], ['cit', 78]] },
+  filmjunkie: { name: 'Film Junkie', tier: 'Bronze', desc: 'Reads plays early: better against the run and pass', pos: ['MLB', 'OLB', 'FS', 'SS', 'CB'], req: [['prc', 82], ['iq', 78]] },
+  roadgrader: { name: 'Road Grader', tier: 'Bronze', desc: 'Opens bigger running lanes', pos: ['LT', 'LG', 'C', 'RG', 'RT', 'FB', 'TE'], req: [['rbk', 84], ['str', 80]] },
+  wall: { name: 'Brick Wall', tier: 'Bronze', desc: 'Fewer sacks allowed', pos: ['LT', 'LG', 'C', 'RG', 'RT'], req: [['pbk', 84]] },
+  pocketescape: { name: 'Pocket Escape', tier: 'Silver', desc: 'Breaks pressure on dropbacks', pos: ['QB'], req: [['pkt', 84], ['agi', 70]], level: 4 },
+  lockdown: { name: 'Lockdown', tier: 'Silver', desc: 'Smothers receivers in man coverage', pos: ['CB'], req: [['mcv', 86], ['prs', 80]], level: 4 },
+  yac: { name: 'YAC Monster', tier: 'Silver', desc: 'Extra yards after the catch', pos: ['WR', 'TE', 'RB'], req: [['btk', 80], ['elu', 82]], level: 4 },
+  clutch: { name: 'Clutch Gene', tier: 'Gold', desc: 'Sharper in the 4th quarter of close games', pos: ['QB', 'WR', 'K'], req: [['cmp', 90]], level: 7 },
+  edgeterror: { name: 'Edge Terror', tier: 'Gold', desc: 'Pass rush wins much more often on 3rd down', pos: ['DE', 'OLB'], req: [['fmv', 86], ['pmv', 84]], level: 6 },
+  ballhawk: { name: 'Ballhawk', tier: 'Gold', desc: 'Turns tipped balls and bad throws into interceptions', pos: ['CB', 'FS', 'SS'], req: [['zcv', 86], ['cth', 70]], level: 6 },
+  franchisearm: { name: 'Franchise Arm', tier: 'Legendary', desc: 'Deadly deep ball, and every receiver catches more', pos: ['QB'], req: [['dac', 90], ['thp', 90]], level: 8, ovr: 90 },
+  highlight: { name: 'Human Highlight', tier: 'Legendary', desc: 'Big-play chance up on every touch', pos: ['RB', 'WR'], req: [['spd', 94]], level: 8, ovr: 88 },
+};
+export const ABILITY_TIER_ORDER = ['Perk', 'Bronze', 'Silver', 'Gold', 'Legendary'] as const;
+/** OVR-point value of each tier in the quick sim */
+export const ABILITY_SIM_VALUE: Record<string, number> = { Perk: 0.3, Bronze: 0.6, Silver: 1, Gold: 1.5, Legendary: 2.5 };
+export const MAX_ABILITIES = 3;
+/** chance a Legendary unlocks when a player first qualifies (checked at each camp and level-up) */
+export const LEGENDARY_CHANCE = 0.12;
+
+export const PORTAL = {
+  /** base chance a player enters the portal each offseason */
+  base: 0.025,
+  /** extra when he barely played but is good enough to start somewhere */
+  benchWant: 0.12,
+  coachChange: 0.08,
+  divaHothead: 0.05,
+  maxOffers: 10,
+  /** a retention meeting talks him out of it this often (more with a high-prestige or Motivator coach) */
+  retainBase: 0.45,
+  cpuPerTeam: 5,
+};
+export const NIL = {
+  /** yearly NIL budget as a share of the athletic budget, before prestige and fan base */
+  budgetShare: 0.03,
+  /** recruit NIL deal cost by stars (share of athletic budget) */
+  recruitCost: [0, 0.001, 0.002, 0.004, 0.008, 0.015],
+  recruitGain: 16,
+  /** spending over budget costs team chemistry (rating points in games per 10% over) and comes out of the bank */
+  overLimit: 1.5, chemistryPer10: 0.8,
 };

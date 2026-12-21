@@ -3,6 +3,8 @@ import { CONCEPTS, DEF_CALLS, DEF_STYLE, SCHEME_BOOKS } from '../../data/playboo
 import { FormationDiagram } from '../components/Field';
 import { Section } from '../components/common';
 import { useGame, useLeague } from '../store';
+import { useState } from 'react';
+import { PlayDesigner } from '../components/PlayDesigner';
 
 const TYPE_LABEL: Record<string, string> = {
   run_in: 'Inside run', run_out: 'Outside run', option: 'Option', screen: 'Screen', quick: 'Quick pass', short: 'Short pass',
@@ -10,6 +12,19 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export function PlaybookScreen() {
+  const lg = useLeague();
+  const [tab, setTab] = useState<'book' | 'designer'>('book');
+  const tabs = (
+    <div className="flex gap-2">
+      <button className={`btn ${tab === 'book' ? 'btn-primary' : ''}`} onClick={() => setTab('book')}>Playbook</button>
+      <button className={`btn ${tab === 'designer' ? 'btn-primary' : ''}`} onClick={() => setTab('designer')}>Play designer & sandbox</button>
+    </div>
+  );
+  if (tab === 'designer') return <div className="space-y-4 max-w-6xl">{tabs}<PlayDesigner lg={lg} /></div>;
+  return <div className="space-y-4 max-w-6xl">{tabs}<Book /></div>;
+}
+
+function Book() {
   const lg = useLeague();
   const { update, notify } = useGame();
   const team = lg.teams[lg.userTeamId - 1];

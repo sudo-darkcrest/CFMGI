@@ -6,6 +6,7 @@ import { calcOvr, KEY_INDEX } from './player';
 import { clamp, type Rng } from './rng';
 import { SI } from './sim';
 import { devMultipliers } from './staff';
+import { checkAbilities, has } from './abilities';
 import { rosterOf } from './team';
 import type { League, Player } from './types';
 
@@ -68,7 +69,7 @@ export function addXp(p: Player, xp: number, autoSkill: boolean): number {
   return ups;
 }
 
-const mult = (p: Player) => (DEVELOP.yearMult[p.year] ?? 1) * (DEVELOP.devMult[p.dev] ?? 1) * (0.8 + (p.ratings[KEY_INDEX.cch] ?? 60) / 250);
+const mult = (p: Player) => (DEVELOP.yearMult[p.year] ?? 1) * (DEVELOP.devMult[p.dev] ?? 1) * (0.8 + (p.ratings[KEY_INDEX.cch] ?? 60) / 250) * (has(p, 'gymrat') ? 1.1 : 1);
 
 /** Pick a practice focus for the user's team: work on the weakest unit. */
 export function autoFocus(lg: League): string {
@@ -103,7 +104,7 @@ export function practiceWeek(lg: League, rng: Rng) {
           if (canRaise(p, k)) { p.ratings[KEY_INDEX[k]]++; p.ovr = calcOvr(p.pos, p.ratings); }
         }
       }
-      addXp(p, xp, !mine || lg.practice.autoSkill);
+      if (addXp(p, xp, !mine || lg.practice.autoSkill)) checkAbilities(p, rng);
     }
   }
 }

@@ -7,12 +7,14 @@
 
 import { PASS_RATE, PBP, SIM, type RKey, type StatKey } from '../data/balance';
 import {
-  CONCEPTS, DEF_CALLS, DEF_STYLE, defCallOf, playbookFor, playOf, targetRole, type DefCall, type OffPlay, type PlayType, type Role,
+  CONCEPTS, DEF_CALLS, DEF_STYLE, defCallOf, playOf, targetRole, type DefCall, type OffPlay, type PlayType, type Role,
 } from '../data/playbook';
 import { rating } from './player';
 import { clamp, makeRng, type Rng } from './rng';
 import { emptyLine, SI } from './sim';
 import { staffEdge } from './staff';
+import { has } from './abilities';
+import { teamBook } from './customPlays';
 import { depthChart } from './team';
 import type { Game, League, LiveGame, Player, PlayLog, Position, Team, TeamBox } from './types';
 
@@ -36,7 +38,7 @@ export function sideFor(lg: League, team: Team): Side {
   const top = (pos: Position, n: number) => (d.get(pos) ?? []).slice(0, n);
   const rbs = top('RB', 2);
   return {
-    team, book: playbookFor(team.offScheme),
+    team, book: teamBook(lg, team),
     qb: top('QB', 1)[0], rb: rbs[0], rb2: rbs[1], fb: top('FB', 1)[0] ?? rbs[1], wr: top('WR', 3), te: top('TE', 1)[0],
     ol: [...top('LT', 1), ...top('LG', 1), ...top('C', 1), ...top('RG', 1), ...top('RT', 1)],
     de: top('DE', 2), dt: top('DT', 2), olb: top('OLB', 2), mlb: top('MLB', 1)[0], cb: top('CB', 3), fs: top('FS', 1)[0], ss: top('SS', 1)[0],
@@ -244,7 +246,7 @@ function pickTackler(rng: Rng, d: Side, yards: number, wide: boolean): Player | 
 
 function homeEdge(lg: League, live: LiveGame, team: number) {
   const g = gameOf(lg, live);
-  if (g.neutral) return 0;
+  if (!g || g.neutral) return 0;
   const e = (SIM.homeEdge + (lg.teams[g.home - 1].facilities.stadium - 5) * 0.3) / 8;
   return g.home === team ? e : -e;
 }
@@ -262,15 +264,18 @@ function resolveRun(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, play
   const skill = r(carrier, 'spd') * 0.22 + r(carrier, 'acc') * 0.1 + r(carrier, 'elu') * 0.14 + r(carrier, 'btk') * 0.18 + r(carrier, 'vis') * 0.16 + r(carrier, 'trk') * 0.1 + r(carrier, 'car') * 0.1;
   const stoppers = wide ? [...d.olb, ...d.de, ...d.cb.slice(0, 2), ...(d.ss ? [d.ss] : [])] : [...d.dt, ...d.de, ...(d.mlb ? [d.mlb] : []), ...d.olb];
   const stop = avg(stoppers.map(p => (r(p, 'tak') + r(p, 'bsh') + r(p, 'pur') + r(p, 'prc')) / 4));
-  const power = 0.55 * block + 0.45 * skill;
+  let power = 0.55 * block + 0.45 * skill;
+  // abilities: road graders up front, quick feet, film junkies reading the run
+  power += [...o.ol, o.fb, o.te].filter(p => has(p, 'roadgrader')).length * 1.2 + (has(carrier, 'quickfeet') ? 1.5 : 0);
+  const readers = stoppers.filter(p => has(p, 'filmjunkie')).length;
   const boxAdj = (7 - dc.box) * PBP.run.boxEffect * (wide ? 0.5 : 1);
   const blitz = dc.rushers >= 5;
   const optionBonus = c.type === 'option' && dc.coverage === 'man' ? 0.6 : 0;
-  const mean = PBP.run.base + (power - stop) * PBP.run.perPoint + boxAdj + optionBonus - (blitz ? 0.5 : 0) + homeEdge(lg, live, live.poss) + (o.edge.off - d.edge.def) * PBP.run.perPoint;
+  const mean = PBP.run.base + (power - stop - Math.min(2, readers) * 1.2) * PBP.run.perPoint + boxAdj + optionBonus - (blitz ? 0.5 : 0) + homeEdge(lg, live, live.poss) + (o.edge.off - d.edge.def) * PBP.run.perPoint;
   let yards = Math.round(rng.normal(mean, PBP.run.sd + (blitz ? 1.5 : 0) + (wide ? 1 : 0)));
   let why = '';
   const dbSpd = avg(dbs(d).map(p => r(p, 'spd')));
-  if (yards >= 5 && rng.chance(clamp(PBP.run.breakaway + (r(carrier, 'spd') - dbSpd) / 300 + (blitz ? 0.05 : 0), 0.02, 0.25))) {
+  if (yards >= 5 && rng.chance(clamp(PBP.run.breakaway + (r(carrier, 'spd') - dbSpd) / 300 + (blitz ? 0.05 : 0) + (has(carrier, 'highlight') ? 0.06 : 0), 0.02, 0.3))) {
     yards += Math.round(8 + rng.next() ** 1.6 * 60);
     why = blitz ? `${dc.name} sent extra rushers and left nobody to clean up: one cut and ${name(carrier)} was gone.`
       : `${name(carrier)} (speed ${r(carrier, 'spd')}) outran the secondary (average speed ${Math.round(dbSpd)}).`;
@@ -299,7 +304,10 @@ function resolvePass(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, pla
   const rushers = dc.rushers + (t === 'pa_short' || t === 'pa_deep' ? 0.3 : 0);
   const rush = avg([...d.de, ...d.dt, ...d.olb].map(p => (r(p, 'pmv') + r(p, 'fmv')) / 2));
   const pbk = avg(o.ol.map(p => r(p, 'pbk')));
-  let pressure = PBP.pass.pressureBase + (rushers - 4) * PBP.pass.pressurePerRusher + (rush - pbk) / 150;
+  let pressure = PBP.pass.pressureBase + (rushers - 4) * PBP.pass.pressurePerRusher + (rush - pbk) / 150
+    - o.ol.filter(p => has(p, 'wall')).length * 0.015
+    + (live.down === 3 ? [...d.de, ...d.olb].filter(p => has(p, 'edgeterror')).length * 0.07 : 0);
+  if (has(qb, 'pocketescape')) pressure *= 0.8;
   if (t === 'quick' || t === 'screen') pressure *= 0.45;
   if (t === 'deep' || t === 'pa_deep') pressure *= 1.3;
   const pressured = rng.chance(clamp(pressure, 0.03, 0.75));
@@ -336,6 +344,12 @@ function resolvePass(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, pla
   // reasons the offense or the defense had the edge, used for the "why" note
   let good = '', bad = '';
   const deepBall = t === 'deep' || t === 'pa_deep';
+  // abilities
+  const close = live.q >= 4 && Math.abs(live.home_box.pts - live.away_box.pts) <= 8;
+  if (has(target, 'surehands')) adj += 0.025;
+  if (has(qb, 'franchisearm')) { adj += deepBall ? 0.07 : 0.025; good ||= deepBall ? `${name(qb)}'s Franchise Arm dropped it in the bucket.` : ''; }
+  if (close && (has(qb, 'clutch') || has(target, 'clutch'))) { adj += 0.04; good ||= 'Clutch Gene: ice in the veins in a close fourth quarter.'; }
+  if (dc.coverage === 'man' && has(cover, 'lockdown')) { adj -= 0.05; bad ||= `${name(cover)} is a Lockdown corner.`; }
   if (deepBall) {
     adj += [0.16, 0, -0.07, -0.15][dc.deep];
     if (dc.deep === 0) good = `${dc.name} left nobody deep.`;
@@ -355,7 +369,8 @@ function resolvePass(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, pla
   const base = PBP.pass.base[t] ?? 0.6;
   const pComp = clamp(base + (acc - 60) / 160 + (r(target, 'cth') - 60) / 250 + matchup + adj - (pressured ? 0.14 : 0) + homeEdge(lg, live, live.poss) / 20 + (o.edge.off - d.edge.def) / 120, 0.08, 0.93);
   const pInt = clamp((PBP.pass.int[t] ?? 0.025) + (pressured ? 0.02 : 0) - ((r(qb, 'iq') + r(qb, 'awr')) / 2 - 60) / 2000
-    + ((dc.coverage === 'man' ? r(cover, 'mcv') : r(cover, 'zcv')) - 60) / 2500 + (deepBall && dc.deep >= 2 ? 0.01 : 0), 0.003, 0.09);
+    + ((dc.coverage === 'man' ? r(cover, 'mcv') : r(cover, 'zcv')) - 60) / 2500 + (deepBall && dc.deep >= 2 ? 0.01 : 0)
+    + (has(cover, 'ballhawk') || has(d.fs, 'ballhawk') ? 0.012 : 0), 0.003, 0.1);
   const x = rng.next();
   if (x < pInt) {
     const picker = deepBall && (d.fs || d.ss) && rng.chance(0.5) ? (d.fs ?? d.ss) : cover;
@@ -363,9 +378,9 @@ function resolvePass(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, pla
     return { kind: 'pass', yards: 0, int: true, intReturn: ret, passer: qb, target, defender: picker, air, role, outOfBounds: false, why: bad || `${name(picker)} jumped the route.` };
   }
   if (x < pInt + pComp) {
-    const ya = (PBP.pass.yac[t] ?? 3.5) + ((r(target, 'spd') + r(target, 'elu')) / 2 - (r(cover, 'spd') + r(cover, 'tak')) / 2) / 15;
+    const ya = (PBP.pass.yac[t] ?? 3.5) + ((r(target, 'spd') + r(target, 'elu')) / 2 - (r(cover, 'spd') + r(cover, 'tak')) / 2) / 15 + (has(target, 'yac') ? 2 : 0);
     let yac = Math.max(0, Math.round(rng.normal(ya, 3)));
-    if (rng.chance(clamp(0.03 + (r(target, 'spd') - r(cover, 'spd')) / 300 + (dc.deep === 0 ? 0.08 : 0), 0.01, 0.18))) {
+    if (rng.chance(clamp(0.03 + (r(target, 'spd') - r(cover, 'spd')) / 300 + (dc.deep === 0 ? 0.08 : 0) + (has(target, 'highlight') ? 0.06 : 0), 0.01, 0.22))) {
       yac += Math.round(6 + rng.next() ** 1.7 * 55);
       good ||= `${name(target)} broke free after the catch.`;
     }
@@ -579,7 +594,7 @@ class Engine {
       this.turnover(100 - live.yl + 8);
       return this.log({ kind: 'punt', yards: 0, result: 'gain', text: 'The punt is BLOCKED!', big: true }, before);
     }
-    const dist = Math.round(clamp(this.rng.normal(38 + (r(s.p, 'ppw') - 60) / 5, 6), 20, 70));
+    const dist = Math.round(clamp(this.rng.normal(38 + (r(s.p, 'ppw') - 60) / 5 + (has(s.p, 'coffin') ? 3 : 0), 6), 20, 70));
     this.add(s.p, 'pntyd', dist);
     const land = live.yl + dist;
     this.runClock(this.rng.int(6, 10), false);
@@ -598,7 +613,8 @@ class Engine {
     const live = this.live, before = this.snapshot();
     const s = sideFor(this.lg, this.lg.teams[live.poss - 1]);
     const dist = 117 - live.yl;
-    const kp = s.k ? clamp(0.98 - (dist - 20) * (0.018 - r(s.k, 'kac') / 9000) - (dist > 45 ? (60 - r(s.k, 'kpw')) / 200 : 0) - (dist > 55 ? 0.15 : 0) + s.edge.st / 100, 0.05, 0.99) : 0.4;
+    const kp = s.k ? clamp(0.98 - (dist - 20) * (0.018 - r(s.k, 'kac') / 9000) - (dist > 45 ? (60 - r(s.k, 'kpw')) / 200 : 0) - (dist > 55 ? 0.15 : 0) + s.edge.st / 100 + (dist > 45 && has(s.k, 'bigleg') ? 0.06 : 0)
+      + (live.q >= 4 && Math.abs(live.home_box.pts - live.away_box.pts) <= 3 && has(s.k, 'clutch') ? 0.04 : 0), 0.05, 0.99) : 0.4;
     this.add(s.k, 'fga');
     const ok = this.rng.chance(kp);
     this.runClock(5, false);
@@ -848,3 +864,42 @@ export function playByPlayGame(lg: League, game: Game, seed: number): GameResult
 }
 
 export const DEFENSE_CALLS = DEF_CALLS;
+
+/* ---------------- play designer sandbox ---------------- */
+
+export interface SandboxResult { reps: number; avg: number; success: number; comp: number; td: number; turnovers: number; sacks: number; big: number; why: string[] }
+
+/**
+ * Run one play many times against one defensive call (or a mix of every call) with your
+ * starters against an opponent's, from your own 35 on 1st and 10. Nothing is saved.
+ */
+export function sandbox(lg: League, playId: string, defId: string, oppId: number, reps = 300, seed = 7): SandboxResult {
+  const rng = makeRng(seed);
+  const me = lg.teams[lg.userTeamId - 1], opp = lg.teams[oppId - 1];
+  const o = sideFor(lg, me), d = sideFor(lg, opp);
+  const play = playOf(playId);
+  const live: LiveGame = {
+    gameId: -1, rngState: seed, q: 2, clock: 600, poss: me.id, yl: 35, down: 1, dist: 10, phase: 'play', timeouts: [3, 3],
+    openingKicker: opp.id, otPoss: 0, otFirst: me.id, home_box: box(), away_box: box(), lines: {}, log: [],
+  };
+  const isRun = RUN_TYPES.includes(CONCEPTS[play.concept].type);
+  let yards = 0, success = 0, comp = 0, att = 0, td = 0, to = 0, sacks = 0, big = 0;
+  const why = new Map<string, number>();
+  for (let i = 0; i < reps; i++) {
+    const dc = defId === 'mix' ? rng.pick(DEF_CALLS) : defCallOf(defId);
+    const out = isRun ? resolveRun(lg, live, rng, o, d, play, dc) : resolvePass(lg, live, rng, o, d, play, dc);
+    const y = out.int ? 0 : Math.min(out.yards, 65);
+    yards += y;
+    if (y >= 4) success++;
+    if (y >= 20) big++;
+    if (out.yards >= 65 && !out.int) td++;
+    if (out.int || out.fumbleLost) to++;
+    if (out.kind === 'sack') sacks++;
+    if (out.kind === 'pass') { att++; if (out.complete) comp++; }
+    if (out.why) why.set(out.why, (why.get(out.why) ?? 0) + 1);
+  }
+  return {
+    reps, avg: yards / reps, success: success / reps, comp: att ? comp / att : 0, td: td / reps, turnovers: to / reps, sacks: sacks / reps, big: big / reps,
+    why: [...why.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w]) => w),
+  };
+}

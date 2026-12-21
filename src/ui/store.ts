@@ -10,8 +10,9 @@ import { packLeague, unpackLeague } from '../engine/saveCodec';
 import { advanceWeek, pendingUserGame, recordResult, type WeekReport } from '../engine/season';
 import { gameOf, liveResult, needsUserCall, simLive, startLive, step, type Calls } from '../engine/pbp';
 import type { League, NewGameOptions } from '../engine/types';
+import { registerCustomPlays } from '../engine/customPlays';
 
-export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job';
+export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal';
 
 interface State {
   screen: Screen;
@@ -174,12 +175,14 @@ export const useGame = create<State>((set, get) => ({
 
   startCareer: async (lg, teamId) => {
     if (teamId !== lg.userTeamId) setUserTeam(lg, teamId);
+    registerCustomPlays(lg);
     set({ league: lg, screen: 'dashboard', rev: get().rev + 1 });
     await get().save();
   },
 
   open: async id => {
     const lg = await loadLeague(id);
+    if (lg) registerCustomPlays(lg);
     set({ league: lg, screen: 'dashboard', rev: get().rev + 1, sync: 'idle', syncMsg: '' });
   },
 

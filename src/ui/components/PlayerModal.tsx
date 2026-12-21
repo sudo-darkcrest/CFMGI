@@ -1,5 +1,10 @@
 import { useEffect } from 'react';
-import { RATING_GROUPS, RATING_NAMES, STAT_NAMES, type StatKey } from '../../data/balance';
+import { ABILITIES, RATING_GROUPS, RATING_NAMES, STAT_NAMES, type StatKey } from '../../data/balance';
+
+export const TIER_STYLE: Record<string, string> = {
+  Perk: 'border-slate-500 text-slate-200', Bronze: 'border-amber-700 text-amber-500 bg-amber-900/20', Silver: 'border-slate-300 text-slate-100 bg-slate-500/20',
+  Gold: 'border-yellow-400 text-yellow-300 bg-yellow-500/15', Legendary: 'border-fuchsia-400 text-fuchsia-300 bg-fuchsia-500/15',
+};
 import { SI } from '../../engine/sim';
 import type { Position } from '../../engine/types';
 import { heightText, potentialGrade, rating } from '../../engine/player';
@@ -52,6 +57,18 @@ export function PlayerModal() {
           <Info label="Recruit stars" tip="How highly rated this player was as a recruit."><Stars value={p.stars} /></Info>
         </div>
 
+        <div className="px-4 pb-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs uppercase tracking-wider text-slate-400 mr-1">Abilities</span>
+          {p.abilities?.length ? p.abilities.map(a => {
+            const def = ABILITIES[a.id];
+            return def ? <span key={a.id} title={`${def.tier}: ${def.desc}`} className={`cursor-help rounded px-2 py-0.5 text-xs border ${TIER_STYLE[def.tier]}`}>{def.name}</span> : null;
+          }) : <Tip tip="Abilities unlock when key ratings and level reach the bar (checked at level-ups and training camp). Up to 3 per player.">None yet</Tip>}
+          {p.transfer && <span className="text-xs text-slate-400 ml-2">Transferred from {league.teams[p.transfer.from - 1].school} ({p.transfer.season})</span>}
+        </div>
+        {p.awards?.length ? (
+          <div className="px-4 pb-3 text-xs text-slate-300"><span className="uppercase tracking-wider text-slate-400 mr-2">Honors</span>{p.awards.join(' · ')}</div>
+        ) : null}
+
         {mine && (p.sp ?? 0) > 0 && (
           <div className="mx-4 mb-3 rounded-lg border border-accent/50 bg-accent/10 px-3 py-2 text-sm">
             <b className="text-accent">{p.sp} skill points</b> to spend. Press + next to a rating (ratings of 80+ cost 2, 90+ cost 3). Growth stops at the player's potential.
@@ -81,7 +98,6 @@ export function PlayerModal() {
           ...p.career.map(c => ({ label: `${c.season} ${c.year}`, team: league.teams[c.teamId - 1].abbr, s: c.stats })),
           ...(league.seasonStats[p.id] ? [{ label: `${league.season} ${p.year}`, team: team.abbr, s: league.seasonStats[p.id] }] : []),
         ]} pos={p.pos} />
-        <div className="px-4 pb-4 text-xs text-slate-500">Special abilities and game logs appear here as those systems arrive.</div>
       </div>
     </div>
   );

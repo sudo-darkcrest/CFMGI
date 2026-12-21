@@ -42,7 +42,7 @@ export function buildScene(p: PlayLog): Scene {
     return { dots, ball: [start, [flight, MID]], ballTimes: [0.1, 0.8], los, first: null, label: KICK_LABEL[p.kind] ?? p.kind };
   }
   const play = playOf(p.call);
-  const concept = CONCEPTS[play.concept];
+  const concept = CONCEPTS[play.concept] ?? CONCEPTS['Inside Zone'];
   const formation = FORMATIONS[play.formation] ?? FORMATIONS['Shotgun Spread'];
   const dc = defCallOf(p.defCall ?? 'cover3');
   const isRun = concept.type === 'run_in' || concept.type === 'run_out' || concept.type === 'option' || p.kind === 'run';

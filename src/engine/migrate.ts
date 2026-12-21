@@ -5,6 +5,7 @@ import { startSeason } from './season';
 import { generateClass } from './recruiting';
 import { makeRng } from './rng';
 import { seasonStartProgram } from './program';
+import { resetNil } from './portal';
 import { setupProgram } from '../gen/league';
 import type { League, Player } from './types';
 
@@ -43,6 +44,15 @@ export function migrate(lg: League): League {
     else if (lg.offStep > 0) lg.offStep++;
     lg.rngState = rng.state();
     lg.version = 5;
+  }
+  if (lg.version < 6) {
+    // v5 (milestone 5): no postseason, awards, draft, portal, NIL or custom plays yet
+    lg.post = null; lg.awards = []; lg.drafts = []; lg.portal = { entries: [], met: {}, log: [] }; lg.customPlays = [];
+    resetNil(lg);
+    // the offseason gained a transfer portal step after departures
+    if (lg.phase === 'offseason' && lg.offStep >= 2) lg.offStep++;
+    for (const p of Object.values(lg.players)) p.abilities ??= [];
+    lg.version = 6;
   }
   lg.version = SAVE_VERSION;
   return lg;

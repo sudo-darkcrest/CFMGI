@@ -9,6 +9,7 @@ import { FIRST_NAMES, LAST_NAMES, PLACES } from '../data/names';
 import { clamp, makeRng, type Rng } from './rng';
 import { askingSalary, canHire, genStaff, invalidateStaff, refreshMarket, staffIn, staffOfTeam, staffPayroll, staffPool, staffXp } from './staff';
 import { fmtMoney, teamRatings } from './team';
+import { postseasonPayout } from './postseason';
 import type { Coach, Facilities, Goal, Job, League, Team, TeamRecord } from './types';
 
 const userTeam = (lg: League) => lg.teams[lg.userTeamId - 1];
@@ -117,10 +118,14 @@ const conferenceTvScale = (lg: League, t: Team) => {
 export function weeklyFinance(lg: League, week: number, recs: Map<number, TeamRecord>, pointsSpent: number) {
   const t = userTeam(lg);
   const g = lg.games.find(x => x.week === week && x.played && x.home === t.id && !x.neutral);
-  if (g) earn(lg, 'Tickets', t.budget * FINANCE.tickets / 6 * attendance(lg, recs.get(t.id), t));
-  earn(lg, 'TV deal', t.budget * FINANCE.tv / 14 * conferenceTvScale(lg, t));
-  earn(lg, 'Merchandise', t.budget * FINANCE.merch / 14 * (0.5 + t.prestige / 100));
-  for (const [k, v] of Object.entries(yearlyCosts(lg, t))) spend(lg, k, v / 14);
+  if (g && week <= 14) earn(lg, 'Tickets', t.budget * FINANCE.tickets / 6 * attendance(lg, recs.get(t.id), t));
+  const post = lg.games.find(x => x.week === week && x.played && (x.kind === 'bowl' || x.kind === 'playoff') && (x.home === t.id || x.away === t.id));
+  if (post) earn(lg, 'Bowls and playoffs', postseasonPayout(lg, post));
+  if (week <= 14) {
+    earn(lg, 'TV deal', t.budget * FINANCE.tv / 14 * conferenceTvScale(lg, t));
+    earn(lg, 'Merchandise', t.budget * FINANCE.merch / 14 * (0.5 + t.prestige / 100));
+    for (const [k, v] of Object.entries(yearlyCosts(lg, t))) spend(lg, k, v / 14);
+  }
   if (pointsSpent > 0) spend(lg, 'Recruiting travel', pointsSpent * FINANCE.recruitingPerPoint * t.budget);
   // the booster's challenge
   const b = lg.finance.booster, rec = recs.get(t.id);
@@ -332,6 +337,7 @@ export function acceptJob(lg: League, teamId: number): string {
   me.teamId = teamId;
   lg.userTeamId = teamId;
   const t = userTeam(lg);
+  t.newCoach = lg.season; old.newCoach = lg.season;
   lg.job = { ...emptyJob(lg), tree: lg.job.tree, salary: offer.salary };
   lg.job.expectedWins = expectedWins(lg, t);
   lg.finance = emptyFinance(t);
@@ -473,6 +479,7 @@ export function coachingCarousel(lg: League, rng: Rng, recs: Map<number, TeamRec
       hc.teamId = null;
       if (t.divisionId === lg.teams[me - 1].divisionId) leagueLines.push(`${t.school} fired ${hc.first} ${hc.last} after a ${r.w}-${r.l} season.`);
     } else continue;
+    t.newCoach = lg.season;
     // fill the job: one of your star assistants, a coordinator from elsewhere, or a coach from the pool
     // at most one of your coordinators gets a head coaching offer each year
     const mine = hcOfferMade ? [] : staffOfTeam(lg, me).filter(s => (s.role === 'OC' || s.role === 'DC') && s.level >= STAFF.poachLevel);

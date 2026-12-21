@@ -3,7 +3,7 @@
 // and scouting. Every school fills its coordinators; your school can fill
 // the whole staff tree. An empty role counts as an average (50) staffer.
 
-import { CPU_ROLES, DIVISIONS, FINANCE, STAFF, STAFF_ORDER, STAFF_ROLES, type StaffRole } from '../data/balance';
+import { CPU_ROLES, DIVISIONS, FINANCE, NIL, STAFF, STAFF_ORDER, STAFF_ROLES, type StaffRole } from '../data/balance';
 import { FIRST_NAMES, LAST_NAMES } from '../data/names';
 import { clamp, type Rng } from './rng';
 import type { League, Player, Staff, Team } from './types';
@@ -40,9 +40,11 @@ export function staffEdge(lg: League, team: Team): { off: number; def: number; s
   const hc = lg.coaches.find(c => c.teamId === team.id && c.role === 'HC');
   const tact = (hc?.perks?.tactician ?? 0) * 0.5;
   const v = lift(vid, 'scout') * 1 + perk(vid, 'tendency') * 0.4;
+  // NIL overspending hurts team chemistry (your team only)
+  const chem = team.id === lg.userTeamId && lg.settings.nil !== false && lg.nil?.budget ? Math.max(0, (lg.nil.spent / lg.nil.budget - 1) * 10 * NIL.chemistryPer10) : 0;
   return {
-    off: lift(oc, 'call') * 4 + perk(oc, 'tempo') * 0.6 + v + tact,
-    def: lift(dc, 'call') * 4 + perk(dc, 'blitz') * 0.6 + v + tact,
+    off: lift(oc, 'call') * 4 + perk(oc, 'tempo') * 0.6 + v + tact - chem,
+    def: lift(dc, 'call') * 4 + perk(dc, 'blitz') * 0.6 + v + tact - chem,
     st: lift(stc, 'call') * 4 + perk(stc, 'leg') * 2,
   };
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playSound } from '../sound';
-import { CONCEPTS, DEF_CALLS, defCallOf, playbookFor, playOf } from '../../data/playbook';
+import { CONCEPTS, DEF_CALLS, defCallOf, playOf } from '../../data/playbook';
+import { teamBook } from '../../engine/customPlays';
 import { aiDefense, aiOffense, downText, gameOf, margin, needsUserCall, spotText } from '../../engine/pbp';
 import { makeRng } from '../../engine/rng';
 import type { League, LiveGame, PlayLog } from '../../engine/types';
@@ -43,7 +44,7 @@ function Scoreboard({ lg, live }: { lg: League; live: LiveGame }) {
 function OffensePanel({ lg, live }: { lg: League; live: LiveGame }) {
   const { callPlay } = useGame();
   const team = lg.teams[live.poss - 1];
-  const book = useMemo(() => playbookFor(team.offScheme), [team.offScheme]);
+  const book = useMemo(() => teamBook(lg, team), [lg, team, lg.customPlays.length]);
   const formations = [...new Set(book.map(p => p.formation))];
   const [form, setForm] = useState(formations[0]);
   const suggestion = useMemo(() => aiOffense(lg, live, makeRng(live.rngState ^ 0x5bd1e995)), [lg, live, live.rngState]);

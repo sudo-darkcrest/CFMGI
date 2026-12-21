@@ -159,7 +159,7 @@ export type RecruitAction = 'call' | 'coach' | 'hc' | 'offer' | 'visit' | 'scout
 export function actionBlocked(lg: League, pr: Prospect, a: RecruitAction): string {
   const r = lg.recruiting, me = lg.userTeamId;
   if (pr.signed) return 'He has signed.';
-  if (lg.phase === 'offseason' && lg.offStep >= 3) return 'Signing Day is over.';
+  if (lg.phase === 'offseason' && lg.offStep >= 4) return 'Signing Day is over.';
   if (a === 'scout') return r.hours < RECRUIT.scoutHours ? 'No scouting hours left this week.' : pr.scout >= 30 ? 'Fully scouted.' : '';
   if ((r.done[pr.p.id] ?? []).includes(a)) return 'Already done this week.';
   const cost = RECRUIT.actions[a].cost;
