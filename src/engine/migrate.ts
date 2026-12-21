@@ -4,6 +4,8 @@ import { SAVE_VERSION } from '../data/balance';
 import { startSeason } from './season';
 import { generateClass } from './recruiting';
 import { makeRng } from './rng';
+import { seasonStartProgram } from './program';
+import { setupProgram } from '../gen/league';
 import type { League, Player } from './types';
 
 export function migrate(lg: League): League {
@@ -31,6 +33,16 @@ export function migrate(lg: League): League {
     generateClass(lg, rng);
     lg.rngState = rng.state();
     lg.version = 4;
+  }
+  if (lg.version < 5) {
+    // v4 (milestone 4): no staff, money or job security yet
+    const rng = makeRng(lg.rngState);
+    setupProgram(lg, rng);
+    if (lg.phase !== 'offseason') seasonStartProgram(lg, rng);
+    // the offseason gained a first step (the coaching carousel)
+    else if (lg.offStep > 0) lg.offStep++;
+    lg.rngState = rng.state();
+    lg.version = 5;
   }
   lg.version = SAVE_VERSION;
   return lg;

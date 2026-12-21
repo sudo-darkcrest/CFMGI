@@ -12,6 +12,7 @@ import {
 import { rating } from './player';
 import { clamp, makeRng, type Rng } from './rng';
 import { emptyLine, SI } from './sim';
+import { staffEdge } from './staff';
 import { depthChart } from './team';
 import type { Game, League, LiveGame, Player, PlayLog, Position, Team, TeamBox } from './types';
 
@@ -23,6 +24,8 @@ export interface Side {
   qb?: Player; rb?: Player; rb2?: Player; fb?: Player; wr: Player[]; te?: Player; ol: Player[];
   de: Player[]; dt: Player[]; olb: Player[]; mlb?: Player; cb: Player[]; fs?: Player; ss?: Player;
   k?: Player; p?: Player;
+  /** staff edge in rating points (coordinators, analytics, head coach) */
+  edge: { off: number; def: number; st: number };
 }
 
 const r = (p: Player | undefined, k: RKey) => (p ? rating(p, k) : 35);
@@ -38,6 +41,7 @@ export function sideFor(lg: League, team: Team): Side {
     ol: [...top('LT', 1), ...top('LG', 1), ...top('C', 1), ...top('RG', 1), ...top('RT', 1)],
     de: top('DE', 2), dt: top('DT', 2), olb: top('OLB', 2), mlb: top('MLB', 1)[0], cb: top('CB', 3), fs: top('FS', 1)[0], ss: top('SS', 1)[0],
     k: top('K', 1)[0], p: top('P', 1)[0],
+    edge: staffEdge(lg, team),
   };
 }
 
@@ -240,7 +244,9 @@ function pickTackler(rng: Rng, d: Side, yards: number, wide: boolean): Player | 
 
 function homeEdge(lg: League, live: LiveGame, team: number) {
   const g = gameOf(lg, live);
-  return g.neutral ? 0 : g.home === team ? SIM.homeEdge / 8 : -SIM.homeEdge / 8;
+  if (g.neutral) return 0;
+  const e = (SIM.homeEdge + (lg.teams[g.home - 1].facilities.stadium - 5) * 0.3) / 8;
+  return g.home === team ? e : -e;
 }
 
 function resolveRun(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, play: OffPlay, dc: DefCall): Outcome {
@@ -260,7 +266,7 @@ function resolveRun(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, play
   const boxAdj = (7 - dc.box) * PBP.run.boxEffect * (wide ? 0.5 : 1);
   const blitz = dc.rushers >= 5;
   const optionBonus = c.type === 'option' && dc.coverage === 'man' ? 0.6 : 0;
-  const mean = PBP.run.base + (power - stop) * PBP.run.perPoint + boxAdj + optionBonus - (blitz ? 0.5 : 0) + homeEdge(lg, live, live.poss);
+  const mean = PBP.run.base + (power - stop) * PBP.run.perPoint + boxAdj + optionBonus - (blitz ? 0.5 : 0) + homeEdge(lg, live, live.poss) + (o.edge.off - d.edge.def) * PBP.run.perPoint;
   let yards = Math.round(rng.normal(mean, PBP.run.sd + (blitz ? 1.5 : 0) + (wide ? 1 : 0)));
   let why = '';
   const dbSpd = avg(dbs(d).map(p => r(p, 'spd')));
@@ -347,7 +353,7 @@ function resolvePass(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, pla
   if (matchup < -0.06) bad ||= `${name(cover)} (${cover?.ovr}) blanketed ${name(target)} (${target?.ovr}).`;
   if (pressured) bad = `Pressure: ${dc.rushers} rushers hurried the throw.`;
   const base = PBP.pass.base[t] ?? 0.6;
-  const pComp = clamp(base + (acc - 60) / 160 + (r(target, 'cth') - 60) / 250 + matchup + adj - (pressured ? 0.14 : 0) + homeEdge(lg, live, live.poss) / 20, 0.08, 0.93);
+  const pComp = clamp(base + (acc - 60) / 160 + (r(target, 'cth') - 60) / 250 + matchup + adj - (pressured ? 0.14 : 0) + homeEdge(lg, live, live.poss) / 20 + (o.edge.off - d.edge.def) / 120, 0.08, 0.93);
   const pInt = clamp((PBP.pass.int[t] ?? 0.025) + (pressured ? 0.02 : 0) - ((r(qb, 'iq') + r(qb, 'awr')) / 2 - 60) / 2000
     + ((dc.coverage === 'man' ? r(cover, 'mcv') : r(cover, 'zcv')) - 60) / 2500 + (deepBall && dc.deep >= 2 ? 0.01 : 0), 0.003, 0.09);
   const x = rng.next();
@@ -592,7 +598,7 @@ class Engine {
     const live = this.live, before = this.snapshot();
     const s = sideFor(this.lg, this.lg.teams[live.poss - 1]);
     const dist = 117 - live.yl;
-    const kp = s.k ? clamp(0.98 - (dist - 20) * (0.018 - r(s.k, 'kac') / 9000) - (dist > 45 ? (60 - r(s.k, 'kpw')) / 200 : 0) - (dist > 55 ? 0.15 : 0), 0.05, 0.99) : 0.4;
+    const kp = s.k ? clamp(0.98 - (dist - 20) * (0.018 - r(s.k, 'kac') / 9000) - (dist > 45 ? (60 - r(s.k, 'kpw')) / 200 : 0) - (dist > 55 ? 0.15 : 0) + s.edge.st / 100, 0.05, 0.99) : 0.4;
     this.add(s.k, 'fga');
     const ok = this.rng.chance(kp);
     this.runClock(5, false);

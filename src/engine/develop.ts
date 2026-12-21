@@ -5,6 +5,7 @@ import { DEV_GAIN, DEVELOP, OVR_WEIGHTS, POSITION_STRENGTHS, PRACTICE, RATING_KE
 import { calcOvr, KEY_INDEX } from './player';
 import { clamp, type Rng } from './rng';
 import { SI } from './sim';
+import { devMultipliers } from './staff';
 import { rosterOf } from './team';
 import type { League, Player } from './types';
 
@@ -90,10 +91,11 @@ export function practiceWeek(lg: League, rng: Rng) {
   for (const t of lg.teams) {
     const facility = 0.75 + t.facilities.practice / 20;
     const mine = t.id === me;
+    const staff = devMultipliers(lg, t);
     for (const id of t.roster) {
       const p = lg.players[id];
       if (!p) continue;
-      let xp = DEVELOP.practiceXp * facility * mult(p);
+      let xp = DEVELOP.practiceXp * facility * mult(p) * (staff[p.pos] ?? 1);
       if (mine && focus.positions.includes(p.pos)) {
         xp *= DEVELOP.focusXp;
         if (rng.chance(DEVELOP.focusChance)) {
@@ -110,13 +112,14 @@ export function practiceWeek(lg: League, rng: Rng) {
 export function gameXp(lg: League, p: Player, line: number[]) {
   // a little extra for production (yards, tackles, scores)
   const prod = (line[SI.pyd] + line[SI.ryd] + line[SI.recyd]) / 40 + line[SI.tkl] / 3 + (line[SI.ptd] + line[SI.rtd] + line[SI.rectd]) * 2 + line[SI.dsk] * 3 + line[SI.dint] * 3;
-  addXp(p, (DEVELOP.gameXp + Math.min(12, prod)) * mult(p), p.teamId !== lg.userTeamId || lg.practice.autoSkill);
+  const staff = devMultipliers(lg, lg.teams[p.teamId - 1])[p.pos] ?? 1;
+  addXp(p, (DEVELOP.gameXp + Math.min(12, prod)) * mult(p) * staff, p.teamId !== lg.userTeamId || lg.practice.autoSkill);
 }
 
 /** Offseason training camp: the big yearly jump, capped by potential. Returns OVR gained. */
-export function trainingCamp(rng: Rng, p: Player, weightRoom: number): number {
+export function trainingCamp(rng: Rng, p: Player, weightRoom: number, staffMult = 1): number {
   const before = p.ovr;
-  const gain = DEV_GAIN[p.dev] * DEVELOP.campShare * (0.7 + p.ratings[KEY_INDEX.wrk] / 200) * (0.85 + weightRoom / 30);
+  const gain = DEV_GAIN[p.dev] * DEVELOP.campShare * (0.7 + p.ratings[KEY_INDEX.wrk] / 200) * (0.85 + weightRoom / 30) * staffMult;
   const keys = new Set(POSITION_STRENGTHS[p.pos]);
   RATING_KEYS.forEach((k, i) => {
     const g = keys.has(k) ? gain * (0.5 + rng.next()) : k === 'iq' || k === 'awr' || k === 'cmp' ? 1.5 * rng.next() + 0.5 : rng.next() < 0.3 ? 1 : 0;

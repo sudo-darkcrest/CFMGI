@@ -2,7 +2,7 @@
 // conferences, full rosters and head coaches. Deterministic for a given seed.
 
 import {
-  DEF_SCHEMES, DEFAULT_SETTINGS, DIVISIONS, OFF_SCHEMES, POSITIONS, PRESTIGE_RATING_EFFECT, ROSTER_TEMPLATE, SAVE_VERSION,
+  CPU_ROLES, DEF_SCHEMES, DEFAULT_SETTINGS, STAFF_ORDER, STAFF_ROLES, DIVISIONS, OFF_SCHEMES, POSITIONS, PRESTIGE_RATING_EFFECT, ROSTER_TEMPLATE, SAVE_VERSION,
 } from '../data/balance';
 import {
   COLOR_PAIRS, CONFERENCE_NAMES, FIRST_NAMES, LAST_NAMES, MASCOTS, PLACES, SCHOOL_PATTERNS_BIG, SCHOOL_PATTERNS_SMALL, STATES,
@@ -11,7 +11,9 @@ import { assignNumbers, genPlayer } from '../engine/player';
 import { clamp, makeRng, newSeed, type Rng } from '../engine/rng';
 import { startSeason } from '../engine/season';
 import { emptyRecruiting } from '../engine/recruiting';
-import type { Coach, Conference, Division, Facilities, League, NewGameOptions, Player, Team } from '../engine/types';
+import { fitPayroll, genStaff, generateStaffs, invalidateStaff, staffIn } from '../engine/staff';
+import { emptyFinance, emptyJob, seasonStartProgram, setupUserCoach } from '../engine/program';
+import type { Coach, Conference, Division, Facilities, Job, League, NewGameOptions, Player, Team } from '../engine/types';
 
 function abbrOf(name: string): string {
   const words = name.replace(/University of |&/g, ' ').split(/\s+/).filter(Boolean);
@@ -163,7 +165,7 @@ export function generateLeague(opts: NewGameOptions): League {
   };
   coaches.push(userCoach);
 
-  return {
+  const lg: League = {
     version: SAVE_VERSION,
     id: `lg-${seed.toString(36)}-${Date.now().toString(36)}`,
     name: `${opts.coach.last} Dynasty`,
@@ -176,11 +178,29 @@ export function generateLeague(opts: NewGameOptions): League {
     userCoachId: userCoach.id,
     settings: { ...DEFAULT_SETTINGS, careerMode: opts.careerMode },
     divisions, conferences, teams, players, coaches,
-    nextIds: { player: playerId, coach: coachId, game: 1 },
+    nextIds: { player: playerId, coach: coachId, game: 1, staff: 1 },
     created: Date.now(),
     games: [], seasonStats: {}, polls: [], history: [], alumni: [], news: [],
     recruiting: emptyRecruiting(2028), practice: { focus: 'balanced', auto: true, autoSkill: true }, offStep: 0,
+    staff: [], staffAuto: true, staffOffers: [],
+    finance: emptyFinance(teams[userTeamId - 1]),
+    job: undefined as unknown as Job,
   };
+  setupProgram(lg, rng);
+  lg.rngState = rng.state();
+  return lg;
+}
+
+/** Staff, money and the job for a new league (or an old save being upgraded). */
+export function setupProgram(lg: League, rng: Rng) {
+  lg.nextIds.staff ??= 1;
+  lg.staffAuto ??= true;
+  lg.staffOffers ??= [];
+  lg.finance = emptyFinance(lg.teams[lg.userTeamId - 1]);
+  lg.finance.auto = true;
+  lg.job = emptyJob(lg);
+  setupUserCoach(lg);
+  generateStaffs(lg, rng);
 }
 
 /** Generate a league and set up its first season (schedule and preseason poll). */
@@ -203,4 +223,22 @@ export function setUserTeam(lg: League, teamId: number): void {
   if (displaced) displaced.teamId = null;
   me.teamId = teamId;
   lg.userTeamId = teamId;
+  // the old school keeps only its coordinators; the new one gets a full staff
+  if (prevTeam != null && prevTeam !== teamId && lg.staff) {
+    const rng = makeRng(lg.rngState ^ teamId);
+    lg.staff = lg.staff.filter(s => s.teamId !== prevTeam || CPU_ROLES.includes(s.role));
+    invalidateStaff();
+    const t = lg.teams[teamId - 1], d = DIVISIONS[t.divisionId - 1];
+    const q = 30 + (t.prestige - d.prestige[0]) / Math.max(1, d.prestige[1] - d.prestige[0]) * 40;
+    for (const role of STAFF_ORDER) {
+      for (let i = staffIn(lg, teamId, role).length; i < STAFF_ROLES[role].count; i++) lg.staff.push(genStaff(lg, rng, role, teamId, q + rng.normal(0, 6)));
+    }
+    invalidateStaff();
+    fitPayroll(lg, teamId);
+    lg.finance = emptyFinance(t);
+    lg.finance.auto = true;
+    lg.job = { ...emptyJob(lg), tree: lg.job?.tree ?? [] };
+    if (lg.phase === 'preseason') seasonStartProgram(lg, rng);
+    lg.rngState = rng.state();
+  }
 }

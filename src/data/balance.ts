@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -306,4 +306,125 @@ export const PRACTICE: Record<string, { name: string; desc: string; positions: s
   tackling: { name: 'Tackling', desc: 'The whole defense works on tackling and pursuit.', positions: ['DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS'], ratings: ['tak', 'pur', 'hpw'] },
   ballsecurity: { name: 'Ball security', desc: 'Ball carriers and receivers work on holding on to the ball.', positions: ['RB', 'FB', 'WR', 'TE', 'QB'], ratings: ['car', 'cth', 'cit'] },
   kicking: { name: 'Special teams', desc: 'Kickers and punters get extra reps.', positions: ['K', 'P'], ratings: ['kpw', 'kac', 'ppw', 'pac'] },
+};
+
+/* ---------------- Milestone 5: staff, facilities, money and job security ---------------- */
+
+export type StaffRole = 'OC' | 'DC' | 'STC' | 'RC' | 'QB' | 'RB' | 'WR' | 'TE' | 'OL' | 'DL' | 'LB' | 'DB' | 'GA' | 'STR' | 'NUT' | 'ACA' | 'PER' | 'VID';
+
+export interface PerkDef { id: string; name: string; desc: string }
+export interface RoleDef {
+  name: string;
+  group: 'coord' | 'position' | 'support';
+  /** how many of this role a staff can have */
+  count: number;
+  /** the ratings that matter for the role (shown first) */
+  keys: ('call' | 'dev' | 'rec' | 'scout' | 'mot')[];
+  effect: string;
+  /** positions a position coach develops and recruits */
+  positions?: string[];
+  /** yearly salary range at a top-division school */
+  salary: [number, number];
+  perks: PerkDef[];
+}
+
+const recruitPitch = { id: 'pitch', name: 'Recruiting Pitch', desc: '+8% recruiting interest at his positions per rank' };
+const devFactory = { id: 'factory', name: 'Development Factory', desc: '+8% XP for his position group per rank' };
+
+export const STAFF_ROLES: Record<StaffRole, RoleDef> = {
+  OC: { name: 'Offensive coordinator', group: 'coord', count: 1, keys: ['call', 'dev'], effect: 'Calls the offense and lifts offensive play. Helps offensive players develop.', salary: [600_000, 2_500_000],
+    perks: [{ id: 'tempo', name: 'Tempo Master', desc: '+0.6 offense rating in games per rank' }, { id: 'guru', name: 'Offensive Guru', desc: '+5% XP for every offensive player per rank' }, recruitPitch], positions: ['QB', 'RB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT'] },
+  DC: { name: 'Defensive coordinator', group: 'coord', count: 1, keys: ['call', 'dev'], effect: 'Calls the defense and lifts defensive play. Helps defensive players develop.', salary: [600_000, 2_500_000],
+    perks: [{ id: 'blitz', name: 'Blitz Package', desc: '+0.6 defense rating in games per rank' }, { id: 'guru', name: 'Defensive Guru', desc: '+5% XP for every defensive player per rank' }, recruitPitch], positions: ['DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS'] },
+  STC: { name: 'Special teams coordinator', group: 'coord', count: 1, keys: ['call', 'dev'], effect: 'Field goals, punts and kickoffs.', salary: [250_000, 900_000],
+    perks: [{ id: 'leg', name: 'Leg Day', desc: '+2% field goal accuracy per rank' }, devFactory], positions: ['K', 'P'] },
+  RC: { name: 'Recruiting coordinator', group: 'coord', count: 1, keys: ['rec', 'scout'], effect: 'Extra weekly recruiting points.', salary: [200_000, 800_000],
+    perks: [{ id: 'pipeline', name: 'Pipeline', desc: '+5% weekly recruiting points per rank' }, { id: 'closer', name: 'Closer', desc: '+5% recruiting interest for every target per rank' }] },
+  QB: { name: 'Quarterbacks coach', group: 'position', count: 1, keys: ['dev', 'rec'], effect: 'Develops and recruits quarterbacks.', positions: ['QB'], salary: [150_000, 700_000], perks: [devFactory, recruitPitch] },
+  RB: { name: 'Running backs coach', group: 'position', count: 1, keys: ['dev', 'rec'], effect: 'Develops and recruits running backs and fullbacks.', positions: ['RB', 'FB'], salary: [120_000, 500_000], perks: [devFactory, recruitPitch] },
+  WR: { name: 'Receivers coach', group: 'position', count: 1, keys: ['dev', 'rec'], effect: 'Develops and recruits wide receivers.', positions: ['WR'], salary: [120_000, 550_000], perks: [devFactory, recruitPitch] },
+  TE: { name: 'Tight ends coach', group: 'position', count: 1, keys: ['dev', 'rec'], effect: 'Develops and recruits tight ends.', positions: ['TE'], salary: [100_000, 450_000], perks: [devFactory, recruitPitch] },
+  OL: { name: 'Offensive line coach', group: 'position', count: 1, keys: ['dev', 'rec'], effect: 'Develops and recruits offensive linemen.', positions: ['LT', 'LG', 'C', 'RG', 'RT'], salary: [150_000, 700_000], perks: [devFactory, recruitPitch] },
+  DL: { name: 'Defensive line coach', group: 'position', count: 1, keys: ['dev', 'rec'], effect: 'Develops and recruits defensive linemen.', positions: ['DE', 'DT'], salary: [150_000, 650_000], perks: [devFactory, recruitPitch] },
+  LB: { name: 'Linebackers coach', group: 'position', count: 1, keys: ['dev', 'rec'], effect: 'Develops and recruits linebackers.', positions: ['OLB', 'MLB'], salary: [120_000, 550_000], perks: [devFactory, recruitPitch] },
+  DB: { name: 'Defensive backs coach', group: 'position', count: 1, keys: ['dev', 'rec'], effect: 'Develops and recruits cornerbacks and safeties.', positions: ['CB', 'FS', 'SS'], salary: [150_000, 650_000], perks: [devFactory, recruitPitch] },
+  GA: { name: 'Graduate assistant / analyst', group: 'support', count: 2, keys: ['scout', 'call'], effect: 'Film work: extra scouting hours. Future coaches.', salary: [30_000, 90_000], perks: [{ id: 'film', name: 'Film Grinder', desc: '+2 scouting hours a week per rank' }] },
+  STR: { name: 'Strength and conditioning coach', group: 'support', count: 1, keys: ['dev', 'mot'], effect: 'Bigger gains at training camp.', salary: [150_000, 700_000], perks: [{ id: 'camp', name: 'Speed Camp', desc: '+6% training camp gains per rank' }] },
+  NUT: { name: 'Nutritionist', group: 'support', count: 1, keys: ['dev', 'mot'], effect: 'Better camp gains and recovery (more XP).', salary: [70_000, 250_000], perks: [{ id: 'meal', name: 'Meal Plan', desc: '+4% XP and camp gains per rank' }] },
+  ACA: { name: 'Academic advisor', group: 'support', count: 1, keys: ['mot', 'dev'], effect: 'Graduation rate: a little program prestige every year.', salary: [60_000, 180_000], perks: [{ id: 'honor', name: 'Honor Roll', desc: '+0.3 program prestige a year per rank' }] },
+  PER: { name: 'Director of player personnel', group: 'support', count: 1, keys: ['scout', 'rec'], effect: 'Extra scouting hours.', salary: [90_000, 350_000], perks: [{ id: 'eye', name: 'Eye for Talent', desc: '+3 scouting hours a week per rank' }] },
+  VID: { name: 'Video and analytics director', group: 'support', count: 1, keys: ['scout', 'call'], effect: 'Opponent tendency reports: small edge on both sides of the ball.', salary: [70_000, 300_000], perks: [{ id: 'tendency', name: 'Tendency Reports', desc: '+0.4 offense and defense rating in games per rank' }] },
+};
+export const STAFF_ORDER = Object.keys(STAFF_ROLES) as StaffRole[];
+/** roles every computer-run school fills (the rest count as average for them) */
+export const CPU_ROLES: StaffRole[] = ['OC', 'DC', 'STC', 'RC'];
+
+export const STAFF = {
+  /** staff XP for the next level: base + per level */
+  xpBase: 120, xpPerLevel: 60,
+  xpWin: 25, xpLoss: 8, xpCommit: 15, xpWeek: 6, xpTitle: 80,
+  maxPerkRank: 3,
+  /** division salary scale */
+  salaryScale: [1, 0.17, 0.03],
+  marketPerRole: 5,
+  retireAge: 68,
+  /** a coordinator this good may be hired away as a head coach */
+  poachLevel: 5,
+  /** share of the remaining contract paid when you fire someone */
+  buyout: 0.5,
+};
+
+/** Facility effects and costs. Costs are a share of the school's yearly budget. */
+export const FACILITY_INFO: Record<string, { name: string; effect: string }> = {
+  stadium: { name: 'Stadium', effect: 'Home-field edge, ticket revenue, recruit appeal' },
+  practice: { name: 'Practice facility', effect: 'Practice XP for the whole roster' },
+  weightRoom: { name: 'Weight room', effect: 'Training camp gains' },
+  training: { name: 'Training room', effect: 'Player recovery: more XP from practice (injuries arrive in a later milestone)' },
+  film: { name: 'Film room', effect: 'Scouting hours each week' },
+  locker: { name: 'Locker room', effect: 'Recruit appeal' },
+  academic: { name: 'Academic center', effect: 'Program prestige each year (graduation rate)' },
+  nutrition: { name: 'Nutrition center', effect: 'Training camp gains' },
+  recruitingLounge: { name: 'Recruiting lounge', effect: 'Campus visit boost and recruit appeal' },
+  dorms: { name: 'Dorms', effect: 'Recruit appeal' },
+};
+export const FACILITY = { costShare: 0.02, costExp: 1.2, weeksBase: 2, programBuilderDiscount: 0.08, maxLevel: 10, cpuDriftChance: 0.25 };
+
+/** Money, all as shares of the school's yearly athletic budget so every division balances. */
+export const FINANCE = {
+  /** a full season of home ticket sales at a sold-out stadium */
+  tickets: 0.36,
+  /** conference TV payout for the season, scaled by the conference's deal */
+  tv: 0.3,
+  merch: 0.08,
+  /** donors give at the end of the season, more after winning */
+  donors: 0.2,
+  confTitleBonus: 0.05, top10Bonus: 0.05, no1Bonus: 0.08,
+  /** yearly expenses */
+  scholarships: 0.09, upkeepPerLevel: 0.001, operations: 0.4,
+  /** recruiting travel per recruiting point spent */
+  recruitingPerPoint: 0.00002,
+  hcSalaryShare: 0.06,
+  startingCashShare: 0.15,
+  /** the staff salary pool */
+  staffPool: 0.2,
+};
+
+/** Head coach perks: earned with coach levels (one point per level). */
+export const HC_PERKS: Record<string, { name: string; desc: string }> = {
+  recruiter: { name: 'Silver Tongue', desc: '+5% weekly recruiting points per rank' },
+  motivator: { name: 'Players\' Coach', desc: '+5% XP for every player per rank' },
+  tactician: { name: 'Game Planner', desc: '+0.5 offense and defense rating in games per rank' },
+  programBuilder: { name: 'Fundraiser', desc: '8% cheaper facility upgrades and +5% donations per rank' },
+};
+export const HC_BACKGROUND_PERK: Record<string, string> = { Recruiter: 'recruiter', Motivator: 'motivator', 'Play caller': 'tactician', 'Program builder': 'programBuilder' };
+export const COACH = { xpWin: 30, xpLoss: 10, xpSeason: 60, xpGoal: 80, xpTitle: 120, xpBase: 150, xpPerLevel: 50, maxPerkRank: 3 };
+
+export const JOB = {
+  start: 60, perWin: 4, goalMet: 10, goalMissed: 8, confTitle: 8, deficit: 8,
+  fireBelow: 20, extendAbove: 80,
+  contractYears: 5,
+  /** a winning record lets other schools come calling (Coach mode) */
+  offerAbove: 65,
+  /** CPU schools fire their head coach after a season this bad (wins at most) with this chance */
+  cpuFireWins: 3, cpuFireChance: 0.35, cpuRetireAge: 70,
 };

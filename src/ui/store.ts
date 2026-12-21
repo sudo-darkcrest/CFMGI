@@ -11,7 +11,7 @@ import { advanceWeek, pendingUserGame, recordResult, type WeekReport } from '../
 import { gameOf, liveResult, needsUserCall, simLive, startLive, step, type Calls } from '../engine/pbp';
 import type { League, NewGameOptions } from '../engine/types';
 
-export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice';
+export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job';
 
 interface State {
   screen: Screen;

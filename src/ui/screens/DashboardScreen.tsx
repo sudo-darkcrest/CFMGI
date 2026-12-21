@@ -51,6 +51,24 @@ export function DashboardScreen() {
         <Stat label="Top 25" value={rank ? `No. ${rank}` : 'NR'} tip="Your spot in this week's poll for your division (NR = not ranked)" />
       </div>
 
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <button className="panel px-4 py-3 text-left hover:ring-1 hover:ring-accent" onClick={() => go('job')}>
+          <div className="text-xs uppercase tracking-wider text-slate-400">{lg.settings.careerMode === 'program' ? 'Fan confidence' : 'Job security'} · expect {lg.job.expectedWins} wins</div>
+          <div className="flex items-center gap-3 mt-1.5">
+            <div className="flex-1 h-2.5 rounded bg-slate-700 overflow-hidden"><div className={`h-full ${lg.job.security >= 70 ? 'bg-emerald-400' : lg.job.security >= 45 ? 'bg-yellow-300' : 'bg-red-400'}`} style={{ width: `${lg.job.security}%` }} /></div>
+            <span className="font-display text-xl">{lg.job.security}</span>
+          </div>
+        </button>
+        <button className="panel px-4 py-3 text-left hover:ring-1 hover:ring-accent" onClick={() => go('job')}>
+          <div className="text-xs uppercase tracking-wider text-slate-400">Season goal{lg.phase === 'preseason' ? ' (you can change it now)' : ''}</div>
+          <div className="font-semibold mt-1">{lg.job.goal?.text ?? 'None'}</div>
+        </button>
+        <button className="panel px-4 py-3 text-left hover:ring-1 hover:ring-accent" onClick={() => go('finances')}>
+          <div className="text-xs uppercase tracking-wider text-slate-400">Money in the bank{lg.build ? ' · building' : ''}</div>
+          <div className={`font-display text-xl mt-0.5 ${lg.finance.cash < 0 ? 'text-bad' : ''}`}>{lg.finance.cash < 0 ? '-' : ''}{fmtMoney(Math.abs(lg.finance.cash))}{lg.build && <span className="text-xs text-slate-400 font-sans ml-2">{lg.build.weeksLeft} wks left on construction</span>}</div>
+        </button>
+      </div>
+
       <div className="grid md:grid-cols-2 gap-5">
         <Section title={next ? `Next game · ${weekLabel(next.week)}` : 'Season'}>
           {next ? (() => {

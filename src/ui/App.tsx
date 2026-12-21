@@ -19,6 +19,10 @@ import { PlaybookScreen } from './screens/PlaybookScreen';
 import { RecruitingScreen } from './screens/RecruitingScreen';
 import { DepthChartScreen } from './screens/DepthChartScreen';
 import { PracticeScreen } from './screens/PracticeScreen';
+import { StaffScreen } from './screens/StaffScreen';
+import { FacilitiesScreen } from './screens/FacilitiesScreen';
+import { FinancesScreen } from './screens/FinancesScreen';
+import { JobScreen } from './screens/JobScreen';
 
 const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: 'dashboard', label: "Coach's Office", icon: '🏈' },
@@ -31,6 +35,10 @@ const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: 'practice', label: 'Practice', icon: '🏋️' },
   { screen: 'recruiting', label: 'Recruiting', icon: '🎯' },
   { screen: 'playbook', label: 'Playbook', icon: '📖' },
+  { screen: 'staff', label: 'Staff', icon: '🧢' },
+  { screen: 'facilities', label: 'Facilities', icon: '🏗️' },
+  { screen: 'finances', label: 'Finances', icon: '💰' },
+  { screen: 'job', label: 'Job & Goals', icon: '📝' },
   { screen: 'league', label: 'League', icon: '🏟️' },
   { screen: 'settings', label: 'Settings', icon: '⚙️' },
 ];
@@ -63,7 +71,7 @@ function Sidebar() {
           );
         })}
       </nav>
-      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Milestone 4 · Program management</div>
+      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Milestone 5 · Staff and facilities</div>
     </aside>
   );
 }
@@ -71,13 +79,13 @@ function Sidebar() {
 function TopBar() {
   const { league, sync, syncMsg, user, save, closeLeague, go, advance, busy } = useGame();
   if (!league) return null;
-  const OFF_LABELS = ['Departures', 'National Signing Day', 'Training camp', `Start ${league.season + 1} season`];
+  const OFF_LABELS = ['Season review & coaching carousel', 'Departures', 'National Signing Day', 'Training camp', `Start ${league.season + 1} season`];
   const label = league.live ? 'Back to the game' : league.phase === 'offseason' ? OFF_LABELS[league.offStep] ?? 'Next' : league.week === 14 ? 'Play championships' : `Play week ${league.week}`;
   const syncColor = sync === 'synced' ? 'text-good' : sync === 'conflict' || sync === 'error' ? 'text-bad' : 'text-slate-400';
   return (
     <header className="flex flex-wrap items-center gap-2 md:gap-3 border-b border-line bg-panel/80 px-4 py-2.5 backdrop-blur sticky top-0 z-10">
       <div className="font-display text-lg">
-        {league.season} <span className="text-slate-400">·</span> {league.phase === 'preseason' ? 'Preseason' : league.phase === 'offseason' ? `Offseason (${league.offStep + 1} of 4)` : league.week === 14 ? 'Championship week' : `Week ${league.week}`}
+        {league.season} <span className="text-slate-400">·</span> {league.phase === 'preseason' ? 'Preseason' : league.phase === 'offseason' ? `Offseason (${league.offStep + 1} of 5)` : league.week === 14 ? 'Championship week' : `Week ${league.week}`}
       </div>
       <div className={`text-xs ${syncColor} hidden sm:block`} title={user ? `Logged in as ${user}` : 'Not logged in: saves stay on this device'}>
         {user ? syncMsg || `Cloud: ${user}` : 'Saved on this device'}
@@ -135,6 +143,10 @@ export function App() {
           {screen === 'recruiting' && <RecruitingScreen />}
           {screen === 'depth' && <DepthChartScreen />}
           {screen === 'practice' && <PracticeScreen />}
+          {screen === 'staff' && <StaffScreen />}
+          {screen === 'facilities' && <FacilitiesScreen />}
+          {screen === 'finances' && <FinancesScreen />}
+          {screen === 'job' && <JobScreen />}
         </main>
       </div>
       <BoxScoreModal />

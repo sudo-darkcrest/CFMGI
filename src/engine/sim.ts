@@ -8,6 +8,7 @@ import { PASS_RATE, SIM, STAT_KEYS, type StatKey } from '../data/balance';
 import { rating } from './player';
 import { clamp, type Rng } from './rng';
 import { depthChart } from './team';
+import { staffEdge } from './staff';
 import type { Game, League, Player, Position, Team, TeamBox } from './types';
 
 export const SI: Record<StatKey, number> = Object.fromEntries(STAT_KEYS.map((k, i) => [k, i])) as Record<StatKey, number>;
@@ -39,8 +40,10 @@ export function unitFor(lg: League, team: Team): Unit {
   const runOff = 0.4 * avg(rbs.slice(0, 1).map(p => p.ovr)) + 0.45 * avg(ol.map(p => rating(p, 'rbk'))) + 0.15 * (qb ? (rating(qb, 'spd') + rating(qb, 'elu')) / 2 : 40);
   const passDef = 0.55 * avg([...cbs.slice(0, 2), ...safeties].map(p => p.ovr)) + 0.45 * avg([...des, ...olbs].map(p => (rating(p, 'pmv') + rating(p, 'fmv')) / 2 + 8));
   const runDef = avg([...dts, ...des, ...mlb, ...olbs].map(p => (rating(p, 'tak') + rating(p, 'bsh') + p.ovr) / 3));
+  // coordinators, analysts and the head coach
+  const e = staffEdge(lg, team);
   return {
-    team, depth, passRate: PASS_RATE[team.offScheme] ?? 0.5, passOff, runOff, passDef, runDef,
+    team, depth, passRate: PASS_RATE[team.offScheme] ?? 0.5, passOff: passOff + e.off, runOff: runOff + e.off, passDef: passDef + e.def, runDef: runDef + e.def,
     qb, rbs, targets: [...wrs, ...te, ...rbs.slice(0, 1)], ol,
     front: [...des, ...dts, ...olbs], lbs: [...mlb, ...olbs], dbs: [...cbs, ...safeties],
     k: top('K', 1)[0], p: top('P', 1)[0],
@@ -91,7 +94,7 @@ export function simGame(lg: League, game: Game, rng: Rng): SimResult {
   const edgeFor = (o: Unit, d: Unit, home: boolean, s: number) => {
     const off = o.passRate * o.passOff + (1 - o.passRate) * o.runOff;
     const def = o.passRate * d.passDef + (1 - o.passRate) * d.runDef;
-    return clamp(((off - def + (home && !game.neutral ? SIM.homeEdge : 0) + s) / 10) * SIM.edge, -2, 2);
+    return clamp(((off - def + (home && !game.neutral ? SIM.homeEdge + (o.team.facilities.stadium - 5) * 0.3 : 0) + s) / 10) * SIM.edge, -2, 2);
   };
   const mH = edgeFor(H, A, true, swing.h - swing.a / 2);
   const mA = edgeFor(A, H, false, swing.a - swing.h / 2);

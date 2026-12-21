@@ -12,6 +12,9 @@ import { emptyLine, SI, simGame, type SimResult } from './sim';
 import { gameXp, practiceWeek, trainingCamp } from './develop';
 import { classRank, classScores, earlySigning, generateClass, recruitWeek, signingDay } from './recruiting';
 import { rosterOf, teamRatings } from './team';
+import { academicPrestige, campMult, clearEffectCache, staffWeek } from './staff';
+import { acceptJob, autoBuild, coachingCarousel, coachXp, progressBuild, resolveStaffOffers, seasonReview, seasonStartProgram, weeklyFinance } from './program';
+import { COACH, FACILITY_INFO } from '../data/balance';
 import type { ClassYear, Game, League, Player, PlayLog, Position, TeamRecord } from './types';
 
 /* ---------------- records and standings ---------------- */
@@ -89,6 +92,7 @@ export function startSeason(lg: League): void {
   lg.polls = [lg.divisions.map(d => computePoll(lg, d.id, 0))];
   lg.offStep = 0;
   generateClass(lg, rng);
+  if (lg.job && lg.finance) seasonStartProgram(lg, rng);
   lg.rngState = rng.state();
   lg.news.push({ season: lg.season, week: 0, text: `The ${lg.season} season is about to begin.`, teamIds: [] });
   trimNews(lg);
@@ -138,11 +142,21 @@ export function advanceWeek(lg: League): WeekReport {
   // the user's game may already have been played on the live game screen
   const games = lg.games.filter(g => g.week === week);
   const before = lg.polls[lg.polls.length - 1];
+  clearEffectCache();
   for (const g of games) if (!g.played) applyResult(lg, g, rng);
   practiceWeek(lg, rng);
-  recruitWeek(lg, rng, week);
+  const me = lg.userTeamId;
+  const commitsBefore = Object.values(lg.recruiting.prospects).filter(p => p.committed === me).length;
+  const spent = recruitWeek(lg, rng, week);
+  const commits = Object.values(lg.recruiting.prospects).filter(p => p.committed === me).length - commitsBefore;
 
   const recs = records(lg);
+  const myGame = games.find(g => g.home === me || g.away === me);
+  const won = myGame ? (myGame.home === me) === (myGame.home_box!.pts > myGame.away_box!.pts) : null;
+  staffWeek(lg, won, Math.max(0, commits));
+  if (won !== null) coachXp(lg, won ? COACH.xpWin : COACH.xpLoss);
+  const buildBefore = lg.build?.fac;
+  weeklyFinance(lg, week, recs, spent);
   lg.polls.push(lg.divisions.map(d => computePoll(lg, d.id, week, recs)));
   const headlines: string[] = [];
   const name = (id: number) => lg.teams[id - 1].school;
@@ -169,6 +183,7 @@ export function advanceWeek(lg: League): WeekReport {
     }
   }
   for (const x of lg.recruiting.log.filter(x => x.week === week).slice(-4)) headlines.push(`Recruiting: ${x.text}`);
+  if (buildBefore && !lg.build) headlines.push(`Construction finished: your ${FACILITY_INFO[buildBefore].name.toLowerCase()} is ready.`);
   const userGame = games.find(g => g.home === lg.userTeamId || g.away === lg.userTeamId);
   if (userGame) {
     const me = lg.userTeamId, home = userGame.home === me;
@@ -236,6 +251,8 @@ function endSeason(lg: League, recs: Map<number, TeamRecord>) {
     let delta = (r.w - r.l) / 2 * PRESTIGE.perWinAbove500 + (mid - t.prestige) * PRESTIGE.drift;
     if (confChamps.some(c => c.teamId === t.id)) delta += PRESTIGE.confTitle;
     if (finalPoll[t.divisionId - 1][0] === t.id) delta += PRESTIGE.no1;
+    // graduation rate: the academic center and (for schools that have one) the academic advisor
+    delta += (t.facilities.academic - 5) * 0.1 + academicPrestige(lg, t);
     t.prestige = Math.round(clamp(t.prestige + delta, d.prestige[0], d.prestige[1]));
   }
 }
@@ -243,17 +260,22 @@ function endSeason(lg: League, recs: Map<number, TeamRecord>) {
 
 /* ---------------- the offseason, one step per click ---------------- */
 
-export const OFFSEASON_STEPS = ['Departures', 'Signing Day', 'Training camp', 'New season'] as const;
+export const OFFSEASON_STEPS = ['Coaching carousel', 'Departures', 'Signing Day', 'Training camp', 'New season'] as const;
 
 /** Run the next offseason step and report what happened. */
 export function offseasonStep(lg: League): WeekReport {
   const rng = makeRng(lg.rngState);
   let report: WeekReport;
-  if (lg.offStep === 0) report = departures(lg, rng);
-  else if (lg.offStep === 1) report = nationalSigningDay(lg, rng);
-  else if (lg.offStep === 2) report = camp(lg, rng);
+  if (lg.offStep === 0) report = carousel(lg, rng);
+  else if (lg.offStep === 1) report = departures(lg, rng);
+  else if (lg.offStep === 2) report = nationalSigningDay(lg, rng);
+  else if (lg.offStep === 3) report = camp(lg, rng);
   else report = beginSeason(lg, rng);
-  if (lg.phase === 'offseason') lg.offStep++;
+  if (lg.phase === 'offseason') {
+    lg.offStep++;
+    const done = progressBuild(lg, 2);
+    if (done) report.headlines.push(done);
+  }
   lg.rngState = rng.state() ^ lg.rngState;
   return report;
 }
@@ -266,8 +288,38 @@ export function newSeason(lg: League): void {
 const NEXT_YEAR: Record<ClassYear, ClassYear | null> = { FR: 'SO', SO: 'JR', JR: 'SR', SR: null };
 const nm = (p: Player) => `${p.pos} ${p.first} ${p.last}`;
 
+function carousel(lg: League, rng: Rng): WeekReport {
+  const recs = records(lg);
+  const me = lg.userTeamId;
+  const rec = recs.get(me)!;
+  const last = lg.history[lg.history.length - 1];
+  const scores = classScores(lg);
+  const review = seasonReview(lg, rng, rec, !!last?.user.confChamp, last?.user.finalRank ?? null, classRank(lg, me, scores));
+  const c = coachingCarousel(lg, rng, recs);
+  const built = autoBuildIfOn(lg);
+  const job = lg.job;
+  const offers = job.offers.map(o => `${lg.teams[o.teamId - 1].school} (${'★'.repeat(Math.max(1, Math.round(lg.teams[o.teamId - 1].prestige / 20)))} prestige)`);
+  const sections = [
+    { title: lg.settings.careerMode === 'program' ? 'Season review' : 'Season review: the athletic director', lines: review.lines },
+    { title: 'Money', lines: [...review.money, ...(built ? [built] : [])] },
+    ...(offers.length ? [{ title: review.fired ? 'Job offers (you must pick one on the Job screen)' : 'Other schools want you (see the Job screen)', lines: offers }] : []),
+    { title: 'Your staff', lines: c.staff.length ? c.staff : ['No changes.'] },
+    ...(c.league.length ? [{ title: 'Around your division', lines: c.league }] : []),
+  ];
+  return {
+    week: 0, title: 'Coaching carousel',
+    headlines: [review.fired ? 'You were fired. Choose a new job on the Job screen.' : `${lg.settings.careerMode === 'program' ? 'Fan confidence' : 'Job security'}: ${job.security}/100. Departures are next.`],
+    sections,
+  };
+}
+
+function autoBuildIfOn(lg: League): string | null {
+  return lg.finance.auto === false ? null : autoBuild(lg);
+}
+
 function departures(lg: League, rng: Rng): WeekReport {
   const season = lg.season;
+  const left = resolveStaffOffers(lg);
   // one last week of recruiting before the dead period
   recruitWeek(lg, rng, 16);
   // archive this season's stats into each player's career
@@ -306,6 +358,7 @@ function departures(lg: League, rng: Rng): WeekReport {
     if (t.depth) for (const pos of Object.keys(t.depth) as Position[]) t.depth[pos] = t.depth[pos]!.filter(id => lg.players[id]);
   }
   const sections = [
+    ...(left.length ? [{ title: 'Staff departures', lines: left }] : []),
     { title: `Graduated (${grads.length})`, lines: grads },
     ...(pros.length ? [{ title: 'Left early for the pros', lines: pros }] : []),
     { title: `Redshirted (${shirts.length}): played ${DEVELOP.redshirtGames} games or fewer, keep a year`, lines: shirts },
@@ -372,9 +425,10 @@ function nationalSigningDay(lg: League, rng: Rng): WeekReport {
 function camp(lg: League, rng: Rng): WeekReport {
   const gains: { p: Player; g: number }[] = [];
   for (const t of lg.teams) {
+    const mult = campMult(lg, t) * (0.95 + t.facilities.nutrition / 100);
     for (const id of t.roster) {
       const p = lg.players[id];
-      const g = trainingCamp(rng, p, t.facilities.weightRoom);
+      const g = trainingCamp(rng, p, t.facilities.weightRoom, mult);
       if (t.id === lg.userTeamId) gains.push({ p, g });
     }
   }
@@ -388,10 +442,14 @@ function camp(lg: League, rng: Rng): WeekReport {
 }
 
 function beginSeason(lg: League, _rng: Rng): WeekReport {
+  const lines: string[] = [];
+  // a fired coach who didn't pick a job takes the best offer
+  if (lg.job.fired && lg.job.offers.length) lines.push(acceptJob(lg, lg.job.offers[0].teamId));
+  lg.job.offers = [];
   for (const c of lg.coaches) c.age += 1;
   lg.season += 1;
   startSeason(lg);
-  return { week: 0, title: `The ${lg.season} season`, headlines: [`Welcome to the ${lg.season} season. A new recruiting class is out: check the Recruiting board.`] };
+  return { week: 0, title: `The ${lg.season} season`, headlines: [...lines, `Welcome to the ${lg.season} season. A new recruiting class is out: check the Recruiting board.`, `Season goal: ${lg.job.goal?.text ?? 'none'} (change it on the Job screen before week 1).`] };
 }
 
 /** Sum of a team's roster OVR, handy for tests and quick checks. */

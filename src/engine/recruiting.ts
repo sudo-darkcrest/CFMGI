@@ -6,6 +6,7 @@
 import { DIVISIONS, MOTIVES, POSITIONS, RECRUIT, REGIONS, ROSTER_TEMPLATE } from '../data/balance';
 import { calcOvr, genPlayer, potentialGrade } from './player';
 import { clamp, type Rng } from './rng';
+import { extraHours, pointsMult, recruitMult } from './staff';
 import { rosterOf, teamRatings } from './team';
 import type { League, Player, Position, Prospect, RecruitingState, Team } from './types';
 
@@ -22,8 +23,8 @@ export function weeklyBudget(lg: League) {
   const coach = lg.coaches.find(c => c.id === lg.userCoachId);
   const recruiter = coach?.background === 'Recruiter' ? 1 + RECRUIT.points.recruiterBonus : 1;
   return {
-    points: Math.round((RECRUIT.points.base + t.prestige * RECRUIT.points.perPrestige) * recruiter),
-    hours: RECRUIT.hours.base + t.facilities.film * RECRUIT.hours.perFilm,
+    points: Math.round((RECRUIT.points.base + t.prestige * RECRUIT.points.perPrestige) * recruiter * pointsMult(lg, t)),
+    hours: RECRUIT.hours.base + t.facilities.film * RECRUIT.hours.perFilm + extraHours(lg, t),
   };
 }
 
@@ -158,7 +159,7 @@ export type RecruitAction = 'call' | 'coach' | 'hc' | 'offer' | 'visit' | 'scout
 export function actionBlocked(lg: League, pr: Prospect, a: RecruitAction): string {
   const r = lg.recruiting, me = lg.userTeamId;
   if (pr.signed) return 'He has signed.';
-  if (lg.phase === 'offseason' && lg.offStep >= 2) return 'Signing Day is over.';
+  if (lg.phase === 'offseason' && lg.offStep >= 3) return 'Signing Day is over.';
   if (a === 'scout') return r.hours < RECRUIT.scoutHours ? 'No scouting hours left this week.' : pr.scout >= 30 ? 'Fully scouted.' : '';
   if ((r.done[pr.p.id] ?? []).includes(a)) return 'Already done this week.';
   const cost = RECRUIT.actions[a].cost;
@@ -191,7 +192,7 @@ export function doAction(lg: League, pid: number, a: RecruitAction): string {
   if (a === 'offer') pr.offers.push(me);
   if (a === 'hc') pr.hcVisit = true;
   if (a === 'visit') { pr.visit = nextHomeGame(lg)!.id; return `${pr.p.first} ${pr.p.last} will visit for your ${weekName(nextHomeGame(lg)!.week)} home game.`; }
-  const gain = act.gain * fitOf(lg, t, pr);
+  const gain = act.gain * fitOf(lg, t, pr) * recruitMult(lg, t, pr.p.pos);
   pr.interest[me] = Math.min(100, (pr.interest[me] ?? 0) + gain);
   return `${act.label}: interest +${gain.toFixed(1)}.`;
 }
@@ -201,7 +202,7 @@ const weekName = (w: number) => (w === 14 ? 'championship' : `week ${w}`);
 /* ---------------- the weekly recruiting cycle ---------------- */
 
 /** One week of recruiting for every school. Call after the week's games. */
-export function recruitWeek(lg: League, rng: Rng, week: number) {
+export function recruitWeek(lg: League, rng: Rng, week: number): number {
   const r = lg.recruiting;
   const me = lg.userTeamId;
   const cache = buildCache(lg);
@@ -211,7 +212,8 @@ export function recruitWeek(lg: League, rng: Rng, week: number) {
     const g = lg.games.find(x => x.id === pr.visit);
     if (!g || !g.played) continue;
     const won = g.home === me ? g.home_box!.pts > g.away_box!.pts : g.away_box!.pts > g.home_box!.pts;
-    const gain = (won ? RECRUIT.visitWin : RECRUIT.visitLoss) * fitOf(lg, lg.teams[me - 1], pr, cache) * (g.rivalry ? 1.3 : 1);
+    const gain = (won ? RECRUIT.visitWin : RECRUIT.visitLoss) * fitOf(lg, lg.teams[me - 1], pr, cache) * (g.rivalry ? 1.3 : 1)
+      * (0.8 + lg.teams[me - 1].facilities.recruitingLounge / 25) * recruitMult(lg, lg.teams[me - 1], pr.p.pos);
     pr.interest[me] = Math.min(100, (pr.interest[me] ?? 0) + gain);
     r.log.push({ week, text: `${pr.p.first} ${pr.p.last} visited for a ${won ? 'win' : 'loss'} (interest +${gain.toFixed(0)}).` });
     pr.visit = undefined;
@@ -232,7 +234,9 @@ export function recruitWeek(lg: League, rng: Rng, week: number) {
     decide(lg, rng, pr, week, cache);
   }
   if (r.log.length > 60) r.log.splice(0, r.log.length - 60);
+  const spent = Math.max(0, r.budget - r.points);
   refreshBudget(lg);
+  return spent;
 }
 
 function leader(pr: Prospect, cache: WeekCache, exclude = 0) {

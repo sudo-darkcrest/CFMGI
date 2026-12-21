@@ -12,8 +12,8 @@ The full design is in the [concept document](https://claude.ai/code/artifact/fa6
 | 2. Season loop | 12-game schedules with conference and rivalry games, Advance Week and Sim to season end, instant game sim with box scores and player stats, conference championships, weekly Top 25 per division, standings, stat leaders, news, program history, season rollover (graduation, development, freshmen), old-save upgrade | Done |
 | 3. Play engine | Snap-by-snap game engine (downs, clock, kicks, 4th-down calls, two-point tries, timeouts, college overtime), 8 offensive playbooks and 8 defensive calls, coordinator AI, live game screen with four game-day modes (instant, quick, key moments, full control), 2D replay of every play with "why it worked" notes, key plays in box scores, Playbook screen, game sounds | Done |
 | 4. Program management | High school recruiting (a 4,000-player class each year, recruiting board, weekly points, calls, visits, offers, campus visits on game days, commits and flips, early signing and National Signing Day, class rankings, staff auto-recruit), scouting fog (rating ranges that narrow with scouting hours), XP levels and skill points (auto or by hand), weekly practice focus, training camp, redshirts, early departures for the pros, walk-ons, depth chart with manual order, four-step offseason | Done |
-| 5. Staff and facilities | Coaching and support staff, facilities, budget, prestige, job security | Next |
-| 6. Depth layer | Transfer portal, NIL, special abilities, play designer, playoffs, bowls, awards, draft | |
+| 5. Staff and facilities | Coaching and support staff, facilities, budget, prestige, job security | Done |
+| 6. Depth layer | Transfer portal, NIL, special abilities, play designer, playoffs, bowls, awards, draft | Next |
 | 7. History and polish | Records, leaderboards, league editor, logo sheets, tutorial, achievements, balance pass | |
 
 ## Run it on your computer

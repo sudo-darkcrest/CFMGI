@@ -1,7 +1,7 @@
 // The game's data model. Everything in a save is plain JSON so it can be
 // stored in IndexedDB, exported to a file and synced to the accounts server.
 
-import type { RATING_KEYS } from '../data/balance';
+import type { RATING_KEYS, StaffRole } from '../data/balance';
 
 export type Position =
   | 'QB' | 'RB' | 'FB' | 'WR' | 'TE'
@@ -166,6 +166,11 @@ export interface Coach {
   background?: CoachBackground;
   level: number;
   xp: number;
+  /** head coach perks you've bought (milestone 5) */
+  perks?: Record<string, number>;
+  perkPts?: number;
+  /** seasons as a head coach, wins and losses */
+  record?: { w: number; l: number; titles: number };
   /** 1-100 */
   prestige: number;
   isUser: boolean;
@@ -205,7 +210,7 @@ export interface League {
   /** active players by id */
   players: Record<number, Player>;
   coaches: Coach[];
-  nextIds: { player: number; coach: number; game: number };
+  nextIds: { player: number; coach: number; game: number; staff: number };
   created: number;
   /** this season's games, every division */
   games: Game[];
@@ -221,7 +226,16 @@ export interface League {
   /** the high school class being recruited this season */
   recruiting: RecruitingState;
   practice: { focus: string; auto: boolean; autoSkill: boolean };
-  /** offseason steps done: 0 season over, 1 departures, 2 signing day, 3 training camp */
+  /** assistant and support staff (yours in full, key coordinators for everyone else, plus the hiring market) */
+  staff: Staff[];
+  staffAuto: boolean;
+  /** offers from other schools for your staff, decided at the next offseason step */
+  staffOffers: { staffId: number; teamId: number; salary: number; hc: boolean }[];
+  finance: Finance;
+  /** facility upgrade under construction */
+  build?: { fac: string; toLevel: number; weeksLeft: number; cost: number };
+  job: Job;
+  /** offseason steps done: 0 season over, 1 coaching carousel, 2 departures, 3 signing day, 4 training camp */
   offStep: number;
 }
 
@@ -332,4 +346,59 @@ export interface LiveGame {
   away_box: TeamBox;
   lines: Record<number, number[]>;
   log: PlayLog[];
+}
+
+/* ---------------- staff, money and the job (milestone 5) ---------------- */
+
+export interface StaffRatings { call: number; dev: number; rec: number; scout: number; mot: number; loy: number; amb: number }
+
+export interface Staff {
+  id: number;
+  /** null = on the hiring market */
+  teamId: number | null;
+  first: string;
+  last: string;
+  age: number;
+  role: StaffRole;
+  r: StaffRatings;
+  level: number;
+  xp: number;
+  perkPts: number;
+  perks: Record<string, number>;
+  salary: number;
+  /** contract years left */
+  years: number;
+  /** where he has worked */
+  history: { season: number; teamId: number; role: string }[];
+}
+
+export interface Finance {
+  cash: number;
+  /** this season's money by category */
+  rev: Record<string, number>;
+  exp: Record<string, number>;
+  history: { season: number; rev: number; exp: number; cash: number }[];
+  /** let the athletic director pick facility upgrades */
+  auto?: boolean;
+  booster?: { text: string; kind: 'rival' | 'wins' | 'conf'; target: number; amount: number; done?: boolean };
+}
+
+export interface Goal { id: string; text: string; kind: 'wins' | 'conf' | 'champ' | 'rank' | 'class'; target: number }
+
+export interface Job {
+  /** 0-100: how safe your job is */
+  security: number;
+  expectedWins: number;
+  goal: Goal | null;
+  goalOptions: Goal[];
+  contractYears: number;
+  salary: number;
+  /** offers from other schools (Coach mode, during the offseason) */
+  offers: { teamId: number; salary: number }[];
+  /** former assistants who became head coaches */
+  tree: { name: string; teamId: number; season: number; from: string }[];
+  /** last season's verdict */
+  review?: string[];
+  /** fired this offseason: you must take one of the offers before the new season */
+  fired?: boolean;
 }
