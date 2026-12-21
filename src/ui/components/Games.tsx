@@ -168,21 +168,28 @@ export function WeekReportModal() {
   const rank = rankOf(lg, lg.userTeamId);
   return (
     <div className="fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-3" onClick={closeReport}>
-      <div className="panel w-full max-w-lg p-5" onClick={e => e.stopPropagation()} role="dialog" aria-label="Week results">
-        <div className="text-sm text-slate-400 mb-1">{report.week ? `${lg.season} · ${weekLabel(report.week)}` : 'New season'}</div>
+      <div className="panel w-full max-w-lg p-5 max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()} role="dialog" aria-label="Week results">
+        <div className="text-sm text-slate-400 mb-1">{report.week ? `${lg.season} · ${weekLabel(report.week)}` : report.title ?? 'New season'}</div>
+        {report.title && !report.week && <div className="font-display text-3xl mb-2">{report.title}</div>}
         {g && res && opp ? (
           <div className={`rounded-lg p-4 mb-4 ${res.win ? 'bg-good/15 border border-good/40' : 'bg-bad/15 border border-bad/40'}`}>
             <div className="font-display text-3xl">{res.win ? 'Victory' : 'Defeat'} <span className="text-xl text-slate-300">{res.text.slice(2)}</span></div>
             <div className="text-slate-300 mt-1 flex items-center gap-2">{g.home === lg.userTeamId ? 'vs' : '@'} <Logo team={lg.teams[opp - 1]} size={20} /> <TeamName lg={lg} id={opp} /></div>
             <button className="btn mt-3" onClick={() => { closeReport(); showBox(g.id); }}>Box score</button>
           </div>
-        ) : report.week > 0 && <div className="rounded-lg p-4 mb-4 bg-panel2">{report.week <= 13 ? 'Bye week. Your team rested.' : 'Your season is over. Watch the championships.'}</div>}
-        <div className="text-sm mb-3">Record <b>{recText(rec)}</b> ({rec.cw}-{rec.cl} conference){rank ? <> · Ranked <b>No. {rank}</b></> : ' · Unranked'}</div>
+        ) : report.week > 0 && !report.sections && <div className="rounded-lg p-4 mb-4 bg-panel2">{report.week <= 13 ? 'Bye week. Your team rested.' : 'Your season is over. Watch the championships.'}</div>}
+        {!report.sections && <div className="text-sm mb-3">Record <b>{recText(rec)}</b> ({rec.cw}-{rec.cl} conference){rank ? <> · Ranked <b>No. {rank}</b></> : ' · Unranked'}</div>}
         {report.headlines.length > 0 && (
           <ul className="text-sm space-y-1.5 mb-4 max-h-60 overflow-y-auto">
             {report.headlines.map((h, i) => <li key={i} className="text-slate-300">• {h}</li>)}
           </ul>
         )}
+        {report.sections?.map(sec => (
+          <div key={sec.title} className="mb-3">
+            <div className="font-display uppercase text-sm text-slate-300 mb-1">{sec.title}</div>
+            {sec.lines.length ? <ul className="text-sm space-y-0.5 max-h-48 overflow-y-auto">{sec.lines.map((l, i) => <li key={i} className="text-slate-300">• {l}</li>)}</ul> : <div className="text-sm text-slate-500">None</div>}
+          </div>
+        ))}
         <button className="btn btn-primary w-full justify-center" onClick={closeReport}>Continue</button>
       </div>
     </div>

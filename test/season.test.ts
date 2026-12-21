@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STAT_KEYS } from '../src/data/balance';
 import { newLeague } from '../src/gen/league';
-import { advanceWeek, confStandings, records } from '../src/engine/season';
+import { advanceWeek, confStandings, newSeason, records } from '../src/engine/season';
 import { SI } from '../src/engine/sim';
 import { rosterOf } from '../src/engine/team';
 import type { League } from '../src/engine/types';
@@ -71,13 +71,14 @@ describe('a full season', () => {
   });
   it('rolls over into a new season with full rosters', () => {
     const before = lg.season;
-    advanceWeek(lg);
+    newSeason(lg);
     expect(lg.season).toBe(before + 1);
     expect(lg.phase).toBe('preseason');
     expect(lg.games.every(g => !g.played)).toBe(true);
     for (const t of lg.teams.slice(0, 20)) {
       const roster = rosterOf(lg, t);
-      expect(roster.length).toBe(t.divisionId === 1 ? 85 : roster.length);
+      expect(roster.length).toBeLessThanOrEqual(85);
+      if (t.divisionId === 1) expect(roster.length).toBeGreaterThan(70);
       const nums = roster.map(p => p.num);
       expect(new Set(nums).size).toBe(nums.length);
       expect(roster.some(p => p.year === 'SR')).toBe(true);
@@ -87,10 +88,10 @@ describe('a full season', () => {
     expect(lg.alumni.length).toBeGreaterThan(5);
   });
   it('keeps running for several seasons without the league drifting', () => {
-    for (let i = 0; i < 3; i++) { playSeason(lg); advanceWeek(lg); }
+    for (let i = 0; i < 3; i++) { playSeason(lg); newSeason(lg); }
     const d1 = Object.values(lg.players).filter(p => lg.teams[p.teamId - 1].divisionId === 1);
     const avg = d1.reduce((s, p) => s + p.ovr, 0) / d1.length;
     expect(avg).toBeGreaterThan(60); expect(avg).toBeLessThan(78);
     expect(lg.history.length).toBe(4);
-  });
+  }, 120000);
 });

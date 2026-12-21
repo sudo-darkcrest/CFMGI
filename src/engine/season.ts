@@ -2,15 +2,17 @@
 // champions, then roll the league over into the next season.
 
 import {
-  DEV_GAIN, DIVISIONS, POLL, POSITION_STRENGTHS, POSITIONS, PRESTIGE, PRESTIGE_RATING_EFFECT, RATING_KEYS, ROSTER_TEMPLATE, SEASON,
+  DEVELOP, DIVISIONS, POLL, POSITIONS, PRESTIGE, PRESTIGE_RATING_EFFECT, RECRUIT, ROSTER_TEMPLATE, SEASON,
 } from '../data/balance';
-import { assignNumbers, calcOvr, genPlayer, KEY_INDEX } from './player';
+import { assignNumbers, genPlayer } from './player';
 import { clamp, makeRng, type Rng } from './rng';
 import { buildSchedule } from './schedule';
 import { playByPlayGame } from './pbp';
 import { emptyLine, SI, simGame, type SimResult } from './sim';
+import { gameXp, practiceWeek, trainingCamp } from './develop';
+import { classRank, classScores, earlySigning, generateClass, recruitWeek, signingDay } from './recruiting';
 import { rosterOf, teamRatings } from './team';
-import type { ClassYear, Game, League, Player, PlayLog, TeamRecord } from './types';
+import type { ClassYear, Game, League, Player, PlayLog, Position, TeamRecord } from './types';
 
 /* ---------------- records and standings ---------------- */
 
@@ -85,6 +87,8 @@ export function startSeason(lg: League): void {
   lg.week = 1;
   lg.phase = 'preseason';
   lg.polls = [lg.divisions.map(d => computePoll(lg, d.id, 0))];
+  lg.offStep = 0;
+  generateClass(lg, rng);
   lg.rngState = rng.state();
   lg.news.push({ season: lg.season, week: 0, text: `The ${lg.season} season is about to begin.`, teamIds: [] });
   trimNews(lg);
@@ -114,6 +118,7 @@ export function recordResult(lg: League, g: Game, r: SimResult & { log?: PlayLog
     const tot = lg.seasonStats[pid] ?? (lg.seasonStats[pid] = emptyLine());
     for (let i = 0; i < line.length; i++) tot[i] = i === SI.fglng ? Math.max(tot[i], line[i]) : tot[i] + line[i];
     if (userGame) g.lines!.push({ id: pid, teamId: p.teamId, stats: line });
+    if (line[SI.gp]) gameXp(lg, p, line);
   }
 }
 
@@ -123,20 +128,19 @@ export function pendingUserGame(lg: League): Game | undefined {
   return lg.games.find(g => g.week === lg.week && !g.played && (g.home === lg.userTeamId || g.away === lg.userTeamId));
 }
 
-export interface WeekReport { week: number; userGame?: Game; headlines: string[] }
+export interface WeekReport { week: number; userGame?: Game; headlines: string[]; title?: string; sections?: { title: string; lines: string[] }[] }
 
 /** Play every game of the current week (or advance into the next season when the season is over). */
 export function advanceWeek(lg: League): WeekReport {
-  if (lg.phase === 'offseason') {
-    newSeason(lg);
-    return { week: 0, headlines: [`Welcome to the ${lg.season} season.`] };
-  }
+  if (lg.phase === 'offseason') return offseasonStep(lg);
   const rng = makeRng(lg.rngState);
   const week = lg.week;
   // the user's game may already have been played on the live game screen
   const games = lg.games.filter(g => g.week === week);
   const before = lg.polls[lg.polls.length - 1];
   for (const g of games) if (!g.played) applyResult(lg, g, rng);
+  practiceWeek(lg, rng);
+  recruitWeek(lg, rng, week);
 
   const recs = records(lg);
   lg.polls.push(lg.divisions.map(d => computePoll(lg, d.id, week, recs)));
@@ -164,6 +168,7 @@ export function advanceWeek(lg: League): WeekReport {
       lg.news.push({ season: lg.season, week, text, teamIds: [w, l] });
     }
   }
+  for (const x of lg.recruiting.log.filter(x => x.week === week).slice(-4)) headlines.push(`Recruiting: ${x.text}`);
   const userGame = games.find(g => g.home === lg.userTeamId || g.away === lg.userTeamId);
   if (userGame) {
     const me = lg.userTeamId, home = userGame.home === me;
@@ -183,9 +188,11 @@ export function advanceWeek(lg: League): WeekReport {
     headlines.push('The regular season is over. Conference championship games are set.');
   } else {
     endSeason(lg, records(lg));
+    earlySigning(lg);
     lg.week = SEASON.champWeek + 1;
     lg.phase = 'offseason';
-    headlines.push(`The ${lg.season} season is complete.`);
+    lg.offStep = 0;
+    headlines.push(`The ${lg.season} season is complete. The early signing period has closed.`);
   }
   lg.rngState = rng.state();
   trimNews(lg);
@@ -233,74 +240,158 @@ function endSeason(lg: League, recs: Map<number, TeamRecord>) {
   }
 }
 
-const NEXT_YEAR: Record<ClassYear, ClassYear | null> = { FR: 'SO', SO: 'JR', JR: 'SR', SR: null };
 
-/** Offseason growth: key ratings rise by development speed, capped by potential. */
-export function developPlayer(rng: Rng, p: Player) {
-  const gain = DEV_GAIN[p.dev] * (0.7 + p.ratings[KEY_INDEX.wrk] / 200);
-  const keys = new Set(POSITION_STRENGTHS[p.pos]);
-  RATING_KEYS.forEach((k, i) => {
-    const g = keys.has(k) ? gain * (0.5 + rng.next()) : k === 'iq' || k === 'awr' || k === 'cmp' ? 1.5 * rng.next() + 0.5 : rng.next() < 0.3 ? 1 : 0;
-    p.ratings[i] = clamp(Math.round(p.ratings[i] + g), 1, 99);
-  });
-  // never grow past potential: trim the key ratings back if needed
-  for (let guard = 0; guard < 10 && calcOvr(p.pos, p.ratings) > p.potential; guard++) {
-    for (const k of keys) p.ratings[KEY_INDEX[k]] = Math.max(1, p.ratings[KEY_INDEX[k]] - 1);
-  }
-  p.ovr = calcOvr(p.pos, p.ratings);
-  p.level += 1;
+/* ---------------- the offseason, one step per click ---------------- */
+
+export const OFFSEASON_STEPS = ['Departures', 'Signing Day', 'Training camp', 'New season'] as const;
+
+/** Run the next offseason step and report what happened. */
+export function offseasonStep(lg: League): WeekReport {
+  const rng = makeRng(lg.rngState);
+  let report: WeekReport;
+  if (lg.offStep === 0) report = departures(lg, rng);
+  else if (lg.offStep === 1) report = nationalSigningDay(lg, rng);
+  else if (lg.offStep === 2) report = camp(lg, rng);
+  else report = beginSeason(lg, rng);
+  if (lg.phase === 'offseason') lg.offStep++;
+  lg.rngState = rng.state() ^ lg.rngState;
+  return report;
 }
 
+/** Play out the whole offseason (used by Sim and tests). */
 export function newSeason(lg: League): void {
-  const rng = makeRng(lg.rngState);
+  while (lg.phase === 'offseason') offseasonStep(lg);
+}
+
+const NEXT_YEAR: Record<ClassYear, ClassYear | null> = { FR: 'SO', SO: 'JR', JR: 'SR', SR: null };
+const nm = (p: Player) => `${p.pos} ${p.first} ${p.last}`;
+
+function departures(lg: League, rng: Rng): WeekReport {
   const season = lg.season;
-  // 1. archive this season's stats into each player's career
+  // one last week of recruiting before the dead period
+  recruitWeek(lg, rng, 16);
+  // archive this season's stats into each player's career
   for (const p of Object.values(lg.players)) {
     const s = lg.seasonStats[p.id];
     if (s && s[SI.gp] > 0) p.career.push({ season, teamId: p.teamId, year: p.year, ovr: p.ovr, stats: s });
   }
-  // 2. seniors graduate (the user's program keeps them in its alumni book), everyone else grows a year
+  const grads: string[] = [], pros: string[] = [], shirts: string[] = [];
   for (const t of lg.teams) {
     const keep: number[] = [];
+    const mine = t.id === lg.userTeamId;
     for (const id of t.roster) {
       const p = lg.players[id];
+      const gp = lg.seasonStats[id]?.[SI.gp] ?? 0;
+      // a player who barely played keeps the year (once in his career)
+      if (!p.redshirt && gp <= DEVELOP.redshirtGames) {
+        p.redshirt = true;
+        if (mine) shirts.push(`${nm(p)} (${p.year})`);
+        keep.push(id);
+        continue;
+      }
+      const early = p.year === 'JR' && t.divisionId === 1 && p.ovr >= DEVELOP.draftOvr && rng.chance(DEVELOP.draftChance);
       const next = NEXT_YEAR[p.year];
-      if (!next) {
-        if (t.id === lg.userTeamId) lg.alumni.push({ id: p.id, first: p.first, last: p.last, pos: p.pos, teamId: t.id, lastSeason: season, ovr: p.ovr, career: p.career });
+      if (!next || early) {
+        if (mine) {
+          lg.alumni.push({ id: p.id, first: p.first, last: p.last, pos: p.pos, teamId: t.id, lastSeason: season, ovr: p.ovr, career: p.career });
+          (early ? pros : grads).push(`${nm(p)}, ${p.ovr} OVR`);
+        }
         delete lg.players[id];
         continue;
       }
       p.year = next;
-      developPlayer(rng, p);
       keep.push(id);
     }
     t.roster = keep;
+    if (t.depth) for (const pos of Object.keys(t.depth) as Position[]) t.depth[pos] = t.depth[pos]!.filter(id => lg.players[id]);
   }
-  // 3. freshmen fill each position back to the roster template (recruiting replaces this in milestone 4)
+  const sections = [
+    { title: `Graduated (${grads.length})`, lines: grads },
+    ...(pros.length ? [{ title: 'Left early for the pros', lines: pros }] : []),
+    { title: `Redshirted (${shirts.length}): played ${DEVELOP.redshirtGames} games or fewer, keep a year`, lines: shirts },
+  ];
+  return { week: 0, title: 'Departures', headlines: [`${grads.length + pros.length} players left your program. National Signing Day is next.`], sections };
+}
+
+function nationalSigningDay(lg: League, rng: Rng): WeekReport {
+  const scores = classScores(lg);
+  const rank = classRank(lg, lg.userTeamId, scores);
+  const { mine } = signingDay(lg);
+  // walk-ons fill any position still short; rosters over the limit cut their lowest players
+  let walkOns = 0, cut = 0;
   for (const t of lg.teams) {
     const d = DIVISIONS[t.divisionId - 1];
-    const mean = d.ratingMean + (t.prestige - 50) * PRESTIGE_RATING_EFFECT - 2;
+    const mean = d.ratingMean + (t.prestige - 50) * PRESTIGE_RATING_EFFECT - 8;
     const have = new Map<string, number>();
     for (const id of t.roster) have.set(lg.players[id].pos, (have.get(lg.players[id].pos) ?? 0) + 1);
-    const added: Player[] = [];
-    for (const pos of POSITIONS) {
-      const want = Math.max(1, Math.round(ROSTER_TEMPLATE[pos] * d.rosterScale));
-      for (let n = have.get(pos) ?? 0; n < want; n++) {
-        const p = genPlayer(rng, { id: lg.nextIds.player++, teamId: t.id, pos, mean, year: 'FR' });
+    // biggest holes first, and never past the roster limit
+    const holes = POSITIONS.map(pos => ({ pos, short: Math.max(1, Math.round(ROSTER_TEMPLATE[pos] * d.rosterScale)) - (have.get(pos) ?? 0) }))
+      .filter(h => h.short > 0).sort((a, b) => b.short - a.short || (have.get(a.pos) ?? 0) - (have.get(b.pos) ?? 0));
+    for (const h of holes) {
+      for (let n = 0; n < h.short; n++) {
+        // every position keeps at least one body; extra depth only while there is room
+        if (n + (have.get(h.pos) ?? 0) >= 1 && t.roster.length >= RECRUIT.rosterMax) break;
+        const p = genPlayer(rng, { id: lg.nextIds.player++, teamId: t.id, pos: h.pos, mean, year: 'FR' });
+        p.level = 1; p.stars = Math.min(p.stars, 2);
+        if (rng.chance(0.03)) p.potential = Math.min(99, p.potential + 12); // the occasional hidden gem
         lg.players[p.id] = p;
-        added.push(p);
         t.roster.push(p.id);
+        if (t.id === lg.userTeamId) walkOns++;
       }
     }
-    // new players need numbers that nobody on the team is wearing
-    const taken = new Set(t.roster.map(id => lg.players[id]).filter(p => !added.includes(p)).map(p => p.num));
-    assignNumbers(rng, added, taken);
+    const limit = RECRUIT.rosterMax;
+    if (t.roster.length > limit) {
+      const sorted = t.roster.map(id => lg.players[id]).sort((a, b) => a.ovr - b.ovr);
+      const counts = new Map<string, number>();
+      for (const p of sorted) counts.set(p.pos, (counts.get(p.pos) ?? 0) + 1);
+      for (const p of sorted) {
+        if (t.roster.length <= limit) break;
+        const min = Math.max(1, Math.round(ROSTER_TEMPLATE[p.pos] * d.rosterScale) - 1);
+        if ((counts.get(p.pos) ?? 0) <= min) continue;
+        counts.set(p.pos, counts.get(p.pos)! - 1);
+        t.roster = t.roster.filter(id => id !== p.id);
+        delete lg.players[p.id];
+        if (t.id === lg.userTeamId) cut++;
+      }
+    }
+    const newcomers = t.roster.map(id => lg.players[id]).filter(p => p.num === 0);
+    const taken = new Set(t.roster.map(id => lg.players[id]).filter(p => p.num !== 0).map(p => p.num));
+    assignNumbers(rng, newcomers, taken);
   }
-  // 4. coaches age
+  // unsigned prospects are gone
+  lg.recruiting.prospects = {};
+  lg.recruiting.board = [];
+  const lines = mine.sort((a, b) => a.rank - b.rank).map(pr => `${'★'.repeat(pr.p.stars)} ${nm(pr.p)} (No. ${pr.rank} overall), ${pr.p.ovr} OVR`);
+  return {
+    week: 0, title: 'National Signing Day',
+    headlines: [`You signed ${mine.length} recruits${rank ? `, the No. ${rank} class in your division` : ''}. ${walkOns} walk-ons joined.${cut ? ` ${cut} players were cut to stay at ${RECRUIT.rosterMax}.` : ''}`],
+    sections: [{ title: 'Your signing class', lines: lines.length ? lines : ['Nobody signed with you this year.'] }],
+  };
+}
+
+function camp(lg: League, rng: Rng): WeekReport {
+  const gains: { p: Player; g: number }[] = [];
+  for (const t of lg.teams) {
+    for (const id of t.roster) {
+      const p = lg.players[id];
+      const g = trainingCamp(rng, p, t.facilities.weightRoom);
+      if (t.id === lg.userTeamId) gains.push({ p, g });
+    }
+  }
+  gains.sort((a, b) => b.g - a.g);
+  const avg = gains.length ? gains.reduce((s, x) => s + x.g, 0) / gains.length : 0;
+  return {
+    week: 0, title: 'Training camp',
+    headlines: [`Your players gained ${avg.toFixed(1)} OVR on average.`],
+    sections: [{ title: 'Biggest jumps', lines: gains.slice(0, 10).map(x => `${nm(x.p)} (${x.p.year}): +${x.g} to ${x.p.ovr} OVR`) }],
+  };
+}
+
+function beginSeason(lg: League, _rng: Rng): WeekReport {
   for (const c of lg.coaches) c.age += 1;
-  lg.season = season + 1;
-  lg.rngState = rng.state();
+  lg.season += 1;
   startSeason(lg);
+  return { week: 0, title: `The ${lg.season} season`, headlines: [`Welcome to the ${lg.season} season. A new recruiting class is out: check the Recruiting board.`] };
 }
 
 /** Sum of a team's roster OVR, handy for tests and quick checks. */

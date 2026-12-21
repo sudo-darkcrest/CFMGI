@@ -18,10 +18,24 @@ export function depthByPos(players: Player[]): Map<Position, Player[]> {
   return m;
 }
 
+/** The team's depth chart: the coach's manual order where set, then everyone else by OVR. */
+export function depthChart(lg: League, t: Team): Map<Position, Player[]> {
+  const auto = depthByPos(rosterOf(lg, t));
+  if (!t.depth) return auto;
+  for (const [pos, ids] of Object.entries(t.depth) as [Position, number[]][]) {
+    const list = auto.get(pos);
+    if (!list || !ids?.length) continue;
+    const manual = ids.map(id => lg.players[id]).filter(p => p && p.teamId === t.id && p.pos === pos);
+    const rest = list.filter(p => !manual.includes(p));
+    auto.set(pos, [...manual, ...rest]);
+  }
+  return auto;
+}
+
 export interface TeamRatings { ovr: number; off: number; def: number; st: number }
 
 export function teamRatings(lg: League, t: Team): TeamRatings {
-  const depth = depthByPos(rosterOf(lg, t));
+  const depth = depthChart(lg, t);
   const avg = (positions: Position[]) => {
     let sum = 0, n = 0;
     for (const pos of positions) for (const p of (depth.get(pos) ?? []).slice(0, STARTERS[pos] ?? 0)) { sum += p.ovr; n++; }

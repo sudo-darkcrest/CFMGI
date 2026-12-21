@@ -4,10 +4,11 @@ import { SI } from '../../engine/sim';
 import type { Position } from '../../engine/types';
 import { heightText, potentialGrade, rating } from '../../engine/player';
 import { useGame } from '../store';
+import { skillCost, spendSkill, xpForNext } from '../../engine/develop';
 import { Bar, Logo, Ovr, Stars, Tip } from './common';
 
 export function PlayerModal() {
-  const { league, playerView, showPlayer, showTeam } = useGame();
+  const { league, playerView, showPlayer, showTeam, touch } = useGame();
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && showPlayer(null);
     window.addEventListener('keydown', esc);
@@ -41,16 +42,21 @@ export function PlayerModal() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-6 gap-3 p-4 text-sm">
-          <Info label="Potential" tip={mine ? 'How high this player can grow. Your staff knows your own players well.' : 'Scouting reports on other teams are rough until scouting arrives in milestone 4.'}>
+          <Info label="Potential" tip={mine ? 'How high this player can grow. Your staff knows your own players well.' : 'Only their own staff knows this.'}>
             {mine ? potentialGrade(p.potential) : '?'}
           </Info>
           <Info label="Development" tip="How fast ratings grow with practice and games.">{mine ? p.dev : '?'}</Info>
           <Info label="Personality" tip="Affects morale, chemistry and transfer risk.">{p.personality}</Info>
-          <Info label="Level" tip="XP level. Each level gives skill points to spend (milestone 4).">{p.level}</Info>
+          <Info label="Level" tip={`XP level. ${mine ? `${p.xp} of ${xpForNext(p.level)} XP to the next level. ` : ''}Each level gives skill points.`}>{p.level}</Info>
           <Info label="Morale" tip="Happy players play and develop better and rarely transfer.">{p.morale}</Info>
           <Info label="Recruit stars" tip="How highly rated this player was as a recruit."><Stars value={p.stars} /></Info>
         </div>
 
+        {mine && (p.sp ?? 0) > 0 && (
+          <div className="mx-4 mb-3 rounded-lg border border-accent/50 bg-accent/10 px-3 py-2 text-sm">
+            <b className="text-accent">{p.sp} skill points</b> to spend. Press + next to a rating (ratings of 80+ cost 2, 90+ cost 3). Growth stops at the player's potential.
+          </div>
+        )}
         <div className="grid md:grid-cols-4 gap-4 p-4 pt-0">
           {RATING_GROUPS.map(g => (
             <div key={g.name} className="bg-panel2 rounded-lg p-3">
@@ -59,7 +65,11 @@ export function PlayerModal() {
                 const v = rating(p, k);
                 return (
                   <div key={k} className="mb-1.5">
-                    <div className="flex justify-between text-xs"><span className="text-slate-400">{RATING_NAMES[k]}</span><span className="tabular-nums">{v}</span></div>
+                    <div className="flex justify-between text-xs"><span className="text-slate-400">{RATING_NAMES[k]}</span>
+                      <span className="tabular-nums">{v}{mine && (p.sp ?? 0) >= skillCost(v) && (
+                        <button className="ml-1.5 px-1 rounded bg-accent text-black font-bold leading-none" title="Spend skill points" onClick={() => touch(l => { spendSkill(l.players[p.id], k); })}>+</button>
+                      )}</span>
+                    </div>
                     <Bar v={v} />
                   </div>
                 );

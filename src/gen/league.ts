@@ -10,6 +10,7 @@ import {
 import { assignNumbers, genPlayer } from '../engine/player';
 import { clamp, makeRng, newSeed, type Rng } from '../engine/rng';
 import { startSeason } from '../engine/season';
+import { emptyRecruiting } from '../engine/recruiting';
 import type { Coach, Conference, Division, Facilities, League, NewGameOptions, Player, Team } from '../engine/types';
 
 function abbrOf(name: string): string {
@@ -178,6 +179,7 @@ export function generateLeague(opts: NewGameOptions): League {
     nextIds: { player: playerId, coach: coachId, game: 1 },
     created: Date.now(),
     games: [], seasonStats: {}, polls: [], history: [], alumni: [], news: [],
+    recruiting: emptyRecruiting(2028), practice: { focus: 'balanced', auto: true, autoSkill: true }, offStep: 0,
   };
 }
 

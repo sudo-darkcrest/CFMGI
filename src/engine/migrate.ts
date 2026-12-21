@@ -2,6 +2,8 @@
 
 import { SAVE_VERSION } from '../data/balance';
 import { startSeason } from './season';
+import { generateClass } from './recruiting';
+import { makeRng } from './rng';
 import type { League, Player } from './types';
 
 export function migrate(lg: League): League {
@@ -20,6 +22,15 @@ export function migrate(lg: League): League {
     // v2 (milestone 2): no game-day mode yet
     lg.settings = { ...lg.settings, gameMode: lg.settings.gameMode ?? 'key' };
     lg.version = 3;
+  }
+  if (lg.version < 4) {
+    // v3 (milestone 3): no recruiting, practice or offseason steps yet
+    lg.practice = { focus: 'balanced', auto: true, autoSkill: true };
+    lg.offStep = 0;
+    const rng = makeRng(lg.rngState);
+    generateClass(lg, rng);
+    lg.rngState = rng.state();
+    lg.version = 4;
   }
   lg.version = SAVE_VERSION;
   return lg;

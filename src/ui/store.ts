@@ -11,7 +11,7 @@ import { advanceWeek, pendingUserGame, recordResult, type WeekReport } from '../
 import { gameOf, liveResult, needsUserCall, simLive, startLive, step, type Calls } from '../engine/pbp';
 import type { League, NewGameOptions } from '../engine/types';
 
-export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook';
+export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice';
 
 interface State {
   screen: Screen;
@@ -53,6 +53,8 @@ interface State {
   closeLeague(): void;
   /** apply a change to the league, then save */
   update(fn: (lg: League) => void): Promise<void>;
+  /** apply a quick change (recruiting clicks, depth chart moves) and save a few seconds later */
+  touch(fn: (lg: League) => void): void;
   save(): Promise<void>;
   syncNow(force?: boolean): Promise<void>;
   remove(id: string): Promise<void>;
@@ -62,6 +64,7 @@ interface State {
 }
 
 let lastLiveSave = 0;
+let touchTimer: ReturnType<typeof setTimeout> | undefined;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const useGame = create<State>((set, get) => ({
@@ -188,6 +191,15 @@ export const useGame = create<State>((set, get) => ({
     fn(lg);
     set({ rev: get().rev + 1 });
     await get().save();
+  },
+
+  touch: fn => {
+    const lg = get().league;
+    if (!lg) return;
+    fn(lg);
+    set({ rev: get().rev + 1 });
+    clearTimeout(touchTimer);
+    touchTimer = setTimeout(() => void get().save(), 3000);
   },
 
   save: async () => {

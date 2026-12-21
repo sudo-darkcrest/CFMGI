@@ -7,7 +7,7 @@
 import { PASS_RATE, SIM, STAT_KEYS, type StatKey } from '../data/balance';
 import { rating } from './player';
 import { clamp, type Rng } from './rng';
-import { depthByPos, rosterOf } from './team';
+import { depthChart } from './team';
 import type { Game, League, Player, Position, Team, TeamBox } from './types';
 
 export const SI: Record<StatKey, number> = Object.fromEntries(STAT_KEYS.map((k, i) => [k, i])) as Record<StatKey, number>;
@@ -27,7 +27,7 @@ interface Unit {
 }
 
 export function unitFor(lg: League, team: Team): Unit {
-  const depth = depthByPos(rosterOf(lg, team));
+  const depth = depthChart(lg, team);
   const top = (pos: Position, n: number) => (depth.get(pos) ?? []).slice(0, n);
   const qb = top('QB', 1)[0];
   const rbs = top('RB', 2);

@@ -48,6 +48,8 @@ export interface Player {
   morale: number;
   /** stars as a recruit, 1-5 */
   stars: number;
+  /** unspent skill points (milestone 4) */
+  sp?: number;
   /** cached overall, recomputed whenever ratings change */
   ovr: number;
   /** finished seasons, newest last (this season's numbers live in League.seasonStats) */
@@ -140,6 +142,8 @@ export interface Team {
   stadiumCapacity: number;
   facilities: Facilities;
   rivals: number[];
+  /** manual depth chart order by position (player ids); positions left out use the automatic order */
+  depth?: Partial<Record<Position, number[]>>;
   offScheme: string;
   defScheme: string;
   /** roster player ids */
@@ -214,6 +218,50 @@ export interface League {
   news: NewsItem[];
   /** the user's game in progress, if any */
   live?: LiveGame;
+  /** the high school class being recruited this season */
+  recruiting: RecruitingState;
+  practice: { focus: string; auto: boolean; autoSkill: boolean };
+  /** offseason steps done: 0 season over, 1 departures, 2 signing day, 3 training camp */
+  offStep: number;
+}
+
+/* ---------------- recruiting (milestone 4) ---------------- */
+
+export interface Prospect {
+  /** the player he will become (teamId 0 until he signs) */
+  p: Player;
+  rank: number;
+  posRank: number;
+  /** weights for MOTIVES */
+  motives: number[];
+  /** interest by school id (0-100) */
+  interest: Record<number, number>;
+  offers: number[];
+  /** school he has committed to (0 = none) */
+  committed: number;
+  signed: boolean;
+  /** your scouting hours on him */
+  scout: number;
+  /** which way your scouts tend to misjudge him (-1 to 1) */
+  bias: number;
+  hcVisit?: boolean;
+  /** the game id of a scheduled campus visit */
+  visit?: number;
+}
+
+export interface RecruitingState {
+  classOf: number;
+  prospects: Record<number, Prospect>;
+  board: number[];
+  points: number;
+  budget: number;
+  hours: number;
+  hoursBudget: number;
+  auto: boolean;
+  /** actions you took this week, by prospect id */
+  done: Record<number, string[]>;
+  /** recent commits, decommits and visits involving your school */
+  log: { week: number; text: string }[];
 }
 
 export interface NewGameOptions {

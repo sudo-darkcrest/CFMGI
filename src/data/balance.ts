@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -228,4 +228,82 @@ export const PBP = {
   twoPoint: 0.45,
   /** points a team must trail by (or less) before it starts hurrying late */
   hurryInside: 1200,
+};
+
+/* ---------------- Milestone 4: program management ---------------- */
+
+/** Five recruiting regions; a recruit likes schools close to home. */
+export const REGIONS: Record<string, string[]> = {
+  West: ['CA', 'OR', 'WA', 'NV', 'ID', 'MT', 'WY', 'UT', 'CO'],
+  Southwest: ['AZ', 'NM', 'TX', 'OK', 'KS', 'NE'],
+  Midwest: ['ND', 'SD', 'MN', 'IA', 'MO', 'WI', 'IL', 'IN', 'MI', 'OH'],
+  Southeast: ['AR', 'LA', 'MS', 'AL', 'GA', 'FL', 'SC', 'NC', 'TN', 'KY', 'VA', 'WV'],
+  Northeast: ['PA', 'NY', 'NJ', 'MD', 'DE', 'CT', 'RI', 'MA', 'VT', 'NH', 'ME'],
+};
+
+/** What recruits care about (each recruit weights these differently). */
+export const MOTIVES = ['Program prestige', 'Close to home', 'Playing time', 'Title contender', 'Facilities', 'Head coach'] as const;
+
+export const RECRUIT = {
+  /** prospects in each high school class, by star rating (rank order) */
+  stars: [[5, 32], [4, 340], [3, 1250], [2, 1550], [1, 900]] as [number, number][],
+  /** rating mean used to generate a class (before talent noise) */
+  classMean: 47.5,
+  classSd: 6.5,
+  /** star value when ranking classes */
+  classPoints: { 5: 60, 4: 35, 3: 18, 2: 8, 1: 3 } as Record<number, number>,
+  /** schools that show early interest in each prospect */
+  suitors: [5, 9] as [number, number],
+  /** weekly recruiting points: base + per prestige point; scouting hours: base + per film-room level */
+  points: { base: 80, perPrestige: 0.6, recruiterBonus: 0.15 },
+  hours: { base: 30, perFilm: 2 },
+  boardSize: 40,
+  /** user actions: point cost and interest gained (before the recruit's fit with your school) */
+  actions: {
+    call: { cost: 4, gain: 4, label: 'Phone call' },
+    coach: { cost: 12, gain: 10, label: 'Position coach visit' },
+    hc: { cost: 25, gain: 15, label: 'Head coach home visit' },
+    offer: { cost: 0, gain: 10, label: 'Offer scholarship' },
+    visit: { cost: 10, gain: 0, label: 'Campus visit' },
+  } as Record<string, { cost: number; gain: number; label: string }>,
+  scoutHours: 5,
+  /** interest gain from a campus visit at a home game */
+  visitWin: 12, visitLoss: 4,
+  /** weekly effort by a computer-run school (scaled by prestige and fit) */
+  cpuBase: 1.4, cpuPerPrestige: 1 / 50,
+  /** a recruit commits once a school that offered him leads with this much interest */
+  commitAt: 50, commitLead: 7, commitFromWeek: 4,
+  decommitGap: 12, decommitChance: 0.2,
+  classMin: 12, classMax: 28, rosterMax: 85,
+};
+
+export const DEVELOP = {
+  /** XP needed for the next level: base + per level */
+  xpBase: 100, xpPerLevel: 25,
+  skillPerLevel: 4,
+  practiceXp: 8,
+  gameXp: 12,
+  /** multipliers by class year and development speed */
+  yearMult: { FR: 1.25, SO: 1.1, JR: 1, SR: 0.8 } as Record<string, number>,
+  devMult: { Slow: 0.7, Normal: 1, Fast: 1.3, Elite: 1.6 } as Record<string, number>,
+  /** share of the old offseason growth that training camp still gives */
+  campShare: 0.75,
+  focusXp: 1.3, focusChance: 0.25,
+  /** a player who plays this many games or fewer keeps his redshirt year */
+  redshirtGames: 4,
+  /** juniors this good may leave early for the pros */
+  draftOvr: 80, draftChance: 0.5,
+};
+
+/** Weekly practice focus options for your team. */
+export const PRACTICE: Record<string, { name: string; desc: string; positions: string[]; ratings: RKey[] }> = {
+  balanced: { name: 'Balanced', desc: 'A bit of everything. Normal XP for the whole roster.', positions: [], ratings: [] },
+  passing: { name: 'Passing game', desc: 'Quarterbacks, receivers and tight ends work on accuracy and routes.', positions: ['QB', 'WR', 'TE'], ratings: ['sac', 'mac', 'dac', 'srr', 'mrr', 'drr', 'cth'] },
+  running: { name: 'Run game', desc: 'Backs and linemen work on run blocking, vision and breaking tackles.', positions: ['RB', 'FB', 'LT', 'LG', 'C', 'RG', 'RT'], ratings: ['rbk', 'lbk', 'vis', 'btk', 'car'] },
+  protection: { name: 'Pass protection', desc: 'Linemen and the quarterback work on keeping the pocket clean.', positions: ['LT', 'LG', 'C', 'RG', 'RT', 'QB'], ratings: ['pbk', 'pkt', 'str'] },
+  passrush: { name: 'Pass rush', desc: 'Defensive line and outside linebackers work on rush moves.', positions: ['DE', 'DT', 'OLB'], ratings: ['pmv', 'fmv', 'bsh'] },
+  coverage: { name: 'Coverage', desc: 'Defensive backs and linebackers work on man and zone coverage.', positions: ['CB', 'FS', 'SS', 'MLB', 'OLB'], ratings: ['mcv', 'zcv', 'prs', 'prc'] },
+  tackling: { name: 'Tackling', desc: 'The whole defense works on tackling and pursuit.', positions: ['DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS'], ratings: ['tak', 'pur', 'hpw'] },
+  ballsecurity: { name: 'Ball security', desc: 'Ball carriers and receivers work on holding on to the ball.', positions: ['RB', 'FB', 'WR', 'TE', 'QB'], ratings: ['car', 'cth', 'cit'] },
+  kicking: { name: 'Special teams', desc: 'Kickers and punters get extra reps.', positions: ['K', 'P'], ratings: ['kpw', 'kac', 'ppw', 'pac'] },
 };

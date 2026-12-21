@@ -12,7 +12,7 @@ import {
 import { rating } from './player';
 import { clamp, makeRng, type Rng } from './rng';
 import { emptyLine, SI } from './sim';
-import { depthByPos, rosterOf } from './team';
+import { depthChart } from './team';
 import type { Game, League, LiveGame, Player, PlayLog, Position, Team, TeamBox } from './types';
 
 /* ---------------- lineups ---------------- */
@@ -29,7 +29,7 @@ const r = (p: Player | undefined, k: RKey) => (p ? rating(p, k) : 35);
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 40);
 
 export function sideFor(lg: League, team: Team): Side {
-  const d = depthByPos(rosterOf(lg, team));
+  const d = depthChart(lg, team);
   const top = (pos: Position, n: number) => (d.get(pos) ?? []).slice(0, n);
   const rbs = top('RB', 2);
   return {
