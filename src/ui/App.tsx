@@ -28,6 +28,7 @@ import { AwardsScreen } from './screens/AwardsScreen';
 import { PortalScreen } from './screens/PortalScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { EditorScreen } from './screens/EditorScreen';
+import { AcademyScreen } from './screens/AcademyScreen';
 import { TutorialCard } from './components/Tutorial';
 import { useCsvHover } from './components/CsvTool';
 
@@ -44,6 +45,7 @@ const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: 'practice', label: 'Practice', icon: '🏋️' },
   { screen: 'recruiting', label: 'Recruiting', icon: '🎯' },
   { screen: 'portal', label: 'Transfer Portal', icon: '🔄' },
+  { screen: 'academy', label: 'Player Academy', icon: '🎓' },
   { screen: 'playbook', label: 'Playbook', icon: '📖' },
   { screen: 'staff', label: 'Staff', icon: '🧢' },
   { screen: 'facilities', label: 'Facilities', icon: '🏗️' },
@@ -169,6 +171,7 @@ export function App() {
           {screen === 'portal' && <PortalScreen />}
           {screen === 'history' && <HistoryScreen />}
           {screen === 'editor' && <EditorScreen />}
+          {screen === 'academy' && <AcademyScreen />}
         </main>
         {csv.button}
       </div>

@@ -19,6 +19,7 @@ import { advancePlayoffs, startPostseason } from './postseason';
 import { runDraft, seasonAwards } from './awards';
 import { checkAbilities } from './abilities';
 import { closePortal, openPortal, resetNil } from './portal';
+import { academyAuto, academyCamp, academyOverflow, academyPractice, academySeasonEnd } from './academy';
 import { archiveSeason, checkAchievements, endCareers, recordGame, seasonRecords } from './history';
 import type { ClassYear, Game, League, Player, PlayLog, Position, TeamRecord } from './types';
 
@@ -154,6 +155,7 @@ export function advanceWeek(lg: League): WeekReport {
   clearEffectCache();
   for (const g of games) if (!g.played) applyResult(lg, g, rng);
   practiceWeek(lg, rng);
+  academyPractice(lg, DEVELOP.practiceXp * (0.75 + lg.teams[lg.userTeamId - 1].facilities.practice / 20));
   const me = lg.userTeamId;
   const commitsBefore = Object.values(lg.recruiting.prospects).filter(p => p.committed === me).length;
   const spent = recruitWeek(lg, rng, week);
@@ -420,6 +422,7 @@ function departures(lg: League, rng: Rng): WeekReport {
   }
   const draft = runDraft(lg, rng, leaving);
   const hof = endCareers(lg, leaving);
+  const finds = academySeasonEnd(lg, rng);
   const ach = checkAchievements(lg);
   const portal = openPortal(lg, rng);
   const sections = [
@@ -435,6 +438,7 @@ function departures(lg: League, rng: Rng): WeekReport {
     headlines: [
       `${grads.length + pros.length} players left your program. The transfer portal is open: ${portal.total} players are looking for a new school (see the Transfer Portal screen).`,
       ...hof.map(n => `Hall of Fame: your former player ${n} has been inducted.`),
+      ...finds,
       ...ach,
     ],
     sections,
@@ -459,6 +463,7 @@ function nationalSigningDay(lg: League, rng: Rng): WeekReport {
   const { mine } = signingDay(lg);
   // walk-ons fill any position still short; rosters over the limit cut their lowest players
   let walkOns = 0, cut = 0;
+  const academyLines: string[] = [];
   for (const t of lg.teams) {
     const d = DIVISIONS[t.divisionId - 1];
     const mean = d.ratingMean + (t.prestige - 50) * PRESTIGE_RATING_EFFECT - 8;
@@ -480,6 +485,7 @@ function nationalSigningDay(lg: League, rng: Rng): WeekReport {
       }
     }
     const limit = RECRUIT.rosterMax;
+    if (t.id === lg.userTeamId && t.roster.length > limit) academyLines.push(...academyOverflow(lg));
     if (t.roster.length > limit) {
       const sorted = t.roster.map(id => lg.players[id]).sort((a, b) => a.ovr - b.ovr);
       const counts = new Map<string, number>();
@@ -508,7 +514,10 @@ function nationalSigningDay(lg: League, rng: Rng): WeekReport {
   return {
     week: 0, title: 'National Signing Day',
     headlines: [`You signed ${mine.length} recruits${rank ? `, the No. ${rank} class in your division` : ''}. ${walkOns} walk-ons joined.${cut ? ` ${cut} players were cut to stay at ${RECRUIT.rosterMax}.` : ''}`, ...ach],
-    sections: [{ title: 'Your signing class', lines: lines.length ? lines : ['Nobody signed with you this year.'] }],
+    sections: [
+      { title: 'Your signing class', lines: lines.length ? lines : ['Nobody signed with you this year.'] },
+      ...(academyLines.length ? [{ title: 'Player academy', lines: academyLines }] : []),
+    ],
   };
 }
 
@@ -525,6 +534,9 @@ function camp(lg: League, rng: Rng): WeekReport {
       if (t.id === lg.userTeamId) gains.push({ p, g });
     }
   }
+  const ut = lg.teams[lg.userTeamId - 1];
+  const acadGains = academyCamp(lg, rng, ut.facilities.weightRoom, campMult(lg, ut));
+  const acadMoves = academyAuto(lg);
   gains.sort((a, b) => b.g - a.g);
   const avg = gains.length ? gains.reduce((s, x) => s + x.g, 0) / gains.length : 0;
   return {
@@ -533,6 +545,7 @@ function camp(lg: League, rng: Rng): WeekReport {
     sections: [
       { title: 'Biggest jumps', lines: gains.slice(0, 10).map(x => `${nm(x.p)} (${x.p.year}): +${x.g} to ${x.p.ovr} OVR`) },
       ...(unlocked.length ? [{ title: 'New special abilities', lines: unlocked }] : []),
+      ...(acadGains.length || acadMoves.length ? [{ title: 'Player academy', lines: [...acadMoves, ...acadGains] }] : []),
     ],
   };
 }

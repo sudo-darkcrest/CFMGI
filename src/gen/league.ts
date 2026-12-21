@@ -187,6 +187,7 @@ export function generateLeague(opts: NewGameOptions): League {
     staff: [], staffAuto: true, staffOffers: [],
     post: null, awards: [], drafts: [], portal: { entries: [], met: {}, log: [] }, nil: { budget: 0, spent: 0 }, customPlays: [],
     teamSeasons: {}, h2h: {}, records: { league: { g: {}, s: {}, c: {} }, teams: {} }, legends: [], coachNames: {}, achievements: [], tutorial: 0,
+    academy: { teamId: userTeamId, level: 1, players: [], auto: true, log: [] },
     finance: emptyFinance(teams[userTeamId - 1]),
     job: undefined as unknown as Job,
   };

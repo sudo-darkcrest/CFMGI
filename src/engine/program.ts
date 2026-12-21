@@ -88,7 +88,7 @@ export function seasonStartProgram(lg: League, rng: Rng) {
 
 function add(rec: Record<string, number>, k: string, v: number) { rec[k] = Math.round((rec[k] ?? 0) + v); }
 function earn(lg: League, k: string, v: number) { add(lg.finance.rev, k, v); lg.finance.cash += Math.round(v); }
-function spend(lg: League, k: string, v: number) { add(lg.finance.exp, k, v); lg.finance.cash -= Math.round(v); }
+export function spend(lg: League, k: string, v: number) { add(lg.finance.exp, k, v); lg.finance.cash -= Math.round(v); }
 
 /** How full the stadium gets (0.3-1). */
 export function attendance(lg: League, rec: TeamRecord | undefined, t = userTeam(lg)): number {

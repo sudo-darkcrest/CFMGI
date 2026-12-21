@@ -8,6 +8,7 @@ import { seasonStartProgram } from './program';
 import { resetNil } from './portal';
 import { setupProgram } from '../gen/league';
 import { initHistory } from './history';
+import { emptyAcademy } from './academy';
 import type { League, Player } from './types';
 
 export function migrate(lg: League): League {
@@ -66,6 +67,11 @@ export function migrate(lg: League): League {
     const me = lg.coaches.find(c => c.id === lg.userCoachId);
     if (me) lg.coachNames[me.id] = `${me.first} ${me.last}`;
     lg.version = 7;
+  }
+  if (lg.version < 8) {
+    // v7: no player academy yet
+    lg.academy = emptyAcademy(lg.userTeamId);
+    lg.version = 8;
   }
   lg.version = SAVE_VERSION;
   return lg;

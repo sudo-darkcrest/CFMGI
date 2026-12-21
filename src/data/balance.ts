@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -592,3 +592,22 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'climb', name: 'The climb', desc: 'Coach in Division I after starting in a lower division', xp: 300 },
   { id: 'rival', name: 'Rivalry week', desc: 'Beat a rival', xp: 60 },
 ];
+
+/* ---------------- player academy (after milestone 7) ---------------- */
+
+export const ACADEMY = {
+  /** academy spots: base + per level */
+  slotsBase: 2, slotsPerLevel: 2, maxLevel: 5,
+  /** weekly practice XP compared with a normal roster player, plus per level */
+  xpMult: 1.5, xpPerLevel: 0.1,
+  /** training camp gains compared with a normal player, plus per level */
+  campMult: 1.2, campPerLevel: 0.05,
+  /** seasons a player can spend in the academy before he must join the team or leave */
+  maxYears: 2,
+  /** home-grown prospects the academy finds each year: one per this many levels (rounded up) */
+  findsPerLevel: 2,
+  /** upgrade cost (share of the athletic budget, times the new level) and yearly upkeep per level */
+  upgradeShare: 0.01, upkeepShare: 0.002,
+  /** auto helper promotes a player once he's within this many OVR points of the starter at his position */
+  promoteGap: 4,
+};

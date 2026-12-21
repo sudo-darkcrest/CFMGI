@@ -58,6 +58,8 @@ export interface Player {
   awards?: string[];
   /** a transfer who joined this season */
   transfer?: { from: number; season: number };
+  /** seasons spent in the player academy (set while he is there) */
+  academy?: number;
 }
 
 /** One season of a player's stats, in STAT_KEYS order. */
@@ -267,6 +269,8 @@ export interface League {
   /** names of every head coach who has appeared in teamSeasons */
   coachNames: Record<number, string>;
   achievements: { id: string; season: number }[];
+  /** the player academy (prospects who develop before joining the team) */
+  academy: Academy;
   /** new-coach tutorial step; missing = finished or skipped */
   tutorial?: number;
   /** offseason steps done: 0 season over, 1 coaching carousel, 2 departures and draft, 3 transfer portal, 4 signing day, 5 training camp */
@@ -520,4 +524,13 @@ export interface RecordBook { g: Record<string, RecEntry[]>; s: Record<string, R
 export interface Legend {
   id: number; name: string; pos: string; teamId: number; first: number; last: number;
   awards: string[]; drafted?: string; score: number; line: string; inducted: number;
+}
+
+export interface Academy {
+  /** the school it belongs to (resets if the coach changes jobs) */
+  teamId: number;
+  level: number;
+  players: number[];
+  auto: boolean;
+  log: string[];
 }

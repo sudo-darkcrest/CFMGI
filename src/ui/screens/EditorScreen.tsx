@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import type { League, Team } from '../../engine/types';
 import { ICONS, Logo, LogoPreview, logoMarkup, Section, SHAPES, type LogoSpec } from '../components/common';
 import { useGame, useLeague } from '../store';
+import { STATES } from '../../data/names';
+import { createBlocked, createSchool, prestigeRange, validateSpec, type SchoolSpec } from '../../engine/createSchool';
 
 /** Every generated design for one team's colors: shapes x (letter styles + picture marks). */
 function sheetFor(t: Pick<Team, 'abbr' | 'colors'>): LogoSpec[] {
@@ -150,19 +152,120 @@ function TeamEditor({ lg, team, onClose }: { lg: League; team: Team; onClose: ()
   );
 }
 
+function CreateSchool({ lg, onDone }: { lg: League; onDone: () => void }) {
+  const { update, notify } = useGame();
+  const me = lg.teams[lg.userTeamId - 1];
+  const [mode, setMode] = useState<'add' | 'replace'>('add');
+  const [replaceId, setReplaceId] = useState(me.id);
+  const [confId, setConfId] = useState(me.conferenceId);
+  const [f, setF] = useState({ school: '', short: '', mascot: '', abbr: '', city: '', state: 'TX', c1: '#1e3a8a', c2: '#f59e0b' });
+  const [logo, setLogo] = useState<Team['logo']>({ shape: 0, mark: 0 });
+  const [newRoster, setNewRoster] = useState(true);
+  const divId = mode === 'replace' ? lg.teams[replaceId - 1].divisionId : lg.conferences[confId - 1].divisionId;
+  const [lo, hi] = prestigeRange(divId);
+  const [prestige, setPrestige] = useState(Math.round((lo + hi) / 2));
+  const p = Math.max(lo, Math.min(hi, prestige));
+  const spec: SchoolSpec = {
+    school: f.school, short: f.short, mascot: f.mascot, abbr: f.abbr, city: f.city, state: f.state, colors: [f.c1, f.c2], logo,
+    prestige: p, conferenceId: confId, ...(mode === 'replace' ? { replaceId, newRoster } : {}),
+  };
+  const blocked = createBlocked(lg, mode === 'replace');
+  const invalid = validateSpec(lg, spec);
+  const preview = { abbr: (f.abbr || '??').toUpperCase(), colors: [f.c1, f.c2] as [string, string], logo };
+  const designs = useMemo(() => sheetFor({ abbr: preview.abbr, colors: preview.colors }).filter((_, i) => i % 3 === 0), [preview.abbr, f.c1, f.c2]);
+  const teams = useMemo(() => [...lg.teams].sort((a, b) => a.school.localeCompare(b.school)), [lg]);
+  const input = (k: keyof typeof f, label: string, max = 40, ph = '') => (
+    <label className="block text-sm"><span className="text-slate-400">{label}</span>
+      <input className="input mt-1" value={f[k]} maxLength={max} placeholder={ph} onChange={e => setF(x => ({ ...x, [k]: e.target.value }))} /></label>
+  );
+  const go = () => {
+    let msg = '';
+    void update(l => { msg = createSchool(l, spec); }).then(() => { notify(msg); if (msg.includes('joined the') || msg.includes('takes the place')) onDone(); });
+  };
+  return (
+    <Section title="Create a school" right={<button className="btn" onClick={onDone}>Close</button>}>
+      <div className="flex flex-wrap gap-2 mb-4">
+        <button className={`btn ${mode === 'add' ? 'btn-primary' : ''}`} onClick={() => setMode('add')}>Add a new school</button>
+        <button className={`btn ${mode === 'replace' ? 'btn-primary' : ''}`} onClick={() => setMode('replace')}>Replace a school</button>
+      </div>
+      <div className="grid lg:grid-cols-[1fr_1fr] gap-5">
+        <div className="space-y-3">
+          {mode === 'add' ? (
+            <label className="block text-sm"><span className="text-slate-400">Conference it joins</span>
+              <select className="input mt-1" value={confId} onChange={e => setConfId(Number(e.target.value))}>
+                {lg.divisions.map(d => <optgroup key={d.id} label={d.name}>{lg.conferences.filter(c => c.divisionId === d.id).map(c => <option key={c.id} value={c.id}>{c.name} ({c.teamIds.length} schools)</option>)}</optgroup>)}
+              </select></label>
+          ) : (
+            <>
+              <label className="block text-sm"><span className="text-slate-400">School to replace (your new school takes its place, conference and schedule)</span>
+                <select className="input mt-1" value={replaceId} onChange={e => setReplaceId(Number(e.target.value))}>
+                  {teams.map(t => <option key={t.id} value={t.id}>{t.school}{t.id === lg.userTeamId ? ' (your school)' : ''} · {lg.divisions[t.divisionId - 1].name}</option>)}
+                </select></label>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={newRoster} onChange={e => setNewRoster(e.target.checked)} />
+                <span>Build a new roster that fits the prestige{replaceId === lg.userTeamId ? <b className="text-red-300"> (this replaces your current players)</b> : ''}</span></label>
+            </>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            {input('school', 'School name', 40, 'e.g. Iron Mountain State')}
+            {input('mascot', 'Mascot', 30, 'e.g. Miners')}
+            {input('short', 'Short name', 20, 'e.g. Iron Mountain')}
+            {input('abbr', 'Abbreviation (2-4 letters)', 4, 'e.g. IMS')}
+            {input('city', 'City', 30, 'e.g. Iron Mountain')}
+            <label className="block text-sm"><span className="text-slate-400">State</span>
+              <select className="input mt-1" value={f.state} onChange={e => setF(x => ({ ...x, state: e.target.value }))}>{STATES.map(st => <option key={st}>{st}</option>)}</select></label>
+          </div>
+          <div className="flex gap-4">
+            <label className="text-sm"><span className="text-slate-400 block">Main color</span><input type="color" value={f.c1} onChange={e => setF(x => ({ ...x, c1: e.target.value }))} className="h-10 w-20 mt-1 bg-transparent" /></label>
+            <label className="text-sm"><span className="text-slate-400 block">Second color</span><input type="color" value={f.c2} onChange={e => setF(x => ({ ...x, c2: e.target.value }))} className="h-10 w-20 mt-1 bg-transparent" /></label>
+          </div>
+          <label className="block text-sm">
+            <span className="text-slate-400">Prestige: <b className="text-slate-100">{p}</b> (this division allows {lo} to {hi})</span>
+            <input type="range" min={lo} max={hi} value={p} onChange={e => setPrestige(Number(e.target.value))} className="w-full mt-1" />
+            <span className="text-xs text-slate-500">Prestige sets the roster's talent, budget, stadium, facilities and how recruits see the school. It moves with results after that.</span>
+          </label>
+        </div>
+        <div>
+          <div className="flex items-center gap-4 mb-3">
+            <LogoPreview spec={preview} size={84} />
+            <div>
+              <div className="font-display text-xl">{f.school || 'Your school'} {f.mascot}</div>
+              <div className="text-sm text-slate-400">{f.city || 'City'}, {f.state}</div>
+            </div>
+          </div>
+          <div className="text-sm text-slate-300 mb-1">Pick a logo (you can upload your own afterwards in the editor)</div>
+          <div className="grid grid-cols-8 sm:grid-cols-10 gap-1 max-h-64 overflow-y-auto pr-1">
+            {designs.map((d, i) => (
+              <button key={i} onClick={() => setLogo({ ...d.logo })} className={`rounded p-0.5 hover:bg-panel2 ${logo.shape === d.logo.shape && logo.mark === d.logo.mark && (logo.icon ?? -1) === (d.logo.icon ?? -1) ? 'ring-2 ring-accent' : ''}`}>
+                <LogoPreview spec={d} size={36} />
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 space-y-2">
+            {(blocked || invalid) && <p className="text-sm text-amber-300">{blocked || invalid}</p>}
+            <button className="btn btn-primary w-full" disabled={!!blocked || !!invalid} onClick={go}>
+              {mode === 'add' ? 'Add this school to the league' : `Replace ${lg.teams[replaceId - 1].school}`}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
 export function EditorScreen() {
   const lg = useLeague();
   const { update, notify } = useGame();
   const myDiv = lg.teams[lg.userTeamId - 1].divisionId;
   const [div, setDiv] = useState(myDiv);
   const [editing, setEditing] = useState<number | null>(null);
+  const [creating, setCreating] = useState(false);
   const confs = lg.conferences.filter(c => c.divisionId === div);
   const d = lg.divisions[div - 1];
   const renameConf = (id: number, name: string, abbr: string) => update(l => { const c = l.conferences[id - 1]; c.name = name.trim() || c.name; c.abbr = (abbr.trim() || c.abbr).slice(0, 8); });
   return (
     <div className="space-y-5 max-w-7xl">
-      <Section title="League editor" right={<button className="btn" onClick={() => downloadSheet(lg, 'league', lg.teams[lg.userTeamId - 1])}>Download every team's logo (print sheet)</button>}>
-        <p className="text-sm text-slate-400">Rename schools, conferences and divisions, change colors and logos, and swap teams between conferences. The editor never changes ratings or results.</p>
+      <Section title="League editor" right={<div className="flex flex-wrap gap-2"><button className="btn btn-primary" onClick={() => setCreating(true)}>＋ Create a school</button><button className="btn" onClick={() => downloadSheet(lg, 'league', lg.teams[lg.userTeamId - 1])}>Download every team's logo (print sheet)</button></div>}>
+        <p className="text-sm text-slate-400">Rename schools, conferences and divisions, change colors and logos, and swap teams between conferences. The editor never changes ratings or results, except the prestige you pick for a school you create.</p>
         <div className="flex flex-wrap gap-2 mt-3">
           {lg.divisions.map(x => <button key={x.id} className={`btn ${div === x.id ? 'btn-primary' : ''}`} onClick={() => { setDiv(x.id); setEditing(null); }}>{x.name}</button>)}
           <div className="flex-1" />
@@ -172,6 +275,7 @@ export function EditorScreen() {
           </label>
         </div>
       </Section>
+      {creating && <CreateSchool lg={lg} onDone={() => setCreating(false)} />}
       {editing && <TeamEditor key={editing} lg={lg} team={lg.teams[editing - 1]} onClose={() => setEditing(null)} />}
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
         {confs.map(c => (
