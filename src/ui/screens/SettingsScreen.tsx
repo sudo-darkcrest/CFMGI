@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { GAME_MODES } from '../../data/balance';
 import type { LeagueSettings } from '../../engine/types';
 import { useGame, useLeague } from '../store';
 import { AccountPanel } from '../components/AccountPanel';
@@ -22,6 +23,13 @@ export function SettingsScreen() {
   return (
     <div className="grid lg:grid-cols-2 gap-5 max-w-6xl">
       <Section title="Gameplay">
+        <label className="flex items-center justify-between gap-3 py-2 text-sm">
+          <Tip tip="How your own games are played when you press Advance">Game-day mode</Tip>
+          <select className="input w-auto!" value={s.gameMode ?? 'key'} onChange={e => set('gameMode', e.target.value as LeagueSettings['gameMode'])}>
+            {Object.entries(GAME_MODES).map(([k, v]) => <option key={k} value={k}>{v.split(':')[0]}</option>)}
+          </select>
+        </label>
+        <p className="text-xs text-slate-500 -mt-1 mb-2">{GAME_MODES[s.gameMode ?? 'key']}</p>
         <Slider label="Realism" tip="Left: arcade, more big plays. Right: realistic simulation." value={s.realism} onChange={v => set('realism', v)} left="Arcade" right="Realistic" />
         <Slider label="Injuries" tip="How often and how badly players get hurt. Right end includes season-ending injuries." value={s.injuries} onChange={v => set('injuries', v)} left="Off" right="Realistic" />
         <Toggle label="NIL and collectives" tip="Name, image and likeness money in recruiting and retention." on={s.nil} set={v => set('nil', v)} />
@@ -37,7 +45,7 @@ export function SettingsScreen() {
       <Section title="Sound">
         <Toggle label="Sound effects" tip="Crowd, whistles and the band" on={s.sound} set={v => set('sound', v)} />
         <Toggle label="Menu music" tip="Background music on menus" on={s.music} set={v => set('music', v)} />
-        <p className="text-xs text-slate-500 mt-2">Sounds play once games arrive in milestone 3.</p>
+        <p className="text-xs text-slate-500 mt-2">Game sounds play on the live game screen. Menu music arrives in a later milestone.</p>
       </Section>
 
       <Section title="Your logo">

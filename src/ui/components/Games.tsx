@@ -1,9 +1,11 @@
 import { STAT_KEYS } from '../../data/balance';
 import { rankOf, records, recText } from '../../engine/season';
 import { SI } from '../../engine/sim';
-import type { Game, League, Player, TeamBox } from '../../engine/types';
+import type { Game, League, Player, PlayLog, TeamBox } from '../../engine/types';
 import { useGame } from '../store';
 import { Logo } from './common';
+import { FieldReplay } from './Field';
+import { useState } from 'react';
 
 export const weekLabel = (w: number) => (w === 14 ? 'Conf. champ' : `Week ${w}`);
 
@@ -123,7 +125,32 @@ export function BoxScoreModal() {
               {section('Kicking', s => S(s, 'fga') + S(s, 'xpa') > 0, s => S(s, 'fgm'), [['FG', s => `${S(s, 'fgm')}/${S(s, 'fga')}`], ['Long', s => S(s, 'fglng') || '-'], ['XP', s => `${S(s, 'xpm')}/${S(s, 'xpa')}`]])}
             </>
           ) : <p className="text-sm text-slate-500">Player stats are kept for your own games. This game's players still get credit in the season stats.</p>}
+          {g.log && g.log.length > 0 && <KeyPlays lg={lg} log={g.log} />}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function KeyPlays({ lg, log }: { lg: League; log: PlayLog[] }) {
+  const big = log.filter(p => p.big);
+  const [sel, setSel] = useState<PlayLog | null>(big[0] ?? null);
+  const [all, setAll] = useState(false);
+  const list = all ? log : big;
+  return (
+    <div className="mt-2">
+      <div className="flex items-center mb-2">
+        <div className="font-display uppercase text-sm text-slate-300">{all ? 'Every play' : 'Key plays'}</div>
+        <button className="ml-auto text-xs text-accent" onClick={() => setAll(!all)}>{all ? 'Show key plays only' : `Show all ${log.length} plays`}</button>
+      </div>
+      <FieldReplay lg={lg} play={sel} height={200} />
+      {sel?.why && <div className="text-xs text-slate-400 mt-1">Why: {sel.why}</div>}
+      <div className="max-h-64 overflow-y-auto mt-2 border border-line rounded">
+        {list.map((p, i) => (
+          <button key={i} onClick={() => setSel(p)} className={`w-full text-left text-sm px-3 py-1.5 border-b border-line/50 hover:bg-panel2 ${sel === p ? 'bg-panel2' : ''}`}>
+            <span className="text-xs text-slate-400 mr-2">{p.q <= 4 ? `Q${p.q}` : 'OT'} {lg.teams[p.off - 1].abbr}</span>{p.text}
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -132,6 +132,7 @@ export const DEFAULT_SETTINGS = {
   playoffSize: 12 as const,
   sound: true,
   music: true,
+  gameMode: 'key' as const,
 };
 
 /* ---------------- Milestone 2: season loop ---------------- */
@@ -195,3 +196,36 @@ export const PRESTIGE = { perWinAbove500: 0.9, confTitle: 3, no1: 6, drift: 0.06
 
 /** How much the preseason opinion (prestige + roster) still counts in the poll, fading by week. */
 export const POLL = { preseasonWeight: 1, fadePerWeek: 0.08, marginCap: 21 };
+
+/* ---------------- Milestone 3: play-by-play engine ---------------- */
+
+export const GAME_MODES = {
+  instant: 'Instant: results only, no game screen',
+  quick: 'Quick sim: watch the score and play log fly by',
+  key: 'Key moments: you call plays on big downs, late in halves and in the red zone',
+  full: 'Full control: you call every play on offense and defense',
+} as const;
+export type GameMode = keyof typeof GAME_MODES;
+
+export const PBP = {
+  quarterSecs: 900,
+  timeouts: 3,
+  /** seconds a running clock loses between snaps (normal, hurry-up, milking) */
+  runoff: { normal: 34, hurry: 9, milk: 40 },
+  playSecs: [5, 8] as [number, number],
+  /** college clock stops briefly after a first down */
+  firstDownStop: 6,
+  run: { base: 3.4, perPoint: 1 / 7, sd: 3.6, boxEffect: 0.75, breakaway: 0.08, fumble: 0.011 },
+  pass: {
+    base: { screen: 0.74, quick: 0.64, short: 0.57, medium: 0.47, deep: 0.32, pa_short: 0.6, pa_deep: 0.35 } as Record<string, number>,
+    int: { screen: 0.008, quick: 0.018, short: 0.022, medium: 0.03, deep: 0.045, pa_short: 0.02, pa_deep: 0.04 } as Record<string, number>,
+    yac: { screen: 4.5, quick: 2.6, short: 2.8, medium: 2.2, deep: 3, pa_short: 3.2, pa_deep: 3 } as Record<string, number>,
+    pressureBase: 0.2, pressurePerRusher: 0.09, sackShare: 0.33, scramble: 0.1,
+  },
+  penaltyRate: 0.045,
+  kick: { touchback: 0.55, returnMean: 22, returnTd: 0.006, onside: 0.12 },
+  punt: { returnMean: 7, block: 0.006 },
+  twoPoint: 0.45,
+  /** points a team must trail by (or less) before it starts hurrying late */
+  hurryInside: 1200,
+};

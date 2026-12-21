@@ -7,9 +7,10 @@ import {
 import { assignNumbers, calcOvr, genPlayer, KEY_INDEX } from './player';
 import { clamp, makeRng, type Rng } from './rng';
 import { buildSchedule } from './schedule';
-import { emptyLine, SI, simGame } from './sim';
+import { playByPlayGame } from './pbp';
+import { emptyLine, SI, simGame, type SimResult } from './sim';
 import { rosterOf, teamRatings } from './team';
-import type { ClassYear, Game, League, Player, TeamRecord } from './types';
+import type { ClassYear, Game, League, Player, PlayLog, TeamRecord } from './types';
 
 /* ---------------- records and standings ---------------- */
 
@@ -94,12 +95,19 @@ function trimNews(lg: League) { if (lg.news.length > 200) lg.news.splice(0, lg.n
 /* ---------------- playing a week ---------------- */
 
 function applyResult(lg: League, g: Game, rng: Rng) {
-  const r = simGame(lg, g, rng);
+  const userGame = g.home === lg.userTeamId || g.away === lg.userTeamId;
+  // the user's games are always played snap by snap so they have a play log and replays
+  if (userGame) recordResult(lg, g, playByPlayGame(lg, g, rng.int(1, 2 ** 31 - 1)));
+  else recordResult(lg, g, simGame(lg, g, rng));
+}
+
+/** Write a finished game into the league: box scores, season stats and (for the user's games) player lines and the play log. */
+export function recordResult(lg: League, g: Game, r: SimResult & { log?: PlayLog[] }) {
   g.played = true;
   g.home_box = r.home; g.away_box = r.away;
   if (r.ot) g.ot = r.ot;
   const userGame = g.home === lg.userTeamId || g.away === lg.userTeamId;
-  if (userGame) g.lines = [];
+  if (userGame) { g.lines = []; if (r.log) g.log = r.log; }
   for (const [pid, line] of r.lines) {
     const p = lg.players[pid];
     if (!p) continue;
@@ -107,6 +115,12 @@ function applyResult(lg: League, g: Game, rng: Rng) {
     for (let i = 0; i < line.length; i++) tot[i] = i === SI.fglng ? Math.max(tot[i], line[i]) : tot[i] + line[i];
     if (userGame) g.lines!.push({ id: pid, teamId: p.teamId, stats: line });
   }
+}
+
+/** The user's game this week, if it hasn't been played yet. */
+export function pendingUserGame(lg: League): Game | undefined {
+  if (lg.phase === 'offseason') return undefined;
+  return lg.games.find(g => g.week === lg.week && !g.played && (g.home === lg.userTeamId || g.away === lg.userTeamId));
 }
 
 export interface WeekReport { week: number; userGame?: Game; headlines: string[] }
@@ -119,9 +133,10 @@ export function advanceWeek(lg: League): WeekReport {
   }
   const rng = makeRng(lg.rngState);
   const week = lg.week;
-  const games = lg.games.filter(g => g.week === week && !g.played);
+  // the user's game may already have been played on the live game screen
+  const games = lg.games.filter(g => g.week === week);
   const before = lg.polls[lg.polls.length - 1];
-  for (const g of games) applyResult(lg, g, rng);
+  for (const g of games) if (!g.played) applyResult(lg, g, rng);
 
   const recs = records(lg);
   lg.polls.push(lg.divisions.map(d => computePoll(lg, d.id, week, recs)));

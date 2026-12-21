@@ -7,10 +7,11 @@ import * as acc from '../data/account';
 import { deleteSave, listSaves, loadLeague, saveLeague, type SaveSummary } from '../data/db';
 import { newLeague, setUserTeam } from '../gen/league';
 import { packLeague, unpackLeague } from '../engine/saveCodec';
-import { advanceWeek, type WeekReport } from '../engine/season';
+import { advanceWeek, pendingUserGame, recordResult, type WeekReport } from '../engine/season';
+import { gameOf, liveResult, needsUserCall, simLive, startLive, step, type Calls } from '../engine/pbp';
 import type { League, NewGameOptions } from '../engine/types';
 
-export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings';
+export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook';
 
 interface State {
   screen: Screen;
@@ -35,6 +36,15 @@ interface State {
   closeReport(): void;
   /** play the next week; with untilEnd, keep going to the end of the regular season / season */
   advance(untilEnd?: boolean): Promise<void>;
+  /** live game: run one snap with the user's calls (anything left out is called by the coordinators) */
+  callPlay(calls: Calls): void;
+  /** live game: let the coordinators play until the user is needed again (or to the end with toEnd) */
+  autoPlay(toEnd?: boolean): void;
+  /** live game over: record it, play the rest of the week, show the report */
+  finishLive(): Promise<void>;
+  /** index of the play shown in the replay (null = latest) */
+  replayIndex: number | null;
+  showReplay(i: number | null): void;
   notify(msg: string): void;
   refreshSaves(): Promise<void>;
   createLeague(opts: NewGameOptions): League;
@@ -51,6 +61,7 @@ interface State {
   setUser(user: string | null): void;
 }
 
+let lastLiveSave = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const useGame = create<State>((set, get) => ({
@@ -61,6 +72,7 @@ export const useGame = create<State>((set, get) => ({
   playerView: null,
   boxView: null,
   report: null,
+  replayIndex: null,
   busy: false,
   saves: [],
   toast: null,
@@ -77,6 +89,24 @@ export const useGame = create<State>((set, get) => ({
   advance: async (untilEnd = false) => {
     const lg = get().league;
     if (!lg || get().busy) return;
+    // a game in progress: go back to it (or, for a full sim, let the coordinators finish it)
+    if (lg.live) {
+      if (!untilEnd) { set({ screen: 'live' }); return; }
+      simLive(lg, lg.live);
+      recordResult(lg, gameOf(lg, lg.live), liveResult(lg.live));
+      delete lg.live;
+    }
+    const mode = lg.settings.gameMode ?? 'key';
+    const mine = pendingUserGame(lg);
+    if (!untilEnd && mine && mode !== 'instant') {
+      const live = startLive(lg, mine, (lg.rngState ^ Math.imul(mine.id, 2654435761)) >>> 0);
+      lg.live = live;
+      // quick sim plays the whole game at once; the screen then shows the result and the play log
+      simLive(lg, live, mode === 'quick' ? undefined : mode);
+      set({ screen: 'live', rev: get().rev + 1, replayIndex: null });
+      await get().save();
+      return;
+    }
     set({ busy: true });
     // let the button show its busy state before the work starts
     await new Promise(r => setTimeout(r, 20));
@@ -98,6 +128,37 @@ export const useGame = create<State>((set, get) => ({
       if (get().busy) set({ busy: false });
     }
   },
+  callPlay: calls => {
+    const lg = get().league;
+    if (!lg?.live) return;
+    step(lg, lg.live, calls);
+    set({ rev: get().rev + 1, replayIndex: null });
+  },
+  autoPlay: (toEnd = false) => {
+    const lg = get().league;
+    if (!lg?.live) return;
+    const mode = lg.settings.gameMode ?? 'key';
+    if (toEnd) simLive(lg, lg.live);
+    else {
+      // always play at least one snap, then keep going until the user is needed
+      if (lg.live.phase !== 'over') step(lg, lg.live);
+      if (!needsUserCall(lg, lg.live, mode)) simLive(lg, lg.live, mode === 'quick' || mode === 'instant' ? undefined : mode);
+    }
+    set({ rev: get().rev + 1, replayIndex: null });
+    // saving packs the whole league, so only do it every so often mid-game
+    if (lg.live.phase === 'over' || lg.live.log.length - lastLiveSave >= 25) { lastLiveSave = lg.live.log.length; void get().save(); }
+  },
+  finishLive: async () => {
+    const lg = get().league;
+    if (!lg?.live) return;
+    if (lg.live.phase !== 'over') simLive(lg, lg.live);
+    recordResult(lg, gameOf(lg, lg.live), liveResult(lg.live));
+    delete lg.live;
+    const report = advanceWeek(lg);
+    set({ screen: 'dashboard', rev: get().rev + 1, report, replayIndex: null });
+    await get().save();
+  },
+  showReplay: i => set({ replayIndex: i }),
   notify: msg => {
     clearTimeout(toastTimer);
     set({ toast: msg });

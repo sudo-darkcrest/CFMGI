@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { generateLeague } from '../src/gen/league';
 import { packLeague, unpackLeague } from '../src/engine/saveCodec';
 import { deleteSave, listSaves, loadLeague, saveLeague } from '../src/data/db';
+import { SAVE_VERSION } from '../src/data/balance';
 
 const lg = generateLeague({ seed: 99, careerMode: 'program', start: 'climb', coach: { first: 'Sam', last: 'Rivers', age: 45, hometown: 'Ashford', background: 'Motivator' } });
 
@@ -38,7 +39,8 @@ describe('old saves', () => {
     for (const k of ['games', 'seasonStats', 'polls', 'history', 'alumni', 'news']) delete v1[k];
     const bytes = new Uint8Array(await new Response(new Blob([JSON.stringify(v1)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
     const up = await unpackLeague(bytes);
-    expect(up.version).toBe(2);
+    expect(up.version).toBe(SAVE_VERSION);
+    expect(up.settings.gameMode).toBe("key");
     expect(up.games.length).toBeGreaterThan(2000);
     expect(up.players[10].career).toEqual([]);
     expect(up.polls[0].length).toBe(3);

@@ -1,0 +1,210 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { playSound } from '../sound';
+import { CONCEPTS, DEF_CALLS, defCallOf, playbookFor, playOf } from '../../data/playbook';
+import { aiDefense, aiOffense, downText, gameOf, margin, needsUserCall, spotText } from '../../engine/pbp';
+import { makeRng } from '../../engine/rng';
+import type { League, LiveGame, PlayLog } from '../../engine/types';
+import { Logo } from '../components/common';
+import { FieldReplay } from '../components/Field';
+import { useGame, useLeague } from '../store';
+
+const clockText = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+const quarterText = (q: number) => (q <= 4 ? `Q${q}` : q === 5 ? 'OT' : `${q - 4}OT`);
+
+function Scoreboard({ lg, live }: { lg: League; live: LiveGame }) {
+  const g = gameOf(lg, live);
+  const side = (id: number, pts: number, tos: number) => {
+    const t = lg.teams[id - 1];
+    return (
+      <div className={`flex items-center gap-3 ${id === g.home ? 'flex-row-reverse text-right' : ''}`}>
+        <Logo team={t} size={44} />
+        <div className="min-w-0">
+          <div className="font-semibold truncate">{t.school} {live.poss === id && live.phase !== 'over' && <span title="Has the ball">🏈</span>}</div>
+          <div className="text-xs text-slate-400">{'●'.repeat(tos)}{'○'.repeat(Math.max(0, 3 - tos))} timeouts</div>
+        </div>
+        <div className="font-display text-4xl w-14 text-center">{pts}</div>
+      </div>
+    );
+  };
+  const situation = live.phase === 'over' ? 'FINAL' + (live.q > 4 ? ` (${quarterText(live.q)})` : '')
+    : live.phase === 'kickoff' ? 'Kickoff' : live.phase === 'pat' ? (live.q >= 7 ? 'Two-point shootout' : 'Extra point') : `${downText(live.down, live.dist, live.yl)} at ${spotText(lg, g, live.poss, live.yl)}`;
+  return (
+    <div className="panel p-3 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3">
+      {side(g.away, live.away_box.pts, live.timeouts[1])}
+      <div className="text-center px-4">
+        <div className="font-display text-2xl">{live.phase === 'over' ? 'FINAL' : `${quarterText(live.q)} ${live.q <= 4 ? clockText(live.clock) : ''}`}</div>
+        <div className="text-sm text-accent whitespace-nowrap">{live.phase === 'over' ? (live.q > 4 ? quarterText(live.q) : '') : situation}</div>
+      </div>
+      {side(g.home, live.home_box.pts, live.timeouts[0])}
+    </div>
+  );
+}
+
+function OffensePanel({ lg, live }: { lg: League; live: LiveGame }) {
+  const { callPlay } = useGame();
+  const team = lg.teams[live.poss - 1];
+  const book = useMemo(() => playbookFor(team.offScheme), [team.offScheme]);
+  const formations = [...new Set(book.map(p => p.formation))];
+  const [form, setForm] = useState(formations[0]);
+  const suggestion = useMemo(() => aiOffense(lg, live, makeRng(live.rngState ^ 0x5bd1e995)), [lg, live, live.rngState]);
+  const fgDist = 117 - live.yl;
+  const name = (id: string) => (id === 'PUNT' ? 'Punt' : id === 'FG' ? `Field goal (${fgDist} yds)` : id === 'KNEEL' ? 'Take a knee' : id === 'XP' ? 'Kick extra point' : id === 'TWO' ? 'Go for two' : `${playOf(id).formation}: ${CONCEPTS[playOf(id).concept].name}`);
+  if (live.phase === 'pat') {
+    const forced = live.q >= 6;
+    return (
+      <div className="space-y-3">
+        <div className="text-sm text-slate-300">Touchdown! {forced ? 'Overtime rules: you must go for two.' : 'Kick the extra point or go for two?'}</div>
+        <div className="flex flex-wrap gap-2">
+          {!forced && <button className={`btn ${suggestion === 'XP' ? 'btn-primary' : ''}`} onClick={() => callPlay({ off: 'XP' })}>Kick extra point</button>}
+          <button className={`btn ${suggestion === 'TWO' ? 'btn-primary' : ''}`} onClick={() => callPlay({ off: 'TWO' })}>Go for two</button>
+        </div>
+        <div className="text-xs text-slate-500">Highlighted = your coordinator's pick.</div>
+      </div>
+    );
+  }
+  const specials = [...(live.down === 4 ? ['PUNT'] : []), ...(fgDist <= 62 && (live.down === 4 || live.clock <= 30) ? ['FG'] : []), ...(live.q === 4 && margin(lg, live, live.poss) > 0 ? ['KNEEL'] : [])];
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-slate-300">Coordinator suggests:</span>
+        <button className="btn btn-primary" onClick={() => callPlay({ off: suggestion })}>{name(suggestion)} ▸</button>
+        {specials.filter(s => s !== suggestion).map(s => <button key={s} className="btn" onClick={() => callPlay({ off: s })}>{name(s)}</button>)}
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {formations.map(f => <button key={f} className={`px-2.5 py-1 rounded text-xs border ${f === form ? 'bg-accent text-black border-accent' : 'border-line text-slate-300'}`} onClick={() => setForm(f)}>{f}</button>)}
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        {book.filter(p => p.formation === form).map(p => {
+          const c = CONCEPTS[p.concept];
+          return (
+            <button key={p.id} title={c.desc} onClick={() => callPlay({ off: p.id })}
+              className={`text-left rounded-lg border px-2.5 py-2 hover:border-accent ${p.id === suggestion ? 'border-accent bg-accent/10' : 'border-line bg-panel2'}`}>
+              <div className="text-sm font-semibold">{c.name}</div>
+              <div className="text-[11px] text-slate-400">{TYPE_LABEL[c.type]}{c.depth > 0 ? ` · ${c.depth} yds` : ''}</div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const TYPE_LABEL: Record<string, string> = {
+  run_in: 'Inside run', run_out: 'Outside run', option: 'Option', screen: 'Screen', quick: 'Quick pass', short: 'Short pass',
+  medium: 'Medium pass', deep: 'Deep shot', pa_short: 'Play-action', pa_deep: 'Play-action deep',
+};
+
+function DefensePanel({ lg, live }: { lg: League; live: LiveGame }) {
+  const { callPlay } = useGame();
+  const suggestion = useMemo(() => aiDefense(lg, live, makeRng(live.rngState ^ 0x27d4eb2f)), [lg, live, live.rngState]);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-slate-300">Coordinator suggests:</span>
+        <button className="btn btn-primary" onClick={() => callPlay({ def: suggestion })}>{defCallOf(suggestion).name} ▸</button>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {DEF_CALLS.map(d => (
+          <button key={d.id} title={d.desc} onClick={() => callPlay({ def: d.id })}
+            className={`text-left rounded-lg border px-2.5 py-2 hover:border-accent ${d.id === suggestion ? 'border-accent bg-accent/10' : 'border-line bg-panel2'}`}>
+            <div className="text-sm font-semibold">{d.name}</div>
+            <div className="text-[11px] text-slate-400">{d.rushers} rush · {d.deep} deep · {d.coverage}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LogRow({ p, lg, onClick, active }: { p: PlayLog; lg: League; onClick: () => void; active: boolean }) {
+  const t = lg.teams[p.off - 1];
+  const mine = p.off === lg.userTeamId;
+  return (
+    <button onClick={onClick} className={`w-full text-left px-3 py-2 border-b border-line/60 hover:bg-panel2 ${active ? 'bg-panel2' : ''} ${p.big ? 'border-l-4 border-l-accent' : 'border-l-4 border-l-transparent'}`}>
+      <div className="flex gap-2 text-[11px] text-slate-400">
+        <span>{quarterText(p.q)} {p.q <= 4 ? clockText(p.clock) : ''}</span>
+        <span className={mine ? 'text-accent' : ''}>{t.abbr}</span>
+        {p.down > 0 && <span>{downText(p.down, p.dist, p.yl)}</span>}
+        <span className="ml-auto">{p.score[1]}-{p.score[0]}</span>
+      </div>
+      <div className="text-sm">{p.text}</div>
+      {p.why && <div className="text-xs text-slate-400 italic">Why: {p.why}</div>}
+    </button>
+  );
+}
+
+export function LiveGameScreen() {
+  const lg = useLeague();
+  const { autoPlay, finishLive, replayIndex, showReplay, go } = useGame();
+  const live = lg.live;
+  const heard = useRef(live?.log.length ?? 0);
+  const logLen = live?.log.length ?? 0;
+  useEffect(() => {
+    if (!live || !lg.settings.sound) { heard.current = logLen; return; }
+    const fresh = live.log.slice(heard.current);
+    heard.current = logLen;
+    if (!fresh.length || fresh.length > 6) return; // no noise for long auto-sims
+    const p = fresh[fresh.length - 1];
+    const mine = p.off === lg.userTeamId;
+    if (p.result === 'td') playSound(mine ? 'cheer' : 'groan');
+    else if (p.result === 'int' || p.result === 'fumble' || p.result === 'downs') playSound(mine ? 'groan' : 'cheer');
+    else playSound('whistle');
+  }, [logLen, live, lg]);
+  if (!live) {
+    return (
+      <div className="panel p-6 text-center space-y-3">
+        <div>No game in progress.</div>
+        <button className="btn" onClick={() => go('dashboard')}>Back to the office</button>
+      </div>
+    );
+  }
+  const mode = lg.settings.gameMode ?? 'key';
+  const who = needsUserCall(lg, live, mode);
+  const shown = replayIndex !== null ? live.log[replayIndex] : [...live.log].reverse().find(p => p.call || p.kind !== 'kickoff') ?? live.log[live.log.length - 1] ?? null;
+  const latest = live.log[live.log.length - 1];
+  const recent = live.log.map((p, i) => ({ p, i })).reverse().slice(0, 120);
+  return (
+    <div className="space-y-4 max-w-6xl">
+      <Scoreboard lg={lg} live={live} />
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4">
+        <div className="space-y-4 min-w-0">
+          <FieldReplay lg={lg} play={shown} />
+          {shown?.why && <div className="text-sm text-slate-300"><span className="text-accent font-semibold">Why it {shown.yards >= 4 || shown.result === 'td' || shown.result === 'first' ? 'worked' : 'happened'}:</span> {shown.why}</div>}
+          {latest && replayIndex === null && <div className="text-sm"><span className="text-slate-400">Last play:</span> {latest.text}</div>}
+          <div className="panel p-4">
+            {live.phase === 'over' ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="font-display text-xl">Final: {margin(lg, live, lg.userTeamId) > 0 ? 'You win!' : 'You lose.'}</div>
+                <button className="btn btn-primary" onClick={() => finishLive()}>Finish game and play the rest of the week ▸</button>
+              </div>
+            ) : who === 'offense' ? (
+              <><div className="font-display text-lg mb-2">Your call: offense</div><OffensePanel lg={lg} live={live} /></>
+            ) : who === 'defense' ? (
+              <><div className="font-display text-lg mb-2">Your call: defense</div><DefensePanel lg={lg} live={live} /></>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-slate-300">{mode === 'key' ? 'The coordinators are calling plays until the next key moment.' : 'The coordinators are calling plays.'}</span>
+                <button className="btn btn-primary" onClick={() => autoPlay()}>Play to my next call ▸</button>
+              </div>
+            )}
+            {live.phase !== 'over' && (
+              <div className="mt-3 pt-3 border-t border-line flex flex-wrap gap-2 text-sm">
+                <button className="btn" onClick={() => autoPlay(true)} title="Let the coordinators finish the game">Sim to the end</button>
+                <span className="text-xs text-slate-500 self-center">Game-day mode: {mode === 'full' ? 'Full control' : mode === 'key' ? 'Key moments' : 'Quick'} (change it in Settings)</span>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="panel overflow-hidden flex flex-col max-h-[640px]">
+          <div className="px-3 py-2 border-b border-line flex items-center">
+            <span className="font-display">Play by play</span>
+            {replayIndex !== null && <button className="ml-auto text-xs text-accent" onClick={() => showReplay(null)}>Back to live</button>}
+          </div>
+          <div className="overflow-y-auto">
+            {recent.map(({ p, i }) => <LogRow key={i} p={p} lg={lg} active={replayIndex === i} onClick={() => showReplay(i)} />)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -60,8 +60,12 @@ export function generateLeague(opts: NewGameOptions): League {
   };
   const usedAbbr = new Set<string>();
   const uniqueAbbr = (name: string) => {
-    let a = abbrOf(name), n = 2;
-    while (usedAbbr.has(a)) a = abbrOf(name).slice(0, 3) + n++;
+    // try letter combinations before falling back to a number
+    const words = name.replace(/University of |&/g, ' ').split(/\s+/).filter(Boolean).map(w => w.toUpperCase().replace(/[^A-Z]/g, ''));
+    const first = words[0] ?? 'X', last = words[words.length - 1] ?? 'X';
+    const tries = [abbrOf(name), first.slice(0, 4), first.slice(0, 3) + last[0], first.slice(0, 2) + last.slice(0, 2), first[0] + last.slice(0, 3), first.slice(0, 3) + last.slice(-1)];
+    let a = tries.find(t => t.length >= 2 && !usedAbbr.has(t));
+    for (let n = 2; !a; n++) if (!usedAbbr.has(abbrOf(name).slice(0, 3) + n)) a = abbrOf(name).slice(0, 3) + n;
     usedAbbr.add(a);
     return a;
   };

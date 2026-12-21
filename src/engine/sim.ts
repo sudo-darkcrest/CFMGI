@@ -26,7 +26,7 @@ interface Unit {
   front: Player[]; lbs: Player[]; dbs: Player[]; k?: Player; p?: Player;
 }
 
-function unitFor(lg: League, team: Team): Unit {
+export function unitFor(lg: League, team: Team): Unit {
   const depth = depthByPos(rosterOf(lg, team));
   const top = (pos: Position, n: number) => (depth.get(pos) ?? []).slice(0, n);
   const qb = top('QB', 1)[0];

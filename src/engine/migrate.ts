@@ -16,6 +16,11 @@ export function migrate(lg: League): League {
     lg.version = 2;
     startSeason(lg);
   }
+  if (lg.version < 3) {
+    // v2 (milestone 2): no game-day mode yet
+    lg.settings = { ...lg.settings, gameMode: lg.settings.gameMode ?? 'key' };
+    lg.version = 3;
+  }
   lg.version = SAVE_VERSION;
   return lg;
 }

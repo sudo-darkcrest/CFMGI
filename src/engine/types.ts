@@ -96,6 +96,8 @@ export interface Game {
   away_box?: TeamBox;
   ot?: number;
   lines?: PlayerGameLine[];
+  /** play-by-play, kept for the user's games this season */
+  log?: PlayLog[];
   /** short headline for the news feed */
   note?: string;
 }
@@ -176,6 +178,8 @@ export interface LeagueSettings {
   playoffSize: 4 | 12 | 16 | 24;
   sound: boolean;
   music: boolean;
+  /** how the user's games are played (milestone 3) */
+  gameMode: 'instant' | 'quick' | 'key' | 'full';
 }
 
 export interface League {
@@ -208,6 +212,8 @@ export interface League {
   history: SeasonSummary[];
   alumni: Alumnus[];
   news: NewsItem[];
+  /** the user's game in progress, if any */
+  live?: LiveGame;
 }
 
 export interface NewGameOptions {
@@ -218,4 +224,64 @@ export interface NewGameOptions {
   start: 'pick' | 'climb';
   /** for 'pick': chosen after generation, so optional here */
   teamId?: number;
+}
+
+/* ---------------- play-by-play (milestone 3) ---------------- */
+
+export type PlayKind = 'run' | 'pass' | 'sack' | 'scramble' | 'kneel' | 'spike' | 'punt' | 'fg' | 'kickoff' | 'onside' | 'xp' | 'two' | 'penalty';
+
+/** One snap. Enough to rebuild the 2D replay and the play log. */
+export interface PlayLog {
+  q: number;
+  clock: number;
+  /** team with the ball */
+  off: number;
+  down: number;
+  dist: number;
+  /** ball on, yards from the offense's own goal line */
+  yl: number;
+  kind: PlayKind;
+  /** offensive play id ("Formation|Concept") and defensive call id */
+  call?: string;
+  defCall?: string;
+  yards: number;
+  /** pass depth in yards (for the replay) */
+  air?: number;
+  /** player ids: ball carrier / passer / target, and the defender who made the play */
+  carrier?: number;
+  passer?: number;
+  defender?: number;
+  /** replay role of whoever got the ball */
+  role?: string;
+  result: 'gain' | 'incomplete' | 'td' | 'int' | 'fumble' | 'safety' | 'good' | 'no good' | 'first' | 'downs' | 'touchback' | 'penalty';
+  text: string;
+  why?: string;
+  /** score after the play [home, away] */
+  score: [number, number];
+  /** a key moment worth highlighting */
+  big?: boolean;
+}
+
+export interface LiveGame {
+  gameId: number;
+  rngState: number;
+  q: number;
+  clock: number;
+  /** team with the ball */
+  poss: number;
+  yl: number;
+  down: number;
+  dist: number;
+  phase: 'kickoff' | 'play' | 'pat' | 'over';
+  /** timeouts left [home, away] */
+  timeouts: [number, number];
+  /** team that kicked off to start the game (receives the second half) */
+  openingKicker: number;
+  /** overtime: possessions played this period, and which team went first */
+  otPoss: number;
+  otFirst: number;
+  home_box: TeamBox;
+  away_box: TeamBox;
+  lines: Record<number, number[]>;
+  log: PlayLog[];
 }
