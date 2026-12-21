@@ -25,8 +25,22 @@ describe('saves', () => {
     expect(list.map(s => s.id).sort()).toEqual([lg.id, other.id].sort());
     expect(list.find(s => s.id === lg.id)!.team).toBe(lg.teams[lg.userTeamId - 1].school);
     const loaded = await loadLeague(lg.id);
-    expect(loaded.players.length).toBe(lg.players.length);
+    expect(Object.keys(loaded.players).length).toBe(Object.keys(lg.players).length);
     await deleteSave(other.id);
     expect((await listSaves()).length).toBe(1);
+  });
+});
+
+describe('old saves', () => {
+  it('upgrades a milestone 1 save (players as a list, no games) into a playable season', async () => {
+    const v2 = generateLeague({ seed: 3, careerMode: 'coach', start: 'pick', coach: { first: 'A', last: 'B', age: 30, hometown: 'X', background: 'Recruiter' } });
+    const v1 = { ...v2, version: 1, players: Object.values(v2.players).map(({ career: _c, ...p }) => p) } as Record<string, unknown>;
+    for (const k of ['games', 'seasonStats', 'polls', 'history', 'alumni', 'news']) delete v1[k];
+    const bytes = new Uint8Array(await new Response(new Blob([JSON.stringify(v1)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+    const up = await unpackLeague(bytes);
+    expect(up.version).toBe(2);
+    expect(up.games.length).toBeGreaterThan(2000);
+    expect(up.players[10].career).toEqual([]);
+    expect(up.polls[0].length).toBe(3);
   });
 });

@@ -89,6 +89,7 @@ export function genPlayer(rng: Rng, a: GenPlayerArgs): Player {
     morale: rng.int(60, 90),
     stars,
     ovr,
+    career: [],
   };
 }
 
@@ -101,8 +102,7 @@ const NUM_RANGES: Record<Position, [number, number][]> = {
 };
 
 /** Give everyone on a roster a unique jersey number in a believable range. */
-export function assignNumbers(rng: Rng, players: Player[]) {
-  const used = new Set<number>();
+export function assignNumbers(rng: Rng, players: Player[], used = new Set<number>()) {
   for (const p of players) {
     for (let tries = 0; tries < 60; tries++) {
       const [lo, hi] = rng.pick(NUM_RANGES[p.pos]);

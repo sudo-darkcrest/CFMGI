@@ -28,7 +28,7 @@ describe('league generator', () => {
     const d1 = lg.teams.find(t => t.divisionId === 1)!;
     expect(d1.roster.length).toBe(85);
     for (const t of lg.teams.slice(0, 50)) {
-      const nums = t.roster.map(id => lg.players[id - 1].num);
+      const nums = t.roster.map(id => lg.players[id].num);
       expect(new Set(nums).size).toBe(nums.length);
     }
   });
@@ -39,7 +39,7 @@ describe('league generator', () => {
   });
 
   it('keeps ratings in 1-99 and OVR consistent', () => {
-    for (const p of lg.players.slice(0, 2000)) {
+    for (const p of Object.values(lg.players).slice(0, 2000)) {
       expect(Math.min(...p.ratings)).toBeGreaterThanOrEqual(1);
       expect(Math.max(...p.ratings)).toBeLessThanOrEqual(99);
       expect(p.ovr).toBe(calcOvr(p.pos, p.ratings));
@@ -49,7 +49,7 @@ describe('league generator', () => {
 
   it('makes Division I better than Division III on average', () => {
     const avg = (div: number) => {
-      const ps = lg.players.filter(p => lg.teams[p.teamId - 1].divisionId === div);
+      const ps = Object.values(lg.players).filter(p => lg.teams[p.teamId - 1].divisionId === div);
       return ps.reduce((s, p) => s + p.ovr, 0) / ps.length;
     };
     expect(avg(1)).toBeGreaterThan(avg(2));

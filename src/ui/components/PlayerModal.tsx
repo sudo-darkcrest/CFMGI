@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
-import { RATING_GROUPS, RATING_NAMES } from '../../data/balance';
+import { RATING_GROUPS, RATING_NAMES, STAT_NAMES, type StatKey } from '../../data/balance';
+import { SI } from '../../engine/sim';
+import type { Position } from '../../engine/types';
 import { heightText, potentialGrade, rating } from '../../engine/player';
 import { useGame } from '../store';
 import { Bar, Logo, Ovr, Stars, Tip } from './common';
@@ -12,7 +14,7 @@ export function PlayerModal() {
     return () => window.removeEventListener('keydown', esc);
   }, [showPlayer]);
   if (!league || playerView == null) return null;
-  const p = league.players[playerView - 1];
+  const p = league.players[playerView];
   if (!p) return null;
   const team = league.teams[p.teamId - 1];
   const mine = p.teamId === league.userTeamId;
@@ -65,7 +67,11 @@ export function PlayerModal() {
             </div>
           ))}
         </div>
-        <div className="px-4 pb-4 text-xs text-slate-500">Special abilities, game logs and career stats appear here as those systems arrive.</div>
+        <StatsBlock rows={[
+          ...p.career.map(c => ({ label: `${c.season} ${c.year}`, team: league.teams[c.teamId - 1].abbr, s: c.stats })),
+          ...(league.seasonStats[p.id] ? [{ label: `${league.season} ${p.year}`, team: team.abbr, s: league.seasonStats[p.id] }] : []),
+        ]} pos={p.pos} />
+        <div className="px-4 pb-4 text-xs text-slate-500">Special abilities and game logs appear here as those systems arrive.</div>
       </div>
     </div>
   );
@@ -76,6 +82,39 @@ function Info({ label, tip, children }: { label: string; tip: string; children: 
     <div className="bg-panel2 rounded-lg px-3 py-2">
       <div className="text-xs text-slate-400"><Tip tip={tip}>{label}</Tip></div>
       <div className="font-semibold mt-0.5">{children}</div>
+    </div>
+  );
+}
+
+const STAT_COLS: Record<string, StatKey[]> = {
+  pass: ['gp', 'cmp', 'att', 'pyd', 'ptd', 'int', 'ratt', 'ryd', 'rtd'],
+  rush: ['gp', 'ratt', 'ryd', 'rtd', 'fum', 'rec', 'recyd', 'rectd'],
+  rec: ['gp', 'tgt', 'rec', 'recyd', 'rectd', 'ratt', 'ryd'],
+  ol: ['gp'],
+  def: ['gp', 'tkl', 'tfl', 'dsk', 'dint', 'pbu', 'ff'],
+  k: ['gp', 'fgm', 'fga', 'fglng', 'xpm', 'xpa'],
+  p: ['gp', 'pnt', 'pntyd'],
+};
+const colsFor = (pos: Position): StatKey[] =>
+  pos === 'QB' ? STAT_COLS.pass : pos === 'RB' || pos === 'FB' ? STAT_COLS.rush : pos === 'WR' || pos === 'TE' ? STAT_COLS.rec
+    : pos === 'K' ? STAT_COLS.k : pos === 'P' ? STAT_COLS.p : ['LT', 'LG', 'C', 'RG', 'RT'].includes(pos) ? STAT_COLS.ol : STAT_COLS.def;
+
+function StatsBlock({ rows, pos }: { rows: { label: string; team: string; s: number[] }[]; pos: Position }) {
+  if (rows.length === 0) return null;
+  const cols = colsFor(pos);
+  const total = cols.map(k => k === 'fglng' ? Math.max(...rows.map(r => r.s[SI[k]])) : rows.reduce((t, r) => t + r.s[SI[k]], 0));
+  return (
+    <div className="px-4 pb-4">
+      <div className="font-display text-sm uppercase text-slate-300 mb-1">Stats</div>
+      <div className="overflow-x-auto">
+        <table className="grid">
+          <thead><tr><th>Season</th><th>Team</th>{cols.map(k => <th key={k} className="text-right" title={STAT_NAMES[k]}>{k.toUpperCase()}</th>)}</tr></thead>
+          <tbody>
+            {rows.map(r => <tr key={r.label}><td>{r.label}</td><td>{r.team}</td>{cols.map(k => <td key={k} className="text-right tabular-nums">{r.s[SI[k]]}</td>)}</tr>)}
+            {rows.length > 1 && <tr className="font-semibold"><td>Career</td><td></td>{total.map((v, i) => <td key={i} className="text-right tabular-nums">{v}</td>)}</tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

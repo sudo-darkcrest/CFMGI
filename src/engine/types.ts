@@ -50,7 +50,67 @@ export interface Player {
   stars: number;
   /** cached overall, recomputed whenever ratings change */
   ovr: number;
+  /** finished seasons, newest last (this season's numbers live in League.seasonStats) */
+  career: CareerLine[];
 }
+
+/** One season of a player's stats, in STAT_KEYS order. */
+export interface CareerLine { season: number; teamId: number; year: ClassYear; ovr: number; stats: number[] }
+
+/** A former player of the user's program, kept for the record books. */
+export interface Alumnus {
+  id: number; first: string; last: string; pos: Position; teamId: number; lastSeason: number; ovr: number; career: CareerLine[];
+}
+
+export interface TeamBox {
+  q: number[];          // points by quarter (+ OT as a 5th entry when played)
+  pts: number;
+  yds: number; pyd: number; ryd: number;
+  fd: number;           // first downs
+  to: number;           // turnovers
+  third: [number, number];
+  pen: number; penYds: number;
+  top: number;          // time of possession, seconds
+  plays: number;
+}
+
+/** A player's line in one game, in STAT_KEYS order (only kept for the user's games). */
+export interface PlayerGameLine { id: number; teamId: number; stats: number[] }
+
+export type GameKind = 'regular' | 'confChamp';
+
+export interface Game {
+  id: number;
+  season: number;
+  week: number;
+  divisionId: number;
+  kind: GameKind;
+  home: number;
+  away: number;
+  neutral: boolean;
+  conf: boolean;
+  rivalry: boolean;
+  played: boolean;
+  seed?: number;
+  home_box?: TeamBox;
+  away_box?: TeamBox;
+  ot?: number;
+  lines?: PlayerGameLine[];
+  /** short headline for the news feed */
+  note?: string;
+}
+
+export interface TeamRecord { w: number; l: number; cw: number; cl: number; pf: number; pa: number; streak: number }
+
+export interface SeasonSummary {
+  season: number;
+  /** final #1 in each division's poll */
+  divisionNo1: { divisionId: number; teamId: number; record: string }[];
+  confChamps: { conferenceId: number; teamId: number }[];
+  user: { teamId: number; record: string; confRecord: string; finalRank: number | null; confChamp: boolean };
+}
+
+export interface NewsItem { season: number; week: number; text: string; teamIds: number[] }
 
 export interface Facilities {
   stadium: number; practice: number; weightRoom: number; training: number; film: number;
@@ -125,6 +185,7 @@ export interface League {
   seed: number;
   rngState: number;
   season: number;
+  /** the next week to be played: 1-13 regular season, 14 conference championships, 15 = season over */
   week: number;
   phase: 'preseason' | 'regular' | 'postseason' | 'offseason';
   userTeamId: number;
@@ -133,10 +194,20 @@ export interface League {
   divisions: Division[];
   conferences: Conference[];
   teams: Team[];
-  players: Player[];
+  /** active players by id */
+  players: Record<number, Player>;
   coaches: Coach[];
-  nextIds: { player: number; coach: number };
+  nextIds: { player: number; coach: number; game: number };
   created: number;
+  /** this season's games, every division */
+  games: Game[];
+  /** this season's stat totals by player id, STAT_KEYS order */
+  seasonStats: Record<number, number[]>;
+  /** weekly polls: polls[week][divisionId - 1] = top 25 team ids (week 0 = preseason) */
+  polls: number[][][];
+  history: SeasonSummary[];
+  alumni: Alumnus[];
+  news: NewsItem[];
 }
 
 export interface NewGameOptions {

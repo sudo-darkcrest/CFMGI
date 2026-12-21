@@ -9,10 +9,19 @@ import { RosterScreen } from './screens/RosterScreen';
 import { TeamScreen } from './screens/TeamScreen';
 import { LeagueScreen } from './screens/LeagueScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { ScheduleScreen } from './screens/ScheduleScreen';
+import { StandingsScreen } from './screens/StandingsScreen';
+import { RankingsScreen } from './screens/RankingsScreen';
+import { StatsScreen } from './screens/StatsScreen';
+import { BoxScoreModal, WeekReportModal } from './components/Games';
 
 const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: 'dashboard', label: "Coach's Office", icon: '🏈' },
   { screen: 'roster', label: 'Roster', icon: '📋' },
+  { screen: 'schedule', label: 'Schedule', icon: '📅' },
+  { screen: 'standings', label: 'Standings', icon: '📊' },
+  { screen: 'rankings', label: 'Top 25', icon: '🏆' },
+  { screen: 'stats', label: 'Stats', icon: '📈' },
   { screen: 'league', label: 'League', icon: '🏟️' },
   { screen: 'settings', label: 'Settings', icon: '⚙️' },
 ];
@@ -45,19 +54,20 @@ function Sidebar() {
           );
         })}
       </nav>
-      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Milestone 1 · Foundation</div>
+      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Milestone 2 · Season loop</div>
     </aside>
   );
 }
 
 function TopBar() {
-  const { league, sync, syncMsg, user, save, closeLeague, go } = useGame();
+  const { league, sync, syncMsg, user, save, closeLeague, go, advance, busy } = useGame();
   if (!league) return null;
+  const label = league.phase === 'offseason' ? `Start ${league.season + 1} season` : league.week === 14 ? 'Play championships' : `Play week ${league.week}`;
   const syncColor = sync === 'synced' ? 'text-good' : sync === 'conflict' || sync === 'error' ? 'text-bad' : 'text-slate-400';
   return (
     <header className="flex flex-wrap items-center gap-2 md:gap-3 border-b border-line bg-panel/80 px-4 py-2.5 backdrop-blur sticky top-0 z-10">
       <div className="font-display text-lg">
-        {league.season} <span className="text-slate-400">·</span> {league.phase === 'preseason' ? 'Preseason' : `Week ${league.week}`}
+        {league.season} <span className="text-slate-400">·</span> {league.phase === 'preseason' ? 'Preseason' : league.phase === 'offseason' ? 'Season over' : league.week === 14 ? 'Championship week' : `Week ${league.week}`}
       </div>
       <div className={`text-xs ${syncColor} hidden sm:block`} title={user ? `Logged in as ${user}` : 'Not logged in: saves stay on this device'}>
         {user ? syncMsg || `Cloud: ${user}` : 'Saved on this device'}
@@ -69,7 +79,10 @@ function TopBar() {
       </select>
       <button className="btn" onClick={() => save()}>Save</button>
       <button className="btn" onClick={closeLeague} title="Back to the title screen">Exit</button>
-      <button className="btn btn-primary whitespace-nowrap" disabled title="Advancing weeks arrives in milestone 2 (season loop)">Advance Week ▸</button>
+      {(league.phase === 'regular' || league.phase === 'preseason') && (
+        <button className="btn whitespace-nowrap hidden sm:inline-flex" disabled={busy} onClick={() => advance(true)} title="Play every remaining regular-season week">Sim to season end</button>
+      )}
+      <button className="btn btn-primary whitespace-nowrap" disabled={busy} onClick={() => advance()} title="Play this week's games for every team">{busy ? 'Playing...' : `${label} ▸`}</button>
     </header>
   );
 }
@@ -100,11 +113,17 @@ export function App() {
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 md:p-6">
           {screen === 'dashboard' && <DashboardScreen />}
           {screen === 'roster' && <RosterScreen />}
+          {screen === 'schedule' && <ScheduleScreen />}
+          {screen === 'standings' && <StandingsScreen />}
+          {screen === 'rankings' && <RankingsScreen />}
+          {screen === 'stats' && <StatsScreen />}
           {screen === 'team' && <TeamScreen />}
           {screen === 'league' && <LeagueScreen />}
           {screen === 'settings' && <SettingsScreen />}
         </main>
       </div>
+      <BoxScoreModal />
+      <WeekReportModal />
       <PlayerModal />
       <Toast />
     </div>

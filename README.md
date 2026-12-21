@@ -9,8 +9,8 @@ The full design is in the [concept document](https://claude.ai/code/artifact/fa6
 | Milestone | What it adds | Status |
 | --- | --- | --- |
 | 1. Foundation | Data model, league generator (3 divisions, 400 schools, ~27,500 players), new career (coach creation, Coach or Program mode, pick a school or start at the bottom), local saves, export/import, accounts and cloud saves, roster, team, league and settings screens | Done |
-| 2. Season loop | Schedule, Advance Week, instant sim, box scores, standings, rankings, stats | Next |
-| 3. Play engine | Play-by-play sim, playbooks, play calling, 2D replay | |
+| 2. Season loop | 12-game schedules with conference and rivalry games, Advance Week and Sim to season end, instant game sim with box scores and player stats, conference championships, weekly Top 25 per division, standings, stat leaders, news, program history, season rollover (graduation, development, freshmen), old-save upgrade | Done |
+| 3. Play engine | Play-by-play sim, playbooks, play calling, 2D replay | Next |
 | 4. Program management | Recruiting, scouting fog, development and XP, depth chart, practice, offseason | |
 | 5. Staff and facilities | Coaching and support staff, facilities, budget, prestige, job security | |
 | 6. Depth layer | Transfer portal, NIL, special abilities, play designer, playoffs, bowls, awards, draft | |

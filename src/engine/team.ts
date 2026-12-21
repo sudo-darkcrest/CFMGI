@@ -8,7 +8,7 @@ export const STARTERS: Partial<Record<Position, number>> = {
 const OFFENSE: Position[] = ['QB', 'RB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT'];
 const DEFENSE: Position[] = ['DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS'];
 
-export const rosterOf = (lg: League, t: Team): Player[] => t.roster.map(id => lg.players[id - 1]).filter(Boolean);
+export const rosterOf = (lg: League, t: Team): Player[] => t.roster.map(id => lg.players[id]).filter(Boolean);
 
 /** Best players at each position, in OVR order (a simple auto depth chart). */
 export function depthByPos(players: Player[]): Map<Position, Player[]> {

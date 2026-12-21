@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -133,3 +133,65 @@ export const DEFAULT_SETTINGS = {
   sound: true,
   music: true,
 };
+
+/* ---------------- Milestone 2: season loop ---------------- */
+
+
+/** Season stat columns, in the order they are stored. */
+export const STAT_KEYS = [
+  'gp',
+  'cmp', 'att', 'pyd', 'ptd', 'int', 'sck',          // passing (sck = sacks taken)
+  'ratt', 'ryd', 'rtd', 'fum',                        // rushing
+  'tgt', 'rec', 'recyd', 'rectd',                     // receiving
+  'tkl', 'tfl', 'dsk', 'dint', 'pbu', 'ff',           // defense
+  'fgm', 'fga', 'xpm', 'xpa', 'fglng',                // kicking
+  'pnt', 'pntyd',                                     // punting
+] as const;
+export type StatKey = (typeof STAT_KEYS)[number];
+
+export const STAT_NAMES: Record<StatKey, string> = {
+  gp: 'Games', cmp: 'Completions', att: 'Pass attempts', pyd: 'Passing yards', ptd: 'Passing TD', int: 'Interceptions thrown', sck: 'Sacks taken',
+  ratt: 'Rushes', ryd: 'Rushing yards', rtd: 'Rushing TD', fum: 'Fumbles lost',
+  tgt: 'Targets', rec: 'Receptions', recyd: 'Receiving yards', rectd: 'Receiving TD',
+  tkl: 'Tackles', tfl: 'Tackles for loss', dsk: 'Sacks', dint: 'Interceptions', pbu: 'Pass breakups', ff: 'Forced fumbles',
+  fgm: 'FG made', fga: 'FG attempts', xpm: 'XP made', xpa: 'XP attempts', fglng: 'Longest FG',
+  pnt: 'Punts', pntyd: 'Punt yards',
+};
+
+export const SEASON = {
+  regularWeeks: 13,          // 12 games + 1 bye
+  games: 12,
+  confGames: 8,
+  champWeek: 14,
+  pollSize: 25,
+};
+
+/** Share of plays that are passes, by offensive scheme. */
+export const PASS_RATE: Record<string, number> = {
+  'Air Raid': 0.64, 'Spread Option': 0.48, 'Pro Style': 0.52, 'West Coast': 0.56, 'Power Run': 0.4, Pistol: 0.5, Flexbone: 0.28, RPO: 0.5,
+};
+
+export const SIM = {
+  possessions: 12,          // per team per game, before randomness
+  possessionsSd: 1.3,
+  homeEdge: 2.5,            // rating points added to the home team
+  /** drive outcome base rates for evenly matched teams */
+  tdRate: 0.29,
+  fgTryRate: 0.16,
+  toRate: 0.1,
+  /** how strongly a 10-point rating edge shifts drive outcomes (logit units) */
+  edge: 0.75,
+  /** random swing per game in rating points: realistic setting uses the low end, arcade the high end */
+  gameNoise: [4, 7] as [number, number],
+  /** arcade adds this much to the TD rate (more big plays) */
+  arcadeTdBoost: 0.06,
+};
+
+/** Rating points gained per offseason by development speed (before the potential cap). */
+export const DEV_GAIN = { Slow: 1.5, Normal: 3.5, Fast: 5.5, Elite: 8 } as const;
+
+/** Prestige movement per season: wins above .500, titles, and drift back toward the division average. */
+export const PRESTIGE = { perWinAbove500: 0.9, confTitle: 3, no1: 6, drift: 0.06 };
+
+/** How much the preseason opinion (prestige + roster) still counts in the poll, fading by week. */
+export const POLL = { preseasonWeight: 1, fadePerWeek: 0.08, marginCap: 21 };

@@ -1,10 +1,13 @@
+import { gamesOf } from '../../engine/schedule';
+import { rankOf, records, recText } from '../../engine/season';
 import { depthByPos, fmtMoney, rosterOf, teamRatings } from '../../engine/team';
+import { GameLine, resultFor, TeamName, weekLabel } from '../components/Games';
 import { useGame, useLeague } from '../store';
 import { Logo, Ovr, PrestigeStars, Section, Stat } from '../components/common';
 
 export function DashboardScreen() {
   const lg = useLeague();
-  const { showPlayer, showTeam, go } = useGame();
+  const { showPlayer, showTeam, go, showBox } = useGame();
   const team = lg.teams[lg.userTeamId - 1];
   const coach = lg.coaches.find(c => c.id === lg.userCoachId)!;
   const conf = lg.conferences[team.conferenceId - 1];
@@ -15,10 +18,13 @@ export function DashboardScreen() {
   const depth = depthByPos(roster);
   const qb = depth.get('QB')?.[0];
 
-  // conference rank by team OVR
-  const confTeams = conf.teamIds.map(id => lg.teams[id - 1]).map(t => ({ t, ovr: teamRatings(lg, t).ovr })).sort((a, b) => b.ovr - a.ovr);
-  const confRank = confTeams.findIndex(x => x.t.id === team.id) + 1;
   const rivals = team.rivals.map(id => lg.teams[id - 1]);
+  const rec = records(lg).get(team.id)!;
+  const rank = rankOf(lg, team.id);
+  const myGames = gamesOf(lg, team.id);
+  const next = myGames.find(g => !g.played);
+  const last = [...myGames].reverse().find(g => g.played);
+  const news = lg.news.filter(n => n.season === lg.season).slice(-8).reverse();
 
   return (
     <div className="space-y-5 max-w-6xl">
@@ -38,11 +44,41 @@ export function DashboardScreen() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <Stat label="Record" value="0-0" tip="Season record. Games start in milestone 2." />
+        <Stat label="Record" value={recText(rec)} tip="Season record (wins-losses)" />
         <Stat label="Team OVR" value={<Ovr v={r.ovr} />} tip="Average of your best starter at each spot: 46% offense, 46% defense, 8% kickers." />
         <Stat label="Offense" value={<Ovr v={r.off} />} tip="Average OVR of your 11 offensive starters." />
         <Stat label="Defense" value={<Ovr v={r.def} />} tip="Average OVR of your 11 defensive starters." />
-        <Stat label="Conf. rank" value={`${confRank} / ${confTeams.length}`} tip="Where your Team OVR ranks in your conference before the season." />
+        <Stat label="Top 25" value={rank ? `No. ${rank}` : 'NR'} tip="Your spot in this week's poll for your division (NR = not ranked)" />
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-5">
+        <Section title={next ? `Next game · ${weekLabel(next.week)}` : 'Season'}>
+          {next ? (() => {
+            const opp = next.home === team.id ? next.away : next.home;
+            const ot = lg.teams[opp - 1];
+            const orc = records(lg).get(opp)!;
+            return (
+              <button className="w-full flex items-center gap-4 text-left" onClick={() => showTeam(opp)}>
+                <Logo team={ot} size={56} />
+                <div className="flex-1 min-w-0">
+                  <div className="text-slate-400 text-sm">{next.neutral ? 'Neutral site vs' : next.home === team.id ? 'Home vs' : 'Away at'}{next.kind === 'confChamp' ? ' · Conference championship' : next.rivalry ? ' · Rivalry game' : ''}</div>
+                  <div className="font-display text-2xl truncate"><TeamName lg={lg} id={opp} /></div>
+                  <div className="text-sm text-slate-400">{recText(orc)} · Team OVR {teamRatings(lg, ot).ovr} · {ot.offScheme} / {ot.defScheme}</div>
+                </div>
+              </button>
+            );
+          })() : <p className="text-sm text-slate-400">{lg.phase === 'offseason' ? `The ${lg.season} season is over. Press "Start ${lg.season + 1} season" when you're ready.` : lg.week === 14 ? 'Your season is over. The conference championships are this week.' : 'Bye week.'}</p>}
+          {last && (() => { const r = resultFor(last, team.id)!; const opp = last.home === team.id ? last.away : last.home; return (
+            <button className="mt-4 w-full text-left text-sm bg-panel2 rounded-lg px-3 py-2 hover:ring-1 hover:ring-accent" onClick={() => showBox(last.id)}>
+              Last game: <span className={r.win ? 'text-good font-semibold' : 'text-bad font-semibold'}>{r.text}</span> {last.home === team.id ? 'vs' : '@'} {lg.teams[opp - 1].school} · box score
+            </button>
+          ); })()}
+        </Section>
+        <Section title="News">
+          {news.length === 0 ? <p className="text-sm text-slate-500">Nothing yet.</p> : (
+            <ul className="text-sm space-y-1.5">{news.map((n, i) => <li key={i} className={n.teamIds.includes(team.id) ? 'text-slate-100' : 'text-slate-400'}><span className="text-slate-500 mr-2">{n.week ? `Wk ${n.week}` : 'Pre'}</span>{n.text}</li>)}</ul>
+          )}
+        </Section>
       </div>
 
       <div className="grid md:grid-cols-3 gap-5">
@@ -83,14 +119,24 @@ export function DashboardScreen() {
         </div>
       </div>
 
-      <Section title="This week">
-        <ul className="text-sm text-slate-300 list-disc pl-5 space-y-1">
-          <li>Look over your roster and get to know your stars.</li>
-          <li>Scout the rest of the league from the League screen.</li>
-          <li>Upload your own logo in Settings if you like.</li>
-        </ul>
-        <p className="text-xs text-slate-500 mt-3">The schedule, games and Advance Week arrive in milestone 2.</p>
-      </Section>
+      <div className="grid md:grid-cols-2 gap-5">
+        <Section title="Schedule" right={<button className="btn" onClick={() => go('schedule')}>Full schedule</button>}>
+          <table className="grid"><tbody>{myGames.slice(Math.max(0, myGames.indexOf(next ?? myGames[myGames.length - 1]) - 2)).slice(0, 5).map(g => <GameLine key={g.id} lg={lg} g={g} teamId={team.id} />)}</tbody></table>
+        </Section>
+        <Section title="Program history">
+          {lg.history.length === 0 ? <p className="text-sm text-slate-500">Your first season is under way. Finished seasons show up here.</p> : (
+            <table className="grid">
+              <thead><tr><th>Season</th><th>School</th><th className="text-right">Record</th><th className="text-right">Conf</th><th className="text-right">Final rank</th></tr></thead>
+              <tbody>{[...lg.history].reverse().slice(0, 10).map(h => (
+                <tr key={h.season}>
+                  <td>{h.season}</td><td>{lg.teams[h.user.teamId - 1].school}{h.user.confChamp && <span title="Conference champions" className="ml-1">🏆</span>}</td>
+                  <td className="text-right">{h.user.record}</td><td className="text-right">{h.user.confRecord}</td><td className="text-right">{h.user.finalRank ? `No. ${h.user.finalRank}` : '-'}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          )}
+        </Section>
+      </div>
     </div>
   );
 }

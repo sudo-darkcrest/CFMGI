@@ -9,6 +9,7 @@ import {
 } from '../data/names';
 import { assignNumbers, genPlayer } from '../engine/player';
 import { clamp, makeRng, newSeed, type Rng } from '../engine/rng';
+import { startSeason } from '../engine/season';
 import type { Coach, Conference, Division, Facilities, League, NewGameOptions, Player, Team } from '../engine/types';
 
 function abbrOf(name: string): string {
@@ -38,7 +39,7 @@ export function generateLeague(opts: NewGameOptions): League {
   const divisions: Division[] = [];
   const conferences: Conference[] = [];
   const teams: Team[] = [];
-  const players: Player[] = [];
+  const players: Record<number, Player> = {};
   const coaches: Coach[] = [];
   let playerId = 1, coachId = 1, teamId = 1, confId = 1;
 
@@ -118,7 +119,7 @@ export function generateLeague(opts: NewGameOptions): League {
         }
         assignNumbers(rng, roster);
         team.roster = roster.map(p => p.id);
-        players.push(...roster);
+        for (const p of roster) players[p.id] = p;
 
         coaches.push({
           id: coachId++, teamId: team.id, first: rng.pick(FIRST_NAMES), last: rng.pick(LAST_NAMES),
@@ -170,9 +171,17 @@ export function generateLeague(opts: NewGameOptions): League {
     userCoachId: userCoach.id,
     settings: { ...DEFAULT_SETTINGS, careerMode: opts.careerMode },
     divisions, conferences, teams, players, coaches,
-    nextIds: { player: playerId, coach: coachId },
+    nextIds: { player: playerId, coach: coachId, game: 1 },
     created: Date.now(),
+    games: [], seasonStats: {}, polls: [], history: [], alumni: [], news: [],
   };
+}
+
+/** Generate a league and set up its first season (schedule and preseason poll). */
+export function newLeague(opts: NewGameOptions): League {
+  const lg = generateLeague(opts);
+  startSeason(lg);
+  return lg;
 }
 
 /** Move the user's coach to a different school (used by the "pick any school" start screen). */

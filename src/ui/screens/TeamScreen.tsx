@@ -3,6 +3,8 @@ import type { Facilities } from '../../engine/types';
 import { useGame, useLeague } from '../store';
 import { Bar, Logo, Ovr, PrestigeStars, Section, Stat } from '../components/common';
 import { RosterTable } from './RosterScreen';
+import { ScheduleTable } from './ScheduleScreen';
+import { rankOf, records, recText } from '../../engine/season';
 
 const FACILITY_NAMES: Record<keyof Facilities, string> = {
   stadium: 'Stadium', practice: 'Practice facility', weightRoom: 'Weight room', training: 'Training room', film: 'Film room',
@@ -68,6 +70,10 @@ export function TeamScreen() {
           </dl>
         </Section>
       </div>
+
+      <Section title={`${lg.season} schedule · ${recText(records(lg).get(team.id)!)}${rankOf(lg, team.id) ? ` · No. ${rankOf(lg, team.id)}` : ''}`}>
+        <ScheduleTable teamId={team.id} />
+      </Section>
 
       <Section title="Roster">
         <RosterTable league={lg} team={team} />
