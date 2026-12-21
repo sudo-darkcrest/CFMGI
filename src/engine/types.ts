@@ -122,7 +122,7 @@ export interface SeasonSummary {
   /** final #1 in each division's poll */
   divisionNo1: { divisionId: number; teamId: number; record: string }[];
   confChamps: { conferenceId: number; teamId: number }[];
-  user: { teamId: number; record: string; confRecord: string; finalRank: number | null; confChamp: boolean; post?: string };
+  user: { teamId: number; record: string; confRecord: string; finalRank: number | null; confChamp: boolean; post?: string; classRank?: number };
 }
 
 export interface NewsItem { season: number; week: number; text: string; teamIds: number[] }
@@ -143,7 +143,7 @@ export interface Team {
   state: string;
   colors: [string, string];
   /** logo recipe for the generated logo (shape + mark); custom uploads replace it */
-  logo: { shape: number; mark: number; customDataUrl?: string };
+  logo: { shape: number; mark: number; icon?: number; customDataUrl?: string };
   divisionId: number;
   conferenceId: number;
   /** 1-100 */
@@ -257,6 +257,18 @@ export interface League {
   nil: { budget: number; spent: number };
   /** plays you drew in the play designer */
   customPlays: CustomPlay[];
+  /** milestone 7: every team's season-by-season results */
+  teamSeasons: Record<number, TeamSeasonRow[]>;
+  /** head-to-head between two teams, key "lowId-highId" */
+  h2h: Record<string, H2H>;
+  records: { league: RecordBook; teams: Record<number, RecordBook> };
+  /** Hall of Fame (whole league) */
+  legends: Legend[];
+  /** names of every head coach who has appeared in teamSeasons */
+  coachNames: Record<number, string>;
+  achievements: { id: string; season: number }[];
+  /** new-coach tutorial step; missing = finished or skipped */
+  tutorial?: number;
   /** offseason steps done: 0 season over, 1 coaching carousel, 2 departures and draft, 3 transfer portal, 4 signing day, 5 training camp */
   offStep: number;
 }
@@ -495,4 +507,17 @@ export interface CustomPlay {
   /** run plays: ball carrier and direction */
   carrier?: string;
   dir?: number;
+}
+
+/** [season, wins, losses, conf wins, conf losses, points for, points against, final rank (0 = unranked), conference champ (0/1), head coach id, postseason text] */
+export type TeamSeasonRow = [number, number, number, number, number, number, number, number, number, number, string];
+/** [wins by the lower id, wins by the higher id, last season played, lower id's points, higher id's points] */
+export type H2H = [number, number, number, number, number];
+/** [value, player id, player name, team id, season, opponent id (single games), week (single games)] */
+export type RecEntry = [number, number, string, number, number, number, number];
+/** stat key -> best entries; g = single game, s = season, c = career */
+export interface RecordBook { g: Record<string, RecEntry[]>; s: Record<string, RecEntry[]>; c: Record<string, RecEntry[]> }
+export interface Legend {
+  id: number; name: string; pos: string; teamId: number; first: number; last: number;
+  awards: string[]; drafted?: string; score: number; line: string; inducted: number;
 }

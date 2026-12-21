@@ -13,7 +13,7 @@ const FACILITY_NAMES: Record<keyof Facilities, string> = {
 
 export function TeamScreen() {
   const lg = useLeague();
-  const { teamView, showTeam } = useGame();
+  const { teamView, showTeam, showHistory } = useGame();
   const team = lg.teams[(teamView ?? lg.userTeamId) - 1];
   const conf = lg.conferences[team.conferenceId - 1];
   const div = lg.divisions[team.divisionId - 1];
@@ -27,7 +27,8 @@ export function TeamScreen() {
         <div className="flex-1 min-w-0">
           <div className="font-display text-2xl md:text-3xl">{team.school} {team.mascot}</div>
           <div className="text-slate-300">{conf.name} · {div.name} · {team.city}, {team.state}</div>
-          <div className="mt-1"><PrestigeStars prestige={team.prestige} /> <span className="text-xs text-slate-400 ml-1">prestige {team.prestige}</span></div>
+          <div className="mt-1"><PrestigeStars prestige={team.prestige} /> <span className="text-xs text-slate-400 ml-1">prestige {team.prestige}</span>
+            <button className="btn ml-3 text-xs! py-1!" onClick={() => showHistory(team.id)}>📜 History &amp; records</button></div>
         </div>
         <div className="w-full md:w-auto md:text-right text-sm">
           <div className="text-slate-400">Head coach</div>

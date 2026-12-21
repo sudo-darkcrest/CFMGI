@@ -260,6 +260,13 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
   lg.finance.history.push({ season: lg.season, rev, exp, cash: lg.finance.cash });
   if (lg.finance.history.length > 50) lg.finance.history.shift();
   money.push(`Revenue ${fmtMoney(rev)}, expenses ${fmtMoney(exp)}: ${rev >= exp ? 'a profit' : 'a loss'} of ${fmtMoney(Math.abs(rev - exp))}.`);
+  // big surpluses go back to the university (other sports, buildings), so money stays meaningful
+  const cap = t.budget * FINANCE.cashCapShare;
+  if (lg.finance.cash > cap) {
+    const take = Math.round((lg.finance.cash - cap) * FINANCE.sweepShare);
+    lg.finance.cash -= take;
+    money.push(`The university took ${fmtMoney(take)} of your surplus for other sports. You keep ${fmtMoney(lg.finance.cash)}.`);
+  }
   money.push(`Money in the bank: ${lg.finance.cash < 0 ? '-' : ''}${fmtMoney(Math.abs(lg.finance.cash))}.`);
 
   // job security
@@ -529,10 +536,10 @@ export function coachingCarousel(lg: League, rng: Rng, recs: Map<number, TeamRec
       lg.staff.push(genStaff(lg, rng, role, t.id, 30 + (t.prestige - d.prestige[0]) / Math.max(1, d.prestige[1] - d.prestige[0]) * 40 + rng.normal(0, 6)));
     }
     // facilities drift toward what the program can afford
-    if (rng.chance(FACILITY.cpuDriftChance)) {
+    for (let i = 0; i < FACILITY.cpuDriftPicks; i++) if (rng.chance(FACILITY.cpuDriftChance)) {
       const keys = Object.keys(t.facilities) as (keyof Facilities)[];
       const k = rng.pick(keys);
-      const target = Math.round(t.prestige / 11);
+      const target = Math.round(1 + t.prestige / 10);
       t.facilities[k] = clamp(t.facilities[k] + Math.sign(target - t.facilities[k]), 1, FACILITY.maxLevel);
     }
   }

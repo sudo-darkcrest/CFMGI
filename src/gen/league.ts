@@ -102,7 +102,8 @@ export function generateLeague(opts: NewGameOptions): League {
           city: place,
           state: rng.pick(STATES),
           colors: rng.pick(COLOR_PAIRS),
-          logo: { shape: rng.int(0, 5), mark: rng.int(0, 3) },
+          // (no extra rng draws, so leagues from a seed stay the same)
+          logo: { shape: (rng.int(0, 5) + (teamId % 4 === 0 ? 4 : 0)) % 10, mark: rng.int(0, 3), ...(teamId % 3 === 0 ? { icon: (teamId * 5) % 17 } : {}) },
           divisionId: div.id,
           conferenceId: conf.id,
           prestige,
@@ -185,6 +186,7 @@ export function generateLeague(opts: NewGameOptions): League {
     recruiting: emptyRecruiting(2028), practice: { focus: 'balanced', auto: true, autoSkill: true }, offStep: 0,
     staff: [], staffAuto: true, staffOffers: [],
     post: null, awards: [], drafts: [], portal: { entries: [], met: {}, log: [] }, nil: { budget: 0, spent: 0 }, customPlays: [],
+    teamSeasons: {}, h2h: {}, records: { league: { g: {}, s: {}, c: {} }, teams: {} }, legends: [], coachNames: {}, achievements: [], tutorial: 0,
     finance: emptyFinance(teams[userTeamId - 1]),
     job: undefined as unknown as Job,
   };

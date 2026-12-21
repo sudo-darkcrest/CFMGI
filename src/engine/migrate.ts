@@ -7,6 +7,7 @@ import { makeRng } from './rng';
 import { seasonStartProgram } from './program';
 import { resetNil } from './portal';
 import { setupProgram } from '../gen/league';
+import { initHistory } from './history';
 import type { League, Player } from './types';
 
 export function migrate(lg: League): League {
@@ -53,6 +54,18 @@ export function migrate(lg: League): League {
     if (lg.phase === 'offseason' && lg.offStep >= 2) lg.offStep++;
     for (const p of Object.values(lg.players)) p.abilities ??= [];
     lg.version = 6;
+  }
+  if (lg.version < 7) {
+    // v6 (milestone 6): no record books, team history or achievements yet; rebuild what we can from the user's seasons
+    initHistory(lg);
+    for (const h of lg.history) {
+      const [w, l] = h.user.record.split('-').map(Number);
+      const [cw, cl] = h.user.confRecord.split('-').map(Number);
+      (lg.teamSeasons[h.user.teamId] ??= []).push([h.season, w || 0, l || 0, cw || 0, cl || 0, 0, 0, h.user.finalRank ?? 0, h.user.confChamp ? 1 : 0, lg.userCoachId, h.user.post ?? '']);
+    }
+    const me = lg.coaches.find(c => c.id === lg.userCoachId);
+    if (me) lg.coachNames[me.id] = `${me.first} ${me.last}`;
+    lg.version = 7;
   }
   lg.version = SAVE_VERSION;
   return lg;

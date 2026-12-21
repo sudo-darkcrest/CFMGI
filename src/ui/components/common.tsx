@@ -4,32 +4,73 @@ import { prestigeStars } from '../../engine/team';
 
 /* ---------- team logo: generated from the team's colors, or a custom upload ---------- */
 
-const SHAPES = [
-  // shield, circle, diamond, hexagon, pennant, rounded square
+export const SHAPES = [
+  // shield, circle, diamond, hexagon, pennant, rounded square, octagon, star badge, oval, banner
   'M50 4 L92 18 L88 62 Q80 86 50 98 Q20 86 12 62 L8 18 Z',
   'M50 4 A46 46 0 1 1 49.9 4 Z',
   'M50 2 L98 50 L50 98 L2 50 Z',
   'M27 6 L73 6 L96 50 L73 94 L27 94 L4 50 Z',
   'M6 10 L94 10 L94 62 L50 96 L6 62 Z',
   'M20 6 H80 Q94 6 94 20 V80 Q94 94 80 94 H20 Q6 94 6 80 V20 Q6 6 20 6 Z',
+  'M32 4 H68 L96 32 V68 L68 96 H32 L4 68 V32 Z',
+  'M50 2 L62 30 L94 32 L70 54 L78 92 L50 74 L22 92 L30 54 L6 32 L38 30 Z',
+  'M50 8 C82 8 96 30 96 50 C96 70 82 92 50 92 C18 92 4 70 4 50 C4 30 18 8 50 8 Z',
+  'M4 14 H96 L84 50 L96 86 H4 L16 50 Z',
 ];
+
+/** Picture marks for the logo sheet (drawn in the second color). */
+export const ICONS = [
+  'M50 18 L58 40 L82 40 L63 54 L70 77 L50 63 L30 77 L37 54 L18 40 L42 40 Z', // star
+  'M56 14 L30 54 L48 54 L42 86 L70 44 L52 44 Z', // bolt
+  'M22 68 L22 34 L36 50 L50 28 L64 50 L78 34 L78 68 Z', // crown
+  'M14 74 L40 34 L52 52 L62 40 L86 74 Z', // mountain
+  'M50 14 C62 34 74 42 70 62 C67 78 56 84 50 84 C40 84 30 76 30 62 C30 50 40 44 42 32 C48 40 50 46 50 52 C56 44 54 30 50 14 Z', // flame
+  'M50 52 C64 52 72 66 68 74 C64 82 36 82 32 74 C28 66 36 52 50 52 Z M23 44 a7 9 0 1 0 14 0 a7 9 0 1 0 -14 0 Z M36 32 a7 9 0 1 0 14 0 a7 9 0 1 0 -14 0 Z M50 32 a7 9 0 1 0 14 0 a7 9 0 1 0 -14 0 Z M63 44 a7 9 0 1 0 14 0 a7 9 0 1 0 -14 0 Z', // paw
+  'M18 28 C22 52 38 58 50 58 C62 58 78 52 82 28 C72 44 62 48 50 48 C38 48 28 44 18 28 Z M40 58 L42 80 L58 80 L60 58 Z', // horns
+  'M50 14 L72 40 L58 40 L58 86 L42 86 L42 40 L28 40 Z', // arrow
+  'M14 56 C24 40 36 40 44 54 C52 68 64 68 72 54 C78 44 84 44 88 48 L88 72 L14 72 Z', // wave
+  'M44 18 H56 V44 H82 V56 H56 V84 H44 V56 H18 V44 H44 Z', // cross
+  'M30 36 L42 22 H58 L70 36 L50 80 Z', // gem
+  'M50 14 L74 48 H60 L76 70 H54 V84 H46 V70 H24 L40 48 H26 Z', // tree
+  'M60 16 A34 34 0 1 0 84 64 A28 28 0 1 1 60 16 Z', // moon
+  'M24 26 H70 V44 H24 Z M42 44 H52 V86 H42 Z', // hammer
+  'M18 30 L50 54 L82 30 L82 48 L50 72 L18 48 Z', // chevron
+  'M14 40 C40 30 64 30 88 22 C82 40 70 48 56 50 C66 52 72 56 74 62 C60 64 48 62 40 58 C44 64 44 70 40 76 C30 66 20 54 14 40 Z', // wing
+  'M50 22 C72 30 80 46 80 50 C80 54 72 70 50 78 C28 70 20 54 20 50 C20 46 28 30 50 22 Z', // football
+];
+
+export interface LogoSpec { abbr: string; colors: [string, string]; logo: { shape: number; mark: number; icon?: number } }
+
+/** The inside of a generated logo's 100x100 SVG, as markup (also used for the downloadable logo sheet). */
+export function logoMarkup(t: LogoSpec): string {
+  const [c1, c2] = t.colors;
+  let out = `<path d="${SHAPES[t.logo.shape % SHAPES.length]}" fill="${c1}" stroke="${c2}" stroke-width="6"/>`;
+  if (t.logo.icon != null && t.logo.icon >= 0) {
+    out += `<path d="${ICONS[t.logo.icon % ICONS.length]}" fill="${c2}" transform="translate(50 50) scale(0.78) translate(-50 -50)"/>`;
+    return out;
+  }
+  const letters = t.abbr.replace(/\d/g, '').slice(0, t.logo.mark === 3 ? 1 : 3).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const n = t.abbr.replace(/\d/g, '').slice(0, t.logo.mark === 3 ? 1 : 3).length;
+  const fs = n === 1 ? 52 : n === 2 ? 38 : 28;
+  if (t.logo.mark === 1) out += `<path d="M18 70 L82 70" stroke="${c2}" stroke-width="5"/>`;
+  if (t.logo.mark === 2) out += `<circle cx="50" cy="50" r="32" fill="none" stroke="${c2}" stroke-width="3"/>`;
+  out += `<text x="50" y="${50 + fs * 0.36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${c2}" font-family="Oswald, Arial Narrow, sans-serif">${letters}</text>`;
+  return out;
+}
 
 export function Logo({ team, size = 40 }: { team: Team; size?: number }) {
   if (team.logo.customDataUrl) {
     return <img src={team.logo.customDataUrl} width={size} height={size} alt={`${team.school} logo`} className="object-contain shrink-0" />;
   }
-  const [c1, c2] = team.colors;
-  const letters = team.abbr.replace(/\d/g, '').slice(0, team.logo.mark === 3 ? 1 : 3);
-  const fs = letters.length === 1 ? 52 : letters.length === 2 ? 38 : 28;
   return (
-    <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={`${team.school} logo`} className="shrink-0">
-      <path d={SHAPES[team.logo.shape % SHAPES.length]} fill={c1} stroke={c2} strokeWidth="6" />
-      {team.logo.mark === 1 && <path d="M18 70 L82 70" stroke={c2} strokeWidth="5" />}
-      {team.logo.mark === 2 && <circle cx="50" cy="50" r="32" fill="none" stroke={c2} strokeWidth="3" />}
-      <text x="50" y={50 + fs * 0.36} textAnchor="middle" fontSize={fs} fontWeight="700" fill={c2}
-        fontFamily="Oswald, Arial Narrow, sans-serif">{letters}</text>
-    </svg>
+    <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={`${team.school} logo`} className="shrink-0"
+      dangerouslySetInnerHTML={{ __html: logoMarkup(team) }} />
   );
+}
+
+/** Same as Logo, for a design that isn't saved yet (the logo sheet). */
+export function LogoPreview({ spec, size = 40 }: { spec: LogoSpec; size?: number }) {
+  return <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0" dangerouslySetInnerHTML={{ __html: logoMarkup(spec) }} />;
 }
 
 /* ---------- small bits ---------- */

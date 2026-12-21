@@ -14,7 +14,7 @@ The full design is in the [concept document](https://claude.ai/code/artifact/fa6
 | 4. Program management | High school recruiting (a 4,000-player class each year, recruiting board, weekly points, calls, visits, offers, campus visits on game days, commits and flips, early signing and National Signing Day, class rankings, staff auto-recruit), scouting fog (rating ranges that narrow with scouting hours), XP levels and skill points (auto or by hand), weekly practice focus, training camp, redshirts, early departures for the pros, walk-ons, depth chart with manual order, four-step offseason | Done |
 | 5. Staff and facilities | Coaching and support staff, facilities, budget, prestige, job security | Done |
 | 6. Depth layer | Transfer portal, NIL, special abilities, play designer, playoffs, bowls, awards, draft | Done |
-| 7. History and polish | Records, leaderboards, league editor, logo sheets, tutorial, achievements, balance pass | Next |
+| 7. History and polish | History & Records screen (career, team season-by-season, head-to-head, program and league record books, champions, Hall of Fame, coach careers), 24 achievements with a trophy case, CSV export on any table, player compare, league editor (names, colors, conferences, 210-design logo sheet, uploads, printable sheets), new-coach tutorial, phone fixes, 50-season balance pass | Done |
 
 ## Run it on your computer
 

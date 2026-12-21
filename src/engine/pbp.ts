@@ -244,11 +244,21 @@ function pickTackler(rng: Rng, d: Side, yards: number, wide: boolean): Player | 
   return all.length ? pickWeighted(rng, all, ws) : undefined;
 }
 
+/** Good days and bad days: each team's form for one game, in rating points (same spread as the quick sim). */
+function form(lg: League, gameId: number, team: number): number {
+  const realism = lg.settings.realism / 100;
+  const sd = (SIM.gameNoise[1] + (SIM.gameNoise[0] - SIM.gameNoise[1]) * realism) * PBP.formShare;
+  return makeRng(((gameId * 2654435761) ^ (team * 40503)) >>> 0).normal(0, sd);
+}
+
 function homeEdge(lg: League, live: LiveGame, team: number) {
   const g = gameOf(lg, live);
-  if (!g || g.neutral) return 0;
+  if (!g) return 0;
+  const opp = g.home === team ? g.away : g.home;
+  const f = (form(lg, g.id, team) - form(lg, g.id, opp)) / 8;
+  if (g.neutral) return f;
   const e = (SIM.homeEdge + (lg.teams[g.home - 1].facilities.stadium - 5) * 0.3) / 8;
-  return g.home === team ? e : -e;
+  return (g.home === team ? e : -e) + f;
 }
 
 function resolveRun(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, play: OffPlay, dc: DefCall): Outcome {
@@ -258,7 +268,8 @@ function resolveRun(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, play
     const x = rng.next();
     role = play.concept === 'Triple Option' ? (x < 0.4 ? role : x < 0.75 ? 'QB' : 'RB') : play.concept === 'Read Option' ? (x < 0.35 ? 'QB' : role) : role;
   }
-  const carrier = role === 'QB' ? o.qb : playerFor(o, role);
+  // the backup back spells the starter on about a third of the carries
+  const carrier = role === 'QB' ? o.qb : role === 'RB' && o.rb2 && rng.chance(PBP.run.rb2Share) ? o.rb2 : playerFor(o, role);
   const wide = c.type === 'run_out' || (c.type === 'option' && role !== 'FB');
   const block = avg(o.ol.map(p => r(p, 'rbk'))) + (play.formation === 'I-Form' || play.formation === 'Goal Line' || play.formation === 'Pro Set' ? r(o.fb, 'lbk') / 25 : 0);
   const skill = r(carrier, 'spd') * 0.22 + r(carrier, 'acc') * 0.1 + r(carrier, 'elu') * 0.14 + r(carrier, 'btk') * 0.18 + r(carrier, 'vis') * 0.16 + r(carrier, 'trk') * 0.1 + r(carrier, 'car') * 0.1;

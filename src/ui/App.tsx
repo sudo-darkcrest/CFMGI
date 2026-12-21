@@ -26,6 +26,10 @@ import { JobScreen } from './screens/JobScreen';
 import { PostseasonScreen } from './screens/PostseasonScreen';
 import { AwardsScreen } from './screens/AwardsScreen';
 import { PortalScreen } from './screens/PortalScreen';
+import { HistoryScreen } from './screens/HistoryScreen';
+import { EditorScreen } from './screens/EditorScreen';
+import { TutorialCard } from './components/Tutorial';
+import { useCsvHover } from './components/CsvTool';
 
 const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: 'dashboard', label: "Coach's Office", icon: '🏈' },
@@ -45,7 +49,9 @@ const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: 'facilities', label: 'Facilities', icon: '🏗️' },
   { screen: 'finances', label: 'Finances', icon: '💰' },
   { screen: 'job', label: 'Job & Goals', icon: '📝' },
+  { screen: 'history', label: 'History & Records', icon: '📜' },
   { screen: 'league', label: 'League', icon: '🏟️' },
+  { screen: 'editor', label: 'League Editor', icon: '✏️' },
   { screen: 'settings', label: 'Settings', icon: '⚙️' },
 ];
 
@@ -77,7 +83,7 @@ function Sidebar() {
           );
         })}
       </nav>
-      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Milestone 6 · Depth layer</div>
+      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Milestone 7 · History & polish</div>
     </aside>
   );
 }
@@ -121,6 +127,9 @@ function Toast() {
 
 export function App() {
   const { screen, league, refreshSaves } = useGame();
+  const csv = useCsvHover();
+  const hideCsv = csv.hide;
+  useEffect(() => { hideCsv(); }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void refreshSaves(); }, [refreshSaves]);
 
   if (!league || screen === 'title' || screen === 'newgame') {
@@ -136,7 +145,7 @@ export function App() {
       <Sidebar />
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <TopBar />
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 md:p-6">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 md:p-6" onMouseOver={csv.onMouseOver} onMouseLeave={csv.onMouseLeave}>
           {screen === 'dashboard' && <DashboardScreen />}
           {screen === 'roster' && <RosterScreen />}
           {screen === 'schedule' && <ScheduleScreen />}
@@ -158,11 +167,15 @@ export function App() {
           {screen === 'postseason' && <PostseasonScreen />}
           {screen === 'awards' && <AwardsScreen />}
           {screen === 'portal' && <PortalScreen />}
+          {screen === 'history' && <HistoryScreen />}
+          {screen === 'editor' && <EditorScreen />}
         </main>
+        {csv.button}
       </div>
       <BoxScoreModal />
       <WeekReportModal />
       <PlayerModal />
+      <TutorialCard />
       <Toast />
     </div>
   );

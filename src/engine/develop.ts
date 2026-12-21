@@ -97,6 +97,7 @@ export function practiceWeek(lg: League, rng: Rng) {
       const p = lg.players[id];
       if (!p) continue;
       let xp = DEVELOP.practiceXp * facility * mult(p) * (staff[p.pos] ?? 1);
+      if (!mine) xp *= DEVELOP.cpuPracticeXp;
       if (mine && focus.positions.includes(p.pos)) {
         xp *= DEVELOP.focusXp;
         if (rng.chance(DEVELOP.focusChance)) {

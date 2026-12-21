@@ -112,7 +112,7 @@ function ProspectDetail({ lg, pr, close }: { lg: League; pr: Prospect; close: ()
 function ActionButtons({ lg, pr }: { lg: League; pr: Prospect }) {
   const { touch, notify } = useGame();
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex gap-1 min-w-max">
       {ACTIONS.map(({ a, short }) => {
         const why = actionBlocked(lg, pr, a);
         return (

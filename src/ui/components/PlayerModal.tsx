@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ABILITIES, RATING_GROUPS, RATING_NAMES, STAT_NAMES, type StatKey } from '../../data/balance';
 
 export const TIER_STYLE: Record<string, string> = {
@@ -6,7 +6,7 @@ export const TIER_STYLE: Record<string, string> = {
   Gold: 'border-yellow-400 text-yellow-300 bg-yellow-500/15', Legendary: 'border-fuchsia-400 text-fuchsia-300 bg-fuchsia-500/15',
 };
 import { SI } from '../../engine/sim';
-import type { Position } from '../../engine/types';
+import type { Player, Position } from '../../engine/types';
 import { heightText, potentialGrade, rating } from '../../engine/player';
 import { useGame } from '../store';
 import { skillCost, spendSkill, xpForNext } from '../../engine/develop';
@@ -14,6 +14,8 @@ import { Bar, Logo, Ovr, Stars, Tip } from './common';
 
 export function PlayerModal() {
   const { league, playerView, showPlayer, showTeam, touch } = useGame();
+  const [cmp, setCmp] = useState<number | null>(null);
+  useEffect(() => setCmp(null), [playerView]);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && showPlayer(null);
     window.addEventListener('keydown', esc);
@@ -94,11 +96,51 @@ export function PlayerModal() {
             </div>
           ))}
         </div>
+        {p.career.length > 0 && (
+          <div className="px-4 pb-3 text-sm text-slate-300">
+            <Tip tip="Overall rating at the end of each season">Growth</Tip>:{' '}
+            {[...p.career.map(c => `${c.season} ${c.ovr}`), `now ${p.ovr}`].join(' → ')}
+          </div>
+        )}
+        <Compare p={p} cmp={cmp} setCmp={setCmp} />
         <StatsBlock rows={[
           ...p.career.map(c => ({ label: `${c.season} ${c.year}`, team: league.teams[c.teamId - 1].abbr, s: c.stats })),
           ...(league.seasonStats[p.id] ? [{ label: `${league.season} ${p.year}`, team: team.abbr, s: league.seasonStats[p.id] }] : []),
         ]} pos={p.pos} />
       </div>
+    </div>
+  );
+}
+
+const GROUP_OF = (pos: string) => (['LT', 'LG', 'C', 'RG', 'RT'].includes(pos) ? 'OL' : ['DE', 'DT'].includes(pos) ? 'DL' : ['OLB', 'MLB'].includes(pos) ? 'LB' : ['CB', 'FS', 'SS'].includes(pos) ? 'DB' : pos);
+
+/** Side-by-side ratings against another player at the same position group. */
+function Compare({ p, cmp, setCmp }: { p: Player; cmp: number | null; setCmp: (id: number | null) => void }) {
+  const league = useGame(s => s.league)!;
+  const pool = [...new Set([...league.teams[league.userTeamId - 1].roster, ...league.teams[p.teamId - 1].roster])]
+    .map(id => league.players[id]).filter(x => x && x.id !== p.id && GROUP_OF(x.pos) === GROUP_OF(p.pos)).sort((a, b) => b.ovr - a.ovr);
+  const o = cmp != null ? league.players[cmp] : undefined;
+  return (
+    <div className="px-4 pb-3">
+      <label className="text-sm text-slate-300 flex items-center gap-2">Compare with
+        <select className="input w-auto!" value={cmp ?? ''} onChange={e => setCmp(e.target.value ? Number(e.target.value) : null)}>
+          <option value="">Pick a player...</option>
+          {pool.map(x => <option key={x.id} value={x.id}>{x.first} {x.last} ({x.pos}, {x.ovr}, {league.teams[x.teamId - 1].abbr})</option>)}
+        </select>
+      </label>
+      {o && (
+        <div className="overflow-x-auto mt-2">
+          <table className="grid">
+            <thead><tr><th>Rating</th><th className="text-right">{p.first[0]}. {p.last}</th><th className="text-right">{o.first[0]}. {o.last}</th><th className="text-right">Diff</th></tr></thead>
+            <tbody>
+              {[['OVR', p.ovr, o.ovr] as const, ...RATING_GROUPS.flatMap(g => g.keys.map(k => [RATING_NAMES[k], rating(p, k), rating(o, k)] as const))].map(([name, a, b]) => (
+                <tr key={name}><td>{name}</td><td className="text-right tabular-nums">{a}</td><td className="text-right tabular-nums">{b}</td>
+                  <td className={`text-right tabular-nums ${a > b ? 'text-emerald-300' : a < b ? 'text-red-300' : 'text-slate-500'}`}>{a > b ? '+' : ''}{a - b}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

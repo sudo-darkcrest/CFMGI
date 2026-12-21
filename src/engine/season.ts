@@ -19,6 +19,7 @@ import { advancePlayoffs, startPostseason } from './postseason';
 import { runDraft, seasonAwards } from './awards';
 import { checkAbilities } from './abilities';
 import { closePortal, openPortal, resetNil } from './portal';
+import { archiveSeason, checkAchievements, endCareers, recordGame, seasonRecords } from './history';
 import type { ClassYear, Game, League, Player, PlayLog, Position, TeamRecord } from './types';
 
 /* ---------------- records and standings ---------------- */
@@ -131,6 +132,7 @@ export function recordResult(lg: League, g: Game, r: SimResult & { log?: PlayLog
     if (userGame) g.lines!.push({ id: pid, teamId: p.teamId, stats: line });
     if (line[SI.gp]) gameXp(lg, p, line);
   }
+  recordGame(lg, g, r.lines);
 }
 
 /** The user's game this week, if it hasn't been played yet. */
@@ -233,6 +235,7 @@ export function advanceWeek(lg: League): WeekReport {
       }
       endSeason(lg, records(lg));
       headlines.push(...seasonAwards(lg));
+      headlines.push(...checkAchievements(lg));
       earlySigning(lg);
       lg.week = week + 1;
       lg.phase = 'offseason';
@@ -276,6 +279,7 @@ function endSeason(lg: League, recs: Map<number, TeamRecord>) {
       ...(post ? { post } : {}),
     },
   });
+  archiveSeason(lg, recs, id => rankOf(lg, id), new Set(confChamps.map(c => c.teamId)), id => postText(lg, id));
   // prestige moves with results and drifts slowly toward the division's middle
   for (const t of lg.teams) {
     const r = recs.get(t.id)!;
@@ -376,6 +380,7 @@ function departures(lg: League, rng: Rng): WeekReport {
   const left = resolveStaffOffers(lg);
   // one last week of recruiting before the dead period
   recruitWeek(lg, rng, 16);
+  seasonRecords(lg);
   // archive this season's stats into each player's career
   for (const p of Object.values(lg.players)) {
     const s = lg.seasonStats[p.id];
@@ -414,6 +419,8 @@ function departures(lg: League, rng: Rng): WeekReport {
     if (t.depth) for (const pos of Object.keys(t.depth) as Position[]) t.depth[pos] = t.depth[pos]!.filter(id => lg.players[id]);
   }
   const draft = runDraft(lg, rng, leaving);
+  const hof = endCareers(lg, leaving);
+  const ach = checkAchievements(lg);
   const portal = openPortal(lg, rng);
   const sections = [
     ...(left.length ? [{ title: 'Staff departures', lines: left }] : []),
@@ -423,7 +430,15 @@ function departures(lg: League, rng: Rng): WeekReport {
     ...(pros.length ? [{ title: 'Left early for the pros', lines: pros }] : []),
     { title: `Redshirted (${shirts.length}): played ${DEVELOP.redshirtGames} games or fewer, keep a year`, lines: shirts },
   ];
-  return { week: 0, title: 'Departures and the draft', headlines: [`${grads.length + pros.length} players left your program. The transfer portal is open: ${portal.total} players are looking for a new school (see the Transfer Portal screen).`], sections };
+  return {
+    week: 0, title: 'Departures and the draft',
+    headlines: [
+      `${grads.length + pros.length} players left your program. The transfer portal is open: ${portal.total} players are looking for a new school (see the Transfer Portal screen).`,
+      ...hof.map(n => `Hall of Fame: your former player ${n} has been inducted.`),
+      ...ach,
+    ],
+    sections,
+  };
 }
 
 function portalStep(lg: League, rng: Rng): WeekReport {
@@ -487,9 +502,12 @@ function nationalSigningDay(lg: League, rng: Rng): WeekReport {
   lg.recruiting.prospects = {};
   lg.recruiting.board = [];
   const lines = mine.sort((a, b) => a.rank - b.rank).map(pr => `${'★'.repeat(pr.p.stars)} ${nm(pr.p)} (No. ${pr.rank} overall), ${pr.p.ovr} OVR`);
+  const last = lg.history[lg.history.length - 1];
+  if (last && rank) last.user.classRank = rank;
+  const ach = checkAchievements(lg);
   return {
     week: 0, title: 'National Signing Day',
-    headlines: [`You signed ${mine.length} recruits${rank ? `, the No. ${rank} class in your division` : ''}. ${walkOns} walk-ons joined.${cut ? ` ${cut} players were cut to stay at ${RECRUIT.rosterMax}.` : ''}`],
+    headlines: [`You signed ${mine.length} recruits${rank ? `, the No. ${rank} class in your division` : ''}. ${walkOns} walk-ons joined.${cut ? ` ${cut} players were cut to stay at ${RECRUIT.rosterMax}.` : ''}`, ...ach],
     sections: [{ title: 'Your signing class', lines: lines.length ? lines : ['Nobody signed with you this year.'] }],
   };
 }

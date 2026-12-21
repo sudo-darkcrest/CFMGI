@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -215,7 +215,9 @@ export const PBP = {
   playSecs: [5, 8] as [number, number],
   /** college clock stops briefly after a first down */
   firstDownStop: 6,
-  run: { base: 3.4, perPoint: 1 / 7, sd: 3.6, boxEffect: 0.75, breakaway: 0.08, fumble: 0.011 },
+  /** share of the quick sim's game-to-game swing used by the play-by-play engine (balance pass) */
+  formShare: 1.6,
+  run: { base: 3.4, perPoint: 1 / 7, sd: 3.6, boxEffect: 0.75, breakaway: 0.08, fumble: 0.011, rb2Share: 0.33 },
   pass: {
     base: { screen: 0.74, quick: 0.64, short: 0.57, medium: 0.47, deep: 0.32, pa_short: 0.6, pa_deep: 0.35 } as Record<string, number>,
     int: { screen: 0.008, quick: 0.018, short: 0.022, medium: 0.03, deep: 0.045, pa_short: 0.02, pa_deep: 0.04 } as Record<string, number>,
@@ -252,6 +254,8 @@ export const RECRUIT = {
   classSd: 6.5,
   /** star value when ranking classes */
   classPoints: { 5: 60, 4: 35, 3: 18, 2: 8, 1: 3 } as Record<number, number>,
+  /** each later recruit in a class counts this much of the one before (balance pass) */
+  classDecay: 0.9,
   /** schools that show early interest in each prospect */
   suitors: [5, 9] as [number, number],
   /** weekly recruiting points: base + per prestige point; scouting hours: base + per film-room level */
@@ -270,7 +274,17 @@ export const RECRUIT = {
   /** interest gain from a campus visit at a home game */
   visitWin: 12, visitLoss: 4,
   /** weekly effort by a computer-run school (scaled by prestige and fit) */
-  cpuBase: 1.4, cpuPerPrestige: 1 / 50,
+  cpuBase: 4, cpuPerPrestige: 1 / 20,
+  /** extra early suitors per star above 3 (balance pass: elite programs fight for elite recruits) */
+  eliteSuitors: 3,
+  /** computer schools keep chasing 4- and 5-star recruits up to this many past their needs */
+  cpuOversign: 5,
+  /** interest points per point of fit when comparing schools (breaks ties at the 100 cap) */
+  fitTiebreak: 6,
+  /** each blue-chip commit (4-star 1, 5-star 2) slows interest from the next blue-chip by this share */
+  spotlight: 0.1,
+  /** the staff auto-recruiter is solid but not as sharp as doing it yourself: it saves this share of points (balance pass) */
+  autoReserve: 0.25,
   /** a recruit commits once a school that offered him leads with this much interest */
   commitAt: 50, commitLead: 7, commitFromWeek: 4,
   decommitGap: 12, decommitChance: 0.2,
@@ -288,7 +302,9 @@ export const DEVELOP = {
   devMult: { Slow: 0.7, Normal: 1, Fast: 1.3, Elite: 1.6 } as Record<string, number>,
   /** share of the old offseason growth that training camp still gives */
   campShare: 0.75,
-  focusXp: 1.3, focusChance: 0.25,
+  focusXp: 1.3, focusChance: 0.12,
+  /** computer schools practice without a focus but still get some of its benefit (balance pass) */
+  cpuPracticeXp: 1.15,
   /** a player who plays this many games or fewer keeps his redshirt year */
   redshirtGames: 4,
   /** juniors this good may leave early for the pros */
@@ -388,7 +404,7 @@ export const FACILITY_INFO: Record<string, { name: string; effect: string }> = {
   recruitingLounge: { name: 'Recruiting lounge', effect: 'Campus visit boost and recruit appeal' },
   dorms: { name: 'Dorms', effect: 'Recruit appeal' },
 };
-export const FACILITY = { costShare: 0.02, costExp: 1.2, weeksBase: 2, programBuilderDiscount: 0.08, maxLevel: 10, cpuDriftChance: 0.25 };
+export const FACILITY = { costShare: 0.02, costExp: 1.2, weeksBase: 2, programBuilderDiscount: 0.08, maxLevel: 10, cpuDriftChance: 0.9, cpuDriftPicks: 2 };
 
 /** Money, all as shares of the school's yearly athletic budget so every division balances. */
 export const FINANCE = {
@@ -401,7 +417,9 @@ export const FINANCE = {
   donors: 0.2,
   confTitleBonus: 0.05, top10Bonus: 0.05, no1Bonus: 0.08,
   /** yearly expenses */
-  scholarships: 0.09, upkeepPerLevel: 0.001, operations: 0.4,
+  scholarships: 0.09, upkeepPerLevel: 0.001, operations: 0.46,
+  /** the university takes most of any cash above this share of the budget at season's end (balance pass) */
+  cashCapShare: 0.5, sweepShare: 0.75,
   /** recruiting travel per recruiting point spent */
   recruitingPerPoint: 0.00002,
   hcSalaryShare: 0.06,
@@ -531,3 +549,46 @@ export const NIL = {
   /** spending over budget costs team chemistry (rating points in games per 10% over) and comes out of the bank */
   overLimit: 1.5, chemistryPer10: 0.8,
 };
+
+/* ---------------- milestone 7: history, records and achievements ---------------- */
+
+/** Stats tracked in the record books (single game, season, career). */
+export const RECORD_STATS = ['pyd', 'ptd', 'ryd', 'rtd', 'rec', 'recyd', 'rectd', 'tkl', 'dsk', 'dint', 'fgm'] as const;
+export const RECORDS = { teamKeep: 3, leagueKeep: 10 };
+
+/** Hall of Fame: points for each honor in a career; players at or above `min` get in. */
+export const HOF = {
+  min: 46,
+  poy: 30, aa1: 12, aa2: 7, aa3: 4, posAward: 10, froy: 4, ac: 1.5, firstRound: 8, otherRound: 2,
+  /** career production points (see awards.production) per Hall of Fame point */
+  perProduction: 120,
+  keep: 3000,
+};
+
+export interface AchievementDef { id: string; name: string; desc: string; xp: number }
+export const ACHIEVEMENTS: AchievementDef[] = [
+  { id: 'first', name: 'In the books', desc: 'Finish your first season', xp: 50 },
+  { id: 'winning', name: 'Above .500', desc: 'Have a winning season', xp: 75 },
+  { id: 'ten', name: 'Double digits', desc: 'Win 10 or more games in a season', xp: 150 },
+  { id: 'unbeaten', name: 'Perfect season', desc: 'Finish a season without a loss', xp: 400 },
+  { id: 'conf', name: 'Conference kings', desc: 'Win a conference championship', xp: 150 },
+  { id: 'bowl', name: 'Bowl winner', desc: 'Win a bowl game', xp: 100 },
+  { id: 'playoff', name: 'Dancing', desc: 'Make the playoff', xp: 150 },
+  { id: 'natl', name: 'National champions', desc: 'Win a national title', xp: 500 },
+  { id: 'dynasty', name: 'Dynasty', desc: 'Win 3 national titles', xp: 1000 },
+  { id: 'top10', name: 'Top 10', desc: 'Finish a season ranked in the top 10', xp: 120 },
+  { id: 'no1', name: 'Number one', desc: 'Finish a season ranked #1', xp: 300 },
+  { id: 'w50', name: '50 wins', desc: 'Win 50 games in your career', xp: 200 },
+  { id: 'w100', name: '100 wins', desc: 'Win 100 games in your career', xp: 400 },
+  { id: 'w250', name: '250 wins', desc: 'Win 250 games in your career', xp: 800 },
+  { id: 's10', name: 'A decade in', desc: 'Coach 10 seasons', xp: 200 },
+  { id: 's25', name: 'Lifer', desc: 'Coach 25 seasons', xp: 400 },
+  { id: 's100', name: 'A century of football', desc: 'Play 100 seasons in one league', xp: 1000 },
+  { id: 'class', name: 'Recruiting ace', desc: 'Sign a top-10 recruiting class', xp: 150 },
+  { id: 'poy', name: 'Trophy case', desc: 'Coach the Player of the Year', xp: 250 },
+  { id: 'aa', name: 'All-American', desc: 'Coach a first-team All-American', xp: 120 },
+  { id: 'r1', name: 'First-rounder', desc: 'Have a player picked in round 1 of the pro draft', xp: 150 },
+  { id: 'hof', name: 'Hall of Famer', desc: 'A former player of yours enters the Hall of Fame', xp: 250 },
+  { id: 'climb', name: 'The climb', desc: 'Coach in Division I after starting in a lower division', xp: 300 },
+  { id: 'rival', name: 'Rivalry week', desc: 'Beat a rival', xp: 60 },
+];

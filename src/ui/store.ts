@@ -12,7 +12,7 @@ import { gameOf, liveResult, needsUserCall, simLive, startLive, step, type Calls
 import type { League, NewGameOptions } from '../engine/types';
 import { registerCustomPlays } from '../engine/customPlays';
 
-export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal';
+export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal' | 'history' | 'editor';
 
 interface State {
   screen: Screen;
@@ -32,6 +32,9 @@ interface State {
 
   go(screen: Screen): void;
   showTeam(id: number): void;
+  /** open the History screen on a team's page */
+  historyFor: number | null;
+  showHistory(id: number | null): void;
   showPlayer(id: number | null): void;
   showBox(id: number | null): void;
   closeReport(): void;
@@ -86,6 +89,8 @@ export const useGame = create<State>((set, get) => ({
 
   go: screen => set({ screen, playerView: null, boxView: null }),
   showTeam: id => set({ screen: 'team', teamView: id, playerView: null }),
+  historyFor: null,
+  showHistory: id => set({ screen: 'history', historyFor: id, playerView: null }),
   showPlayer: id => set({ playerView: id }),
   showBox: id => set({ boxView: id }),
   closeReport: () => set({ report: null }),

@@ -74,7 +74,8 @@ export function generateClass(lg: League, rng: Rng) {
   for (const pr of Object.values(r.prospects)) {
     const want = targetPrestige(pr.p.stars);
     const region = regionOf(pr.p.state);
-    const n = rng.int(RECRUIT.suitors[0], RECRUIT.suitors[1]);
+    // the best prospects draw a crowd of big programs
+    const n = rng.int(RECRUIT.suitors[0], RECRUIT.suitors[1]) + (pr.p.stars >= 4 ? RECRUIT.eliteSuitors * (pr.p.stars - 3) : 0);
     const weights = teams.map(t => {
       const gap = Math.abs(t.prestige - want - rng.normal(0, 6));
       return Math.exp(-gap / 9) * (regionOf(t.state) === region ? 2.2 : 1) * (t.id === lg.userTeamId ? 0 : 1);
@@ -89,7 +90,7 @@ export function generateClass(lg: League, rng: Rng) {
 }
 
 /** the kind of program a recruit of this many stars expects (as a prestige number) */
-const targetPrestige = (stars: number) => [0, 8, 28, 55, 74, 88][stars];
+const targetPrestige = (stars: number) => [0, 8, 28, 55, 76, 94][stars];
 
 function pickIndex(rng: Rng, weights: number[]) {
   const sum = weights.reduce((a, b) => a + b, 0);
@@ -100,7 +101,7 @@ function pickIndex(rng: Rng, weights: number[]) {
 
 /* ---------------- how well a school fits a recruit ---------------- */
 
-interface WeekCache { rank: Map<number, number>; teamOvr: Map<number, number>; depth: Map<string, number[]>; need: Map<number, number>; commits: Map<number, number> }
+interface WeekCache { rank: Map<number, number>; teamOvr: Map<number, number>; depth: Map<string, number[]>; need: Map<number, number>; commits: Map<number, number>; stars: Map<number, number> }
 
 function buildCache(lg: League, only?: Team): WeekCache {
   const rank = new Map<number, number>();
@@ -121,8 +122,13 @@ function buildCache(lg: League, only?: Team): WeekCache {
     need.set(t.id, clamp(RECRUIT.rosterMax - staying, RECRUIT.classMin, RECRUIT.classMax));
   }
   const commits = new Map<number, number>();
-  for (const pr of Object.values(lg.recruiting.prospects)) if (pr.committed) commits.set(pr.committed, (commits.get(pr.committed) ?? 0) + 1);
-  return { rank, teamOvr, depth, need, commits };
+  const stars = new Map<number, number>();
+  for (const pr of Object.values(lg.recruiting.prospects)) {
+    if (!pr.committed) continue;
+    commits.set(pr.committed, (commits.get(pr.committed) ?? 0) + 1);
+    if (pr.p.stars >= 4) stars.set(pr.committed, (stars.get(pr.committed) ?? 0) + (pr.p.stars - 3));
+  }
+  return { rank, teamOvr, depth, need, commits, stars };
 }
 
 /** How a school grades on each thing a recruit cares about (0-1, MOTIVES order). */
@@ -192,12 +198,20 @@ export function doAction(lg: League, pid: number, a: RecruitAction): string {
   if (a === 'offer') pr.offers.push(me);
   if (a === 'hc') pr.hcVisit = true;
   if (a === 'visit') { pr.visit = nextHomeGame(lg)!.id; return `${pr.p.first} ${pr.p.last} will visit for your ${weekName(nextHomeGame(lg)!.week)} home game.`; }
-  const gain = act.gain * fitOf(lg, t, pr) * recruitMult(lg, t, pr.p.pos);
+  const gain = act.gain * fitOf(lg, t, pr) * recruitMult(lg, t, pr.p.pos) * spotlight(lg, me, pr);
   pr.interest[me] = Math.min(100, (pr.interest[me] ?? 0) + gain);
   return `${act.label}: interest +${gain.toFixed(1)}.`;
 }
 
 const weekName = (w: number) => (w === 14 ? 'championship' : `week ${w}`);
+
+/** Blue-chip recruits want the spotlight: each 4-star (1) or 5-star (2) a school already has makes the next one harder to land. */
+export function spotlight(lg: League, teamId: number, pr: Prospect, cache?: WeekCache): number {
+  if (pr.p.stars < 4 || pr.committed === teamId) return 1;
+  let n = cache ? cache.stars.get(teamId) ?? 0 : undefined;
+  if (n === undefined) { n = 0; for (const x of Object.values(lg.recruiting.prospects)) if (x.committed === teamId && x.p.stars >= 4) n += x.p.stars - 3; }
+  return 1 / (1 + RECRUIT.spotlight * n);
+}
 
 /* ---------------- the weekly recruiting cycle ---------------- */
 
@@ -226,8 +240,10 @@ export function recruitWeek(lg: League, rng: Rng, week: number): number {
       const id = +key;
       if (id === me) continue;
       const t = lg.teams[id - 1];
-      if ((cache.commits.get(id) ?? 0) >= (cache.need.get(id) ?? 20) && pr.committed !== id) continue; // class is full
-      const effort = (RECRUIT.cpuBase + t.prestige * RECRUIT.cpuPerPrestige) * fitOf(lg, t, pr, cache) * (0.6 + rng.next() * 0.8);
+      // class is full: still chase blue-chip recruits for a few extra spots (they push out the weakest at Signing Day)
+      const have = cache.commits.get(id) ?? 0, need = cache.need.get(id) ?? 20;
+      if (have >= need && pr.committed !== id && (pr.p.stars < 4 || have >= need + RECRUIT.cpuOversign)) continue;
+      const effort = (RECRUIT.cpuBase + t.prestige * RECRUIT.cpuPerPrestige) * fitOf(lg, t, pr, cache) * spotlight(lg, id, pr, cache) * (0.6 + rng.next() * 0.8);
       pr.interest[id] = Math.min(100, pr.interest[id] + effort);
       if (!pr.offers.includes(id) && pr.interest[id] >= 25 && rng.chance(0.4)) pr.offers.push(id);
     }
@@ -239,13 +255,25 @@ export function recruitWeek(lg: League, rng: Rng, week: number): number {
   return spent;
 }
 
-function leader(pr: Prospect, cache: WeekCache, exclude = 0) {
-  let best = 0, bestV = -1, second = -1;
+function leader(lg: League, pr: Prospect, cache: WeekCache, exclude = 0) {
+  // schools with room for him
+  const open: number[] = [];
+  let top = -1;
   for (const id of pr.offers) {
     if (id === exclude) continue;
-    const v = pr.interest[id] ?? 0;
-    const full = (cache.commits.get(id) ?? 0) >= (cache.need.get(id) ?? 20) && pr.committed !== id;
+    const have = cache.commits.get(id) ?? 0, need = cache.need.get(id) ?? 20;
+    // a full class still has room for a blue-chip recruit (see cpuOversign)
+    const full = pr.committed !== id && have >= need && (pr.p.stars < 4 || have >= need + RECRUIT.cpuOversign);
     if (full) continue;
+    open.push(id);
+    top = Math.max(top, pr.interest[id] ?? 0);
+  }
+  // interest tops out at 100, so ties are common: among the schools near the top, the best fit wins
+  // (fit is only worked out for those few schools, it's the slow part)
+  let best = 0, bestV = -1, second = -1;
+  for (const id of open) {
+    const raw = pr.interest[id] ?? 0;
+    const v = raw >= top - RECRUIT.fitTiebreak * 1.5 ? raw + fitOf(lg, lg.teams[id - 1], pr, cache) * RECRUIT.fitTiebreak : raw;
     if (v > bestV) { second = bestV; bestV = v; best = id; } else if (v > second) second = v;
   }
   return { best, bestV, second: Math.max(0, second) };
@@ -256,8 +284,8 @@ function decide(lg: League, rng: Rng, pr: Prospect, week: number, cache: WeekCac
   const name = `${'★'.repeat(pr.p.stars)} ${pr.p.pos} ${pr.p.first} ${pr.p.last}`;
   if (pr.committed) {
     // a rival pushing hard can flip a commitment
-    const cur = pr.interest[pr.committed] ?? 0;
-    const { best, bestV } = leader(pr, cache, pr.committed);
+    const cur = (pr.interest[pr.committed] ?? 0) + fitOf(lg, lg.teams[pr.committed - 1], pr, cache) * RECRUIT.fitTiebreak;
+    const { best, bestV } = leader(lg, pr, cache, pr.committed);
     if (best && bestV > cur + RECRUIT.decommitGap && rng.chance(RECRUIT.decommitChance)) {
       const was = pr.committed;
       cache.commits.set(was, (cache.commits.get(was) ?? 1) - 1);
@@ -269,7 +297,7 @@ function decide(lg: League, rng: Rng, pr: Prospect, week: number, cache: WeekCac
     return;
   }
   if (week < RECRUIT.commitFromWeek) return;
-  const { best, bestV, second } = leader(pr, cache);
+  const { best, bestV, second } = leader(lg, pr, cache);
   if (!best || bestV < RECRUIT.commitAt || bestV - second < RECRUIT.commitLead) return;
   if (!rng.chance(0.3 + (bestV - RECRUIT.commitAt) / 100)) return;
   pr.committed = best;
@@ -298,7 +326,7 @@ export function autoRecruit(lg: League, cache = buildCache(lg)) {
   if (r.board.length < 30) {
     const candidates = Object.values(r.prospects)
       .filter(pr => !pr.committed && !r.board.includes(pr.p.id))
-      .map(pr => ({ pr, s: fitOf(lg, t, pr, cache) * (1 + pr.p.stars / 3) * (0.6 + Math.min(1, (pr.interest[me] ?? 0) / 40)) }))
+      .map(pr => ({ pr, s: fitOf(lg, t, pr, cache) * (1 + pr.p.stars / 3) * (0.6 + Math.min(1, (pr.interest[me] ?? 0) / 40)) * Math.min(1, (t.prestige + 20) / (pr.p.stars * 20)) }))
       .sort((a, b) => b.s - a.s);
     for (const { pr } of candidates) {
       if (r.board.length >= 30) break;
@@ -323,14 +351,16 @@ export function autoRecruit(lg: League, cache = buildCache(lg)) {
     }
   }
   const focus = board.slice(0, Math.max(4, Math.round((need - commits) * 1.3)));
+  const floor = Math.round(r.budget * RECRUIT.autoReserve);
   for (const pr of focus) {
-    if (r.points < RECRUIT.actions.call.cost) break;
+    if (r.points - floor < RECRUIT.actions.call.cost) break;
     const id = pr.p.id;
-    if (!pr.hcVisit && (pr.interest[me] ?? 0) >= 35 && r.points >= 25) doAction(lg, id, 'hc');
-    if (r.points >= 12) doAction(lg, id, 'coach');
-    doAction(lg, id, 'call');
+    if (!pr.hcVisit && (pr.interest[me] ?? 0) >= 35 && r.points - floor >= 25) doAction(lg, id, 'hc');
+    // one contact a week per target: a position coach visit early, phone calls once he's warm
+    if ((pr.interest[me] ?? 0) < 50 && r.points - floor >= 12) doAction(lg, id, 'coach');
+    else doAction(lg, id, 'call');
   }
-  for (const pr of board) { if (r.points < RECRUIT.actions.call.cost) break; doAction(lg, pr.p.id, 'call'); }
+  for (const pr of board) { if (r.points - floor < RECRUIT.actions.call.cost) break; doAction(lg, pr.p.id, 'call'); }
   // scouting hours go to the top of the board
   for (const id of r.board) { if (r.hours < RECRUIT.scoutHours) break; doAction(lg, id, 'scout'); }
 }
@@ -378,7 +408,7 @@ export function signingDay(lg: League): { mine: Prospect[] } {
   const prospects = Object.values(lg.recruiting.prospects).sort((a, b) => a.rank - b.rank);
   for (const pr of prospects) {
     if (pr.committed) continue;
-    const { best } = leader(pr, cache);
+    const { best } = leader(lg, pr, cache);
     let pick = best;
     if (!pick) {
       // no offer he likes: the most interested school with room takes him
@@ -402,13 +432,19 @@ export function signingDay(lg: League): { mine: Prospect[] } {
   return { mine };
 }
 
-/** A school's class score (sum of star points of its commits). */
+/** A school's class score: star points of its commits, best first, each one counting a little less (so quality beats quantity). */
 export function classScores(lg: League): Map<number, { pts: number; n: number; stars: number[] }> {
   const out = new Map<number, { pts: number; n: number; stars: number[] }>();
+  const raw = new Map<number, number[]>();
   for (const pr of Object.values(lg.recruiting.prospects)) {
     if (!pr.committed) continue;
     const c = out.get(pr.committed) ?? out.set(pr.committed, { pts: 0, n: 0, stars: [0, 0, 0, 0, 0, 0] }).get(pr.committed)!;
-    c.pts += RECRUIT.classPoints[pr.p.stars]; c.n++; c.stars[pr.p.stars]++;
+    c.n++; c.stars[pr.p.stars]++;
+    (raw.get(pr.committed) ?? raw.set(pr.committed, []).get(pr.committed)!).push(RECRUIT.classPoints[pr.p.stars]);
+  }
+  for (const [id, pts] of raw) {
+    pts.sort((a, b) => b - a);
+    out.get(id)!.pts = Math.round(pts.reduce((a, v, i) => a + v * RECRUIT.classDecay ** i, 0));
   }
   return out;
 }

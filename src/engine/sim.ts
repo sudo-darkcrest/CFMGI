@@ -129,7 +129,7 @@ export function simGame(lg: League, game: Game, rng: Rng): SimResult {
       const att = Math.max(cmp, Math.round(cmp / accuracy + rng.next() - 0.3));
       add(o.qb, 'cmp', cmp); add(o.qb, 'att', att); add(o.qb, 'pyd', passYds);
       const tw = o.targets.map((_, i) => [0.25, 0.22, 0.17, 0.18, 0.12][i] ?? 0.1);
-      const recs = share(rng, cmp, tw), ryds = share(rng, passYds, tw.map((w, i) => w * (recs[i] + 0.2)));
+      const recs = share(rng, cmp, tw), ryds = share(rng, passYds, recs.map(r => r + 0.2)); // yards follow catches
       const tgts = share(rng, att, tw);
       o.targets.forEach((p, i) => { add(p, 'rec', recs[i]); add(p, 'recyd', ryds[i]); add(p, 'tgt', Math.max(recs[i], tgts[i])); });
       // pass breakups on incompletions
@@ -141,7 +141,7 @@ export function simGame(lg: League, game: Game, rng: Rng): SimResult {
     const cw = [0.6 - qbRun / 2, 0.4 - qbRun / 2, qbRun].slice(0, carriers.length);
     if (rushYds > 0 && carriers.length) {
       const att = Math.round(Math.abs(rushYds) / clamp(rng.normal(4.8, 1), 2.5, 8) + rng.next() - 0.5);
-      const atts = share(rng, att, cw), yds = share(rng, Math.max(0, rushYds), cw.map((w, i) => w * (atts[i] + 0.1)));
+      const atts = share(rng, att, cw), yds = share(rng, Math.max(0, rushYds), atts.map(n => n + 0.1)); // yards follow carries
       carriers.forEach((p, i) => { add(p, 'ratt', atts[i]); add(p, 'ryd', yds[i]); });
     }
     // tackles on every offensive play, mostly linebackers and safeties
