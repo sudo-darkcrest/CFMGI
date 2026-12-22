@@ -5,6 +5,7 @@
 
 import { DIVISIONS, MOTIVES, POSITIONS, RECRUIT, REGIONS, ROSTER_TEMPLATE } from '../data/balance';
 import { storyRecruit } from './story';
+import { autoNilRecruits } from './portal';
 import { calcOvr, genPlayer, potentialGrade } from './player';
 import { clamp, type Rng } from './rng';
 import { extraHours, pointsMult, recruitMult } from './staff';
@@ -233,7 +234,7 @@ export function recruitWeek(lg: League, rng: Rng, week: number): number {
     r.log.push({ week, text: `${pr.p.first} ${pr.p.last} visited for a ${won ? 'win' : 'loss'} (interest +${gain.toFixed(0)}).` });
     pr.visit = undefined;
   }
-  if (r.auto) autoRecruit(lg, cache);
+  if (r.auto) { autoRecruit(lg, cache); for (const x of autoNilRecruits(lg)) r.log.push({ week, text: `Your staff: ${x}` }); }
   for (const pr of Object.values(r.prospects)) {
     if (pr.signed) continue;
     // computer schools keep working their targets

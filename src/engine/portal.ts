@@ -247,6 +247,35 @@ export function portalAction(lg: League, pid: number, a: 'scout' | 'offer' | 'ni
   return `NIL deal (${fmtMoney(cost)}) offered to ${p.first} ${p.last}.`;
 }
 
+/** Auto helper: NIL deals for the best warm recruits on the board, staying inside the budget. */
+export function autoNilRecruits(lg: League): string[] {
+  const out: string[] = [];
+  if (!nilOn(lg) || !lg.nil) return out;
+  const me = lg.userTeamId, r = lg.recruiting;
+  const cap = lg.nil.budget * NIL.autoRecruitShare;
+  const targets = r.board.map(id => r.prospects[id])
+    .filter(pr => pr && !pr.signed && !pr.nil && pr.committed !== me && pr.p.stars >= NIL.autoMinStars && (pr.interest[me] ?? 0) >= NIL.autoInterest)
+    // the deal matters most when he's close to deciding and you're near the top of his list
+    .sort((a, b) => b.p.stars - a.p.stars || (b.interest[me] ?? 0) - (a.interest[me] ?? 0));
+  for (const pr of targets) {
+    if (out.length >= NIL.autoPerWeek) break;
+    if (lg.nil.spent + nilPrice(lg, pr.p.stars) > cap) continue;
+    out.push(nilRecruit(lg, pr.p.id));
+  }
+  return out;
+}
+
+/** Auto helper: NIL deals for the best transfers you offered, with what's left of the budget (never over it). */
+function autoNilPortal(lg: League) {
+  if (!nilOn(lg) || !lg.nil) return;
+  const offered = lg.portal.entries.filter(e => e.offered && !e.nil).sort((a, b) => lg.players[b.pid].ovr - lg.players[a.pid].ovr);
+  for (const e of offered) {
+    const cost = nilPrice(lg, starsOf(lg, lg.players[e.pid], e.from));
+    if (lg.nil.spent + cost > lg.nil.budget) continue;
+    portalAction(lg, e.pid, 'nil');
+  }
+}
+
 /** Auto helper: offer the best transfers at positions you need. */
 export function autoPortal(lg: League) {
   const t = userTeam(lg);
@@ -259,6 +288,7 @@ export function autoPortal(lg: League) {
     const best = Math.max(0, ...have.map(x => x.ovr));
     if (have.length < wantAt(lg, t, p.pos) || p.ovr > best) { e.offered = true; e.scouted = true; }
   }
+  autoNilPortal(lg);
 }
 
 /** Close the portal: every player signs somewhere (or leaves football). */

@@ -74,3 +74,16 @@ describe("coach's money", () => {
     expect(c.wallet).toBe(w - 100000);
   });
 });
+
+describe('auto recruiter and NIL', () => {
+  it('spends NIL on warm recruits but never goes over budget', async () => {
+    const { newLeague } = await import('../src/gen/league');
+    const { advanceWeek } = await import('../src/engine/season');
+    const lg = newLeague({ seed: 91, coach: { first: 'A', last: 'B', age: 40, hometown: 'X', background: 'Recruiter' }, careerMode: 'coach', start: 'pick' } as never);
+    expect(lg.recruiting.auto).toBe(true);
+    for (let w = 0; w < 10; w++) advanceWeek(lg);
+    const deals = Object.values(lg.recruiting.prospects).filter(pr => pr.nil).length;
+    expect(deals).toBeGreaterThan(0);
+    expect(lg.nil.spent).toBeLessThanOrEqual(lg.nil.budget);
+  }, 120_000);
+});

@@ -734,6 +734,9 @@ export const NIL = {
   recruitGain: 16,
   /** spending over budget costs team chemistry (rating points in games per 10% over) and comes out of the bank */
   overLimit: 1.5, chemistryPer10: 0.8,
+  /** the auto helper never goes over budget: it spends up to this share on recruits (the rest is kept for the
+   *  transfer portal), at most this many deals a week, on warm targets (interest at least autoInterest) */
+  autoRecruitShare: 0.75, autoPerWeek: 2, autoInterest: 30, autoMinStars: 3,
 };
 
 /* ---------------- milestone 7: history, records and achievements ---------------- */
