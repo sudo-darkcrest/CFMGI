@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useGame } from '../store';
 import { AccountPanel } from '../components/AccountPanel';
-import { Section } from '../components/common';
+import { sceneUrl, Section } from '../components/common';
 
 export function TitleScreen() {
   const { saves, open, remove, go, importFile, notify } = useGame();
@@ -9,7 +9,7 @@ export function TitleScreen() {
 
   return (
     <div className="min-h-full flex flex-col items-center px-4 py-10"
-      style={{ background: 'radial-gradient(ellipse at top, #1b2a4a 0%, #0b1220 60%)' }}>
+      style={{ background: `linear-gradient(180deg, rgba(11,18,32,0.55) 0%, rgba(11,18,32,0.92) 45%, #0b1220 75%), url(${sceneUrl('night')}) center top / cover no-repeat` }}>
       <div className="text-center mb-10">
         <div className="font-display text-6xl md:text-7xl text-accent leading-none drop-shadow">GRIDIRON</div>
         <div className="font-display text-2xl md:text-3xl tracking-[0.5em] text-slate-200 mt-1">DYNASTY</div>

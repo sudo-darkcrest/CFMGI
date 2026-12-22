@@ -3,7 +3,7 @@ import { rankOf, records, recText } from '../../engine/season';
 import { depthByPos, fmtMoney, rosterOf, teamRatings } from '../../engine/team';
 import { GameLine, resultFor, TeamName, weekLabel } from '../components/Games';
 import { useGame, useLeague } from '../store';
-import { Logo, Ovr, PrestigeStars, Section, Stat } from '../components/common';
+import { Face, Logo, Ovr, PrestigeStars, Section, Stat } from '../components/common';
 
 export function DashboardScreen() {
   const lg = useLeague();
@@ -35,11 +35,14 @@ export function DashboardScreen() {
           <div className="text-slate-300">{team.mascot} · {conf.name} · {div.name}</div>
           <div className="mt-1"><PrestigeStars prestige={team.prestige} /></div>
         </div>
-        <div className="w-full md:w-auto md:text-right">
+        <div className="w-full md:w-auto md:text-right flex items-center gap-3 md:flex-row-reverse">
+          <Face kind="coach" id={coach.id} face={coach.face} size={64} className="border-2 border-line" />
+          <div>
           <div className="text-xs text-slate-400 uppercase">Head coach</div>
           <div className="font-display text-xl">{coach.first} {coach.last}</div>
           <div className="text-sm text-slate-400">Age {coach.age} · {coach.background} · Level {coach.level}</div>
           <div className="text-xs text-slate-500 mt-0.5">{lg.settings.careerMode === 'coach' ? 'Coach mode' : 'Program mode'}</div>
+          </div>
         </div>
       </div>
 
@@ -104,7 +107,8 @@ export function DashboardScreen() {
           <div className="grid sm:grid-cols-2 gap-2">
             {stars.map(p => (
               <button key={p.id} onClick={() => showPlayer(p.id)} className="flex items-center gap-3 bg-panel2 rounded-lg px-3 py-2 text-left hover:ring-1 hover:ring-accent">
-                <div className="w-10 text-center font-display text-lg text-slate-400">{p.pos}</div>
+                <Face kind="player" id={p.id} size={36} />
+                <div className="w-8 text-center font-display text-lg text-slate-400">{p.pos}</div>
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold truncate">{p.first} {p.last}</div>
                   <div className="text-xs text-slate-400">{p.year} · {p.archetype}</div>

@@ -46,24 +46,51 @@ export const MASCOTS: { file: string; label: string }[] = [
   'Eagle', 'Hawk', 'Falcon', 'Owl', 'Raven', 'Cardinal', 'Rooster', 'Pelican', 'Bulldog', 'Wolf', 'Husky', 'Fox', 'Tiger', 'Lion', 'Panther', 'Bobcat',
   'Bear', 'Bison', 'Bull', 'Ram', 'Mustang', 'Longhorn', 'Boar', 'Gator', 'Shark', 'Snake', 'Hornet', 'Badger', 'Wolverine', 'Beaver', 'Moose', 'Dragon',
   'Knight', 'Viking', 'Pirate', 'Spartan', 'Cowboy', 'Miner', 'Lumberjack', 'Wizard', 'Cyclone', 'Lightning', 'Anchor', 'Rocket', 'Griffin', 'Phoenix', 'Buffalo', 'Thunderbird',
-].map(label => ({ label, file: label.toLowerCase() }));
+].map(label => ({ label, file: label.toLowerCase() })).concat(([
+  ['Coyote', 'coyote'], ['Jaguar', 'jaguar'], ['Cougar', 'cougar'], ['Sabercat', 'sabercat'], ['Mammoth', 'mammoth'], ['Javelina', 'javelina'], ['Raccoon', 'raccoon'], ['Mountain goat', 'goat'],
+  ['Mule', 'mule'], ['Gorilla', 'gorilla'], ['Polar bear', 'polarbear'], ['Orca', 'orca'], ['Barracuda', 'barracuda'], ['Scorpion', 'scorpion'], ['Spider', 'spider'], ['Raptor', 'raptor'],
+  ['Minuteman', 'minuteman'], ['Pioneer', 'pioneer'], ['Cavalier', 'cavalier'], ['General', 'general'], ['Gladiator', 'gladiator'], ['Titan', 'titan'], ['King', 'king'], ['Outlaw', 'outlaw'],
+  ['Sea captain', 'captain'], ['Explorer', 'explorer'], ['Pilot', 'pilot'], ['Astronaut', 'astronaut'], ['Samurai', 'samurai'], ['Ninja', 'ninja'], ['Highlander', 'highlander'], ['Sheriff', 'sheriff'],
+  ['Condor', 'condor'], ['Osprey', 'osprey'], ['Roadrunner', 'roadrunner'], ['Kraken', 'kraken'], ['Yeti', 'yeti'], ['Sea serpent', 'serpent'], ['Devil', 'devil'], ['Cyclops', 'cyclops'],
+  ['Ghost', 'ghost'], ['Comet', 'comet'], ['Fireball', 'fireball'], ['Storm cloud', 'storm'], ['Sun', 'sun'], ['Volcano', 'volcano'], ['Mountain', 'mountain'], ['Ship wheel', 'wheel'],
+] as const).map(([label, file]) => ({ label, file })));
 
 const BASE = import.meta.env.BASE_URL;
 /** Full address, so the picture also shows in downloaded SVG logo sheets. */
 export const mascotUrl = (i: number) => `${typeof location !== 'undefined' ? location.origin : ''}${BASE}mascots/${MASCOTS[i % MASCOTS.length].file}.webp`;
 export const iconUrl = (name: string) => `${BASE}icons/${name}.webp`;
+export const trophyUrl = (name: string) => `${BASE}trophies/${name}.webp`;
+export const sceneUrl = (name: 'day' | 'night' | 'snow') => `${BASE}scenes/${name}.webp`;
+
+/** Facility pictures come in 4 looks: levels 1-3, 4-6, 7-9 and 10. */
+export const facilityStage = (lvl: number) => (lvl >= 10 ? 4 : lvl >= 7 ? 3 : lvl >= 4 ? 2 : 1);
+export const FACILITY_STAGE_START = [1, 4, 7, 10];
+export const facilityUrl = (key: string, lvl: number) => `${BASE}facilities/${key}-${facilityStage(lvl)}.webp`;
+
+/** Drawn faces: picked from the person's id so they never change, or a face the player chose. */
+export const PLAYER_FACES = 48, COACH_FACES = 32;
+const faceHash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+export function faceIndex(kind: 'player' | 'coach', id: number | string, face?: number) {
+  const n = kind === 'player' ? PLAYER_FACES : COACH_FACES;
+  return ((face ?? faceHash(`${kind}${id}`)) % n + n) % n;
+}
+export function Face({ kind, id, face, size = 48, className = '' }: { kind: 'player' | 'coach'; id: number | string; face?: number; size?: number; className?: string }) {
+  const i = faceIndex(kind, id, face);
+  return <img src={`${BASE}faces/${kind === 'player' ? 'players' : 'coaches'}/${String(i).padStart(2, '0')}.webp`} width={size} height={size} alt="" loading="lazy"
+    className={`shrink-0 rounded-full bg-slate-800 object-cover ${className}`} style={{ width: size, height: size }} />;
+}
 
 /** The drawn mascot that matches a mascot name ("Iron Mountain Eagles" -> Eagle), if any. */
 export function mascotFor(name: string): number | undefined {
   const n = name.toLowerCase();
-  const alias: Record<string, string> = { gators: 'gator', alligators: 'gator', crocodiles: 'gator', rattlers: 'snake', cobras: 'snake', vipers: 'snake', bees: 'hornet', yellowjackets: 'hornet',
-    stallions: 'mustang', broncos: 'mustang', colts: 'mustang', horses: 'mustang', steers: 'longhorn', razorbacks: 'boar', hogs: 'boar', cougars: 'panther', pumas: 'panther', jaguars: 'panther',
-    wildcats: 'bobcat', lynx: 'bobcat', bulldogs: 'bulldog', huskies: 'husky', grizzlies: 'bear', bruins: 'bear', buffaloes: 'buffalo', thunder: 'lightning', storm: 'cyclone', tornadoes: 'cyclone',
-    sailors: 'anchor', mariners: 'anchor', buccaneers: 'pirate', raiders: 'pirate', warriors: 'spartan', trojans: 'spartan', titans: 'spartan', knights: 'knight', crusaders: 'knight', miners: 'miner', prospectors: 'miner',
-    wolves: 'wolf', timberwolves: 'wolf', coyotes: 'wolf', redhawks: 'hawk', warhawks: 'hawk', raptors: 'falcon', condors: 'eagle', comets: 'rocket', blaze: 'phoenix',
-    chargers: 'lightning', bandits: 'pirate', marauders: 'pirate', navigators: 'anchor', voyagers: 'anchor', explorers: 'anchor', pioneers: 'cowboy', outlaws: 'cowboy',
-    rangers: 'cowboy', mavericks: 'cowboy', generals: 'knight', cavaliers: 'knight', lancers: 'knight', defenders: 'knight', guardians: 'knight', sentinels: 'knight',
-    gladiators: 'spartan', sabercats: 'tiger', javelinas: 'boar' };
+  const alias: Record<string, string> = {
+    gators: 'gator', alligators: 'gator', crocodiles: 'gator', rattlers: 'snake', cobras: 'snake', vipers: 'snake', bees: 'hornet', yellowjackets: 'hornet',
+    stallions: 'mustang', broncos: 'mustang', colts: 'mustang', horses: 'mustang', steers: 'longhorn', razorbacks: 'boar', hogs: 'boar', pumas: 'cougar', lynx: 'bobcat',
+    wildcats: 'bobcat', bulldogs: 'bulldog', huskies: 'husky', grizzlies: 'bear', bruins: 'bear', buffaloes: 'buffalo', thunder: 'lightning', tornadoes: 'cyclone',
+    sailors: 'anchor', buccaneers: 'pirate', raiders: 'pirate', warriors: 'spartan', trojans: 'spartan', knights: 'knight', crusaders: 'knight', miners: 'miner', prospectors: 'miner',
+    wolves: 'wolf', timberwolves: 'wolf', redhawks: 'hawk', warhawks: 'hawk', blaze: 'fireball', chargers: 'lightning', bandits: 'raccoon', marauders: 'pirate',
+    navigators: 'captain', mariners: 'captain', voyagers: 'astronaut', patriots: 'minuteman', trailblazers: 'pioneer', rangers: 'sheriff', mavericks: 'cowboy', lancers: 'knight',
+    defenders: 'knight', guardians: 'knight', sentinels: 'knight', monarchs: 'king', royals: 'king', devils: 'devil', storm: 'storm', mammoths: 'mammoth', mountaineers: 'mountain' };
   for (const w of n.split(/\s+/).reverse()) {
     const key = alias[w] ?? w.replace(/(es|s)$/, '');
     const i = MASCOTS.findIndex(m => m.file === key || m.file === w.replace(/s$/, ''));

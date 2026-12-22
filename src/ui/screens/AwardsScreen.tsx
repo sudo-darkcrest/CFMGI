@@ -3,7 +3,7 @@ import { ALL_TEAM_SLOTS, AWARD_NAMES, PRO_TEAMS } from '../../data/balance';
 import { poyRace } from '../../engine/awards';
 import { records } from '../../engine/season';
 import type { AwardEntry, League } from '../../engine/types';
-import { Logo, Section } from '../components/common';
+import { Logo, Section, trophyUrl } from '../components/common';
 import { useGame, useLeague } from '../store';
 
 function Who({ lg, e }: { lg: League; e: { pid: number; name: string; pos: string; teamId: number } }) {
@@ -86,7 +86,7 @@ export function AwardsScreen() {
           <Section title={`${season} ${lg.divisions[div - 1].name} awards`}>
             <table className="grid">
               <tbody>{sa.list.filter(e => e.d === div && !e.k.startsWith('a')).map(e => (
-                <tr key={e.k}><td className="text-sm text-slate-300 w-1/3">{AWARD_NAMES[e.k]}</td><td><Who lg={lg} e={e} /></td><td className="text-xs text-slate-400">{e.note}</td></tr>
+                <tr key={e.k}><td className="text-sm text-slate-300 w-1/3"><span className="inline-flex items-center gap-2"><img src={trophyUrl(e.k === 'poy' ? 'poy' : e.k === 'coy' ? 'coy' : e.k === 'froy' ? 'freshman' : 'star')} alt="" width={30} height={30} />{AWARD_NAMES[e.k]}</span></td><td><Who lg={lg} e={e} /></td><td className="text-xs text-slate-400">{e.note}</td></tr>
               ))}</tbody>
             </table>
           </Section>

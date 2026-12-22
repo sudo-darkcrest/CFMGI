@@ -2,7 +2,7 @@ import { FACILITY, FACILITY_INFO } from '../../data/balance';
 import { buildWeeks, startUpgrade, upgradeBlocked, upgradeCost } from '../../engine/program';
 import { fmtMoney } from '../../engine/team';
 import type { Facilities } from '../../engine/types';
-import { Section, Stat, Tip } from '../components/common';
+import { FACILITY_STAGE_START, facilityUrl, Section, Stat, Tip } from '../components/common';
 import { useGame, useLeague } from '../store';
 
 export function FacilitiesScreen() {
@@ -39,7 +39,9 @@ export function FacilitiesScreen() {
             const why = upgradeBlocked(lg, k);
             const max = lvl >= FACILITY.maxLevel;
             return (
-              <div key={k} className="rounded-lg border border-line bg-panel2 px-3 py-2.5">
+              <div key={k} className="rounded-lg border border-line bg-panel2 px-3 py-2.5 flex gap-3">
+                <img src={facilityUrl(k, lvl)} alt={`${FACILITY_INFO[k].name}, level ${lvl}`} width={104} height={104} className="shrink-0 self-center" style={{ width: 104, height: 104 }} />
+                <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <div className="font-semibold flex-1">{FACILITY_INFO[k].name}</div>
                   <div className="font-display text-lg">{lvl}<span className="text-xs text-slate-500">/10</span></div>
@@ -51,6 +53,8 @@ export function FacilitiesScreen() {
                 <div className="flex items-center gap-2 mt-2">
                   <div className="text-xs text-slate-300 flex-1">{max ? 'Top of the line' : `Level ${lvl + 1}: ${fmtMoney(upgradeCost(lg, k))}, ${buildWeeks(lvl + 1)} weeks`}</div>
                   {!max && <button className="btn btn-primary text-xs py-0.5!" disabled={!!why} title={why || 'Start construction'} onClick={() => touch(l => notify(startUpgrade(l, k)))}>Upgrade</button>}
+                </div>
+                {!max && <div className="text-[11px] text-slate-500 mt-1">{FACILITY_STAGE_START.includes(lvl + 1) ? '✨ The next level gives it a whole new look.' : `New look at level ${FACILITY_STAGE_START.find(x => x > lvl)}.`}</div>}
                 </div>
               </div>
             );

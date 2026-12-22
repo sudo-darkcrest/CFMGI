@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -462,27 +462,27 @@ export const POSTSEASON = {
 /** Bowl games (Division I), richest first. The first six also host the later playoff rounds. */
 export const BOWLS: { name: string; site: string }[] = [
   { name: 'Sunburst Bowl', site: 'Palm Harbor' }, { name: 'Magnolia Bowl', site: 'New Avalon' }, { name: 'Golden Plains Bowl', site: 'Prairie City' },
-  { name: 'Evergreen Bowl', site: 'Cascade Falls' }, { name: 'Desert Star Bowl', site: 'Mesa Verde' }, { name: 'Bayou Classic Bowl', site: 'Port Sabine' },
-  { name: 'Citrus Grove Bowl', site: 'Orange Bluff' }, { name: 'Liberty Harbor Bowl', site: 'Bay Haven' }, { name: 'Frontier Bowl', site: 'Big Sky' },
+  { name: 'Evergreen Bowl', site: 'Cascade Falls' }, { name: 'Desert Star Bowl', site: 'Mesa Verde' }, { name: 'Bayou Lights Bowl', site: 'Port Sabine' },
+  { name: 'Seashell Bowl', site: 'Orange Bluff' }, { name: 'Lantern Harbor Bowl', site: 'Bay Haven' }, { name: 'Frontier Bowl', site: 'Big Sky' },
   { name: 'Gulf Coast Bowl', site: 'Shell Point' }, { name: 'Blue Ridge Bowl', site: 'Ashford' }, { name: 'Canyon Bowl', site: 'Red Rock' },
-  { name: 'Lakeshore Bowl', site: 'North Harbor' }, { name: 'Peach State Bowl', site: 'Maple Grove' }, { name: 'Silver State Bowl', site: 'Silver City' },
+  { name: 'Lakeshore Bowl', site: 'North Harbor' }, { name: 'Orchard Bowl', site: 'Maple Grove' }, { name: 'Silver State Bowl', site: 'Silver City' },
   { name: 'Heartland Bowl', site: 'Cedar Plains' }, { name: 'Pioneer Bowl', site: 'Westbrook' }, { name: 'Riverboat Bowl', site: 'Delta Point' },
-  { name: 'Alamo Ridge Bowl', site: 'San Ramos' }, { name: 'Coastal Carolina Bowl', site: 'Pine Bluff' }, { name: 'Northern Lights Bowl', site: 'Glacier Bay' },
-  { name: 'Ironworks Bowl', site: 'Steel City' }, { name: 'Harvest Bowl', site: 'Amber Fields' }, { name: 'Sun Valley Bowl', site: 'Sun Valley' },
-  { name: 'Lone Star Bowl', site: 'Fort Bravo' }, { name: 'Bluegrass Bowl', site: 'Horse Creek' }, { name: 'Capital City Bowl', site: 'Federal Hill' },
-  { name: 'Island Bowl', site: 'Coral Key' }, { name: 'Gateway Bowl', site: 'Arch City' }, { name: 'Mountain West Bowl', site: 'Summit Peak' },
-  { name: 'Tidewater Bowl', site: 'Harbor Point' }, { name: 'Copper Bowl', site: 'Copper Ridge' }, { name: 'Redwood Bowl', site: 'Grand Timber' },
-  { name: 'Prairie Fire Bowl', site: 'Wichita Flats' }, { name: 'Boardwalk Bowl', site: 'Seaside' }, { name: 'Mardi Gras Bowl', site: 'Crescent City' },
-  { name: 'Lighthouse Bowl', site: 'Cape Haven' }, { name: 'Cotton Field Bowl', site: 'Dallas Fork' }, { name: 'Snowcap Bowl', site: 'Alpine' },
+  { name: 'Mesa Ridge Bowl', site: 'San Ramos' }, { name: 'Pine Coast Bowl', site: 'Pine Bluff' }, { name: 'Northern Lights Bowl', site: 'Glacier Bay' },
+  { name: 'Ironworks Bowl', site: 'Steel City' }, { name: 'Harvest Bowl', site: 'Amber Fields' }, { name: 'Golden Valley Bowl', site: 'Golden Valley' },
+  { name: 'Prairie Star Bowl', site: 'Fort Bravo' }, { name: 'Bluegrass Bowl', site: 'Horse Creek' }, { name: 'Capital City Bowl', site: 'Federal Hill' },
+  { name: 'Island Bowl', site: 'Coral Key' }, { name: 'Gateway Bowl', site: 'Arch City' }, { name: 'High Summit Bowl', site: 'Summit Peak' },
+  { name: 'Tidewater Bowl', site: 'Harbor Point' }, { name: 'Copper Canyon Bowl', site: 'Copper Ridge' }, { name: 'Redwood Bowl', site: 'Grand Timber' },
+  { name: 'Prairie Fire Bowl', site: 'Wichita Flats' }, { name: 'Pier Lights Bowl', site: 'Seaside' }, { name: 'Masquerade Bowl', site: 'Crescent City' },
+  { name: 'Lighthouse Bowl', site: 'Cape Haven' }, { name: 'Cottonwood Bowl', site: 'Dallas Fork' }, { name: 'Snowcap Bowl', site: 'Alpine' },
   { name: 'Hometown Bowl', site: 'Middletown' },
 ];
 
 /** Fictional pro teams that draft college players. */
 export const PRO_TEAMS = [
-  'Metro Hawks', 'Bay City Mariners', 'Capital Guardians', 'Lakeside Storm', 'Desert Vipers', 'Harbor Kings', 'Mountain Rams', 'River City Barons',
-  'Prairie Wolves', 'Steel Town Forge', 'Coastal Sharks', 'Northern Moose', 'Sun Coast Flames', 'Golden State Miners', 'Twin Rivers Bison', 'Southern Generals',
+  'Metro Hawks', 'Bay City Navigators', 'Capital Guardians', 'Lakeside Storm', 'Desert Vipers', 'Harbor Kings', 'Mountain Rams', 'River City Barons',
+  'Prairie Wolves', 'Steel Town Forge', 'Coastal Sharks', 'Northern Moose', 'Sun Coast Flames', 'Gold Rush Miners', 'Twin Rivers Bison', 'Southern Generals',
   'Empire Titans', 'Frontier Outlaws', 'Great Lakes Lumberjacks', 'Bluegrass Thoroughbreds', 'Delta Gators', 'Pacific Orcas', 'Midland Stallions', 'Iron Range Bears',
-  'Atlantic Admirals', 'Canyon Coyotes', 'Heartland Huskers', 'Gulf Pelicans', 'Rocky Ridge Eagles', 'Old Dominion Colonials', 'Lone Star Rangers', 'Evergreen Sasquatch',
+  'Atlantic Admirals', 'Canyon Coyotes', 'Heartland Harvesters', 'Gulf Pelicans', 'Rocky Ridge Eagles', 'Tidewater Colonials', 'Lone Star Wranglers', 'Evergreen Sasquatch',
 ];
 export const DRAFT = { rounds: 7, perRound: 32, prestigePerPick: 0.1, prestigeFirstRound: 0.35, prestigeCap: 2.5 };
 

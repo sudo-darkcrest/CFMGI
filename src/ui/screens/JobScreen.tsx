@@ -1,7 +1,7 @@
 import { COACH, HC_PERKS, JOB } from '../../data/balance';
 import { acceptJob, buyCoachPerk, coachXpNext, userCoach } from '../../engine/program';
 import { fmtMoney } from '../../engine/team';
-import { Logo, PrestigeStars, Section, Stat, Tip } from '../components/common';
+import { COACH_FACES, Face, faceIndex, Logo, PrestigeStars, Section, Stat, Tip } from '../components/common';
 import { useGame, useLeague } from '../store';
 
 export function JobScreen() {
@@ -64,10 +64,14 @@ export function JobScreen() {
       <div className="grid md:grid-cols-2 gap-5">
         <Section title="You, the head coach">
           <div className="flex items-center gap-3 mb-3">
-            <Logo team={t} size={44} />
-            <div>
-              <div className="font-semibold text-lg">{c.first} {c.last}</div>
+            <Face kind="coach" id={c.id} face={c.face} size={64} className="border-2 border-line" />
+            <div className="flex-1">
+              <div className="font-semibold text-lg flex items-center gap-2"><Logo team={t} size={22} />{c.first} {c.last}</div>
               <div className="text-xs text-slate-400">Age {c.age} · {c.background ?? 'Coach'} · {t.school}</div>
+              <div className="flex gap-1 mt-1">
+                <button className="btn text-xs py-0.5!" title="Pick a different face" onClick={() => touch(l => { const x = l.coaches.find(k => k.id === c.id)!; x.face = (faceIndex('coach', x.id, x.face) + COACH_FACES - 1) % COACH_FACES; })}>◂ Face</button>
+                <button className="btn text-xs py-0.5!" title="Pick a different face" onClick={() => touch(l => { const x = l.coaches.find(k => k.id === c.id)!; x.face = (faceIndex('coach', x.id, x.face) + 1) % COACH_FACES; })}>Face ▸</button>
+              </div>
             </div>
           </div>
           <div className="text-sm space-y-1">

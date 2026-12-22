@@ -15,11 +15,25 @@ export const STATES = `AL AZ AR CA CO CT DE FL GA ID IL IN IA KS KY LA ME MD MA 
 export const SCHOOL_PATTERNS_BIG = ['{p} State', 'University of {p}', '{p} Tech', '{p}', '{p} A&M'];
 export const SCHOOL_PATTERNS_SMALL = ['{p} College', '{p} State', '{p} University', 'Central {p}', '{p} Christian', 'North {p}', 'South {p}', '{p} Poly', '{p} Methodist', 'West {p}'];
 
+/** Made-up conference names, chosen so none matches a real conference. */
 export const CONFERENCE_NAMES = [
-  'Atlantic Premier', 'Big Prairie', 'Coastal', 'Frontier', 'Great Lakes', 'Heartland', 'Mountain West', 'Pacific Crest', 'Southern', 'Sun Belt Alliance',
-  'Capital', 'Central Plains', 'Colonial', 'Gulf South', 'Lone Star', 'Mid-Valley', 'Northern', 'Ozark', 'Piedmont', 'Rocky Mountain',
-  'Appalachian', 'Bluegrass', 'Cascade', 'Delta', 'Empire', 'Granite', 'Keystone', 'Liberty', 'Midwest', 'Old Dominion', 'Prairie', 'Tidewater',
+  'Ironclad', 'Silverline', 'Thunder Valley', 'Redstone', 'Bluewater', 'Timberline', 'Sunridge', 'Goldcrest', 'Highplains', 'Copperhead',
+  'Riverbend', 'Eaglecrest', 'Granite Peaks', 'Twin Rivers', 'Wildwood', 'Ember Coast', 'Cobalt', 'Crimson Prairie', 'Starfall', 'Harbor Lights',
+  'Windswept', 'Hollow Oak', 'Northwind', 'Saltmarsh', 'Pinecrest', 'Brightwater', 'Iron Range', 'Canyonlands', 'Driftwood', 'Summit Ridge', 'Lantern Bay', 'Foxglove',
 ];
+/** Conference names used before version 9 (some matched real conferences). Same order as CONFERENCE_NAMES. */
+export const OLD_CONFERENCE_NAMES = ['Atlantic Premier', 'Big Prairie', 'Coastal', 'Frontier', 'Great Lakes', 'Heartland', 'Mountain West', 'Pacific Crest', 'Southern', 'Sun Belt Alliance', 'Capital', 'Central Plains', 'Colonial', 'Gulf South', 'Lone Star', 'Mid-Valley', 'Northern', 'Ozark', 'Piedmont', 'Rocky Mountain', 'Appalachian', 'Bluegrass', 'Cascade', 'Delta', 'Empire', 'Granite', 'Keystone', 'Liberty', 'Midwest', 'Old Dominion', 'Prairie', 'Tidewater'];
+
+/** A short conference code that no other conference in the list uses: "Thunder Valley" -> TVC, "Ironclad" -> IRC. */
+export function confAbbr(name: string, taken: Set<string>): string {
+  const words = name.split(/[\s-]+/);
+  let base = words.length > 1 ? words.map(w => w[0]).join('') : name.slice(0, 2);
+  base = base.toUpperCase();
+  let abbr = base + 'C', i = 2;
+  while (taken.has(abbr)) abbr = (words.length > 1 ? base + name.replace(/[^a-z]/gi, '')[i++] : name.slice(0, ++i)).toUpperCase() + 'C';
+  taken.add(abbr);
+  return abbr;
+}
 
 /** Team color pairs: primary, secondary. */
 export const COLOR_PAIRS: [string, string][] = [

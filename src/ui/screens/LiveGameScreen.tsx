@@ -5,12 +5,19 @@ import { teamBook } from '../../engine/customPlays';
 import { aiDefense, aiOffense, downText, gameOf, margin, needsUserCall, spotText } from '../../engine/pbp';
 import { makeRng } from '../../engine/rng';
 import type { League, LiveGame, PlayLog } from '../../engine/types';
-import { Logo } from '../components/common';
+import { Logo, sceneUrl } from '../components/common';
 import { FieldReplay } from '../components/Field';
 import { useGame, useLeague } from '../store';
 
 const clockText = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 const quarterText = (q: number) => (q <= 4 ? `Q${q}` : q === 5 ? 'OT' : `${q - 4}OT`);
+
+/** The stadium picture behind the scoreboard: snow late in the year now and then, otherwise day or night. */
+function gameScene(week: number, home: number, away: number): 'day' | 'night' | 'snow' {
+  const k = (home * 31 + away * 17 + week) % 7;
+  if (week >= 11 && k < 2) return 'snow';
+  return k % 2 ? 'night' : 'day';
+}
 
 function Scoreboard({ lg, live }: { lg: League; live: LiveGame }) {
   const g = gameOf(lg, live);
@@ -30,7 +37,8 @@ function Scoreboard({ lg, live }: { lg: League; live: LiveGame }) {
   const situation = live.phase === 'over' ? 'FINAL' + (live.q > 4 ? ` (${quarterText(live.q)})` : '')
     : live.phase === 'kickoff' ? 'Kickoff' : live.phase === 'pat' ? (live.q >= 7 ? 'Two-point shootout' : 'Extra point') : `${downText(live.down, live.dist, live.yl)} at ${spotText(lg, g, live.poss, live.yl)}`;
   return (
-    <div className="panel p-3 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3">
+    <div className="panel p-3 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3"
+      style={{ background: `linear-gradient(rgba(11,18,32,0.72), rgba(11,18,32,0.85)), url(${sceneUrl(gameScene(g.week, g.home, g.away))}) center 40% / cover` }}>
       {side(g.away, live.away_box.pts, live.timeouts[1])}
       <div className="text-center px-4">
         <div className="font-display text-2xl">{live.phase === 'over' ? 'FINAL' : `${quarterText(live.q)} ${live.q <= 4 ? clockText(live.clock) : ''}`}</div>

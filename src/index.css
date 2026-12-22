@@ -23,7 +23,9 @@ body { font-family: var(--font-sans); background: var(--color-field); }
 .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
 .input { background: #0d1628; border: 1px solid var(--color-line); border-radius: 0.5rem; padding: 0.5rem 0.7rem; width: 100%; }
 .input:focus { outline: 2px solid var(--color-accent); outline-offset: -1px; }
-table.grid { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+table.grid { display: table; width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 table.grid th { text-align: left; font-weight: 600; color: #94a3b8; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--color-line); white-space: nowrap; user-select: none; }
+table.grid th.text-right { text-align: right; }
+table.grid th.text-center { text-align: center; }
 table.grid td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #1a2640; white-space: nowrap; }
 table.grid tbody tr:hover { background: #15203a; }

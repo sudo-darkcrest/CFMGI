@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ACHIEVEMENTS, AWARD_NAMES, RECORD_STATS, STAT_NAMES, type StatKey } from '../../data/balance';
 import { allTime, coachCareers, opponents, type CoachCareer } from '../../engine/history';
 import type { League, RecEntry } from '../../engine/types';
-import { Logo, Section, SortTable, Stat, Tip } from '../components/common';
+import { Logo, Section, SortTable, Stat, Tip, trophyUrl } from '../components/common';
 import { useGame, useLeague } from '../store';
 
 type Tab = 'career' | 'team' | 'records' | 'league' | 'hof' | 'coaches';
@@ -52,9 +52,9 @@ function Career({ lg }: { lg: League }) {
       <Section title="Trophy case">
         {natl + conf + bowls === 0 ? <p className="text-slate-400 text-sm">No trophies yet. Win a bowl game or a conference title to start the collection.</p> : (
           <div className="flex flex-wrap gap-2">
-            {seasons.filter(h => h.user.post === 'National champions').map(h => <span key={`n${h.season}`} className="rounded-md bg-accent/20 text-accent px-3 py-1.5 text-sm font-semibold">🏆 {h.season} National champions</span>)}
-            {seasons.filter(h => h.user.confChamp).map(h => <span key={`c${h.season}`} className="rounded-md bg-slate-800 px-3 py-1.5 text-sm">🥇 {h.season} {lg.conferences[lg.teams[h.user.teamId - 1].conferenceId - 1].abbr} champions</span>)}
-            {seasons.filter(h => h.user.post?.startsWith('Won the')).map(h => <span key={`b${h.season}`} className="rounded-md bg-slate-800 px-3 py-1.5 text-sm">🏈 {h.season} {h.user.post!.replace('Won the ', '')}</span>)}
+            {seasons.filter(h => h.user.post === 'National champions').map(h => <span key={`n${h.season}`} className="rounded-md bg-accent/20 text-accent px-3 py-1.5 text-sm font-semibold inline-flex items-center gap-2"><img src={trophyUrl('national')} alt="" width={40} height={40} />{h.season} National champions</span>)}
+            {seasons.filter(h => h.user.confChamp).map(h => <span key={`c${h.season}`} className="rounded-md bg-slate-800 px-3 py-1.5 text-sm inline-flex items-center gap-2"><img src={trophyUrl('conference')} alt="" width={32} height={32} />{h.season} {lg.conferences[lg.teams[h.user.teamId - 1].conferenceId - 1].abbr} champions</span>)}
+            {seasons.filter(h => h.user.post?.startsWith('Won the')).map(h => <span key={`b${h.season}`} className="rounded-md bg-slate-800 px-3 py-1.5 text-sm inline-flex items-center gap-2"><img src={trophyUrl('bowl')} alt="" width={32} height={32} />{h.season} {h.user.post!.replace('Won the ', '')}</span>)}
           </div>
         )}
       </Section>

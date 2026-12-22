@@ -189,6 +189,8 @@ export interface Coach {
   /** 1-100 */
   prestige: number;
   isUser: boolean;
+  /** drawn face the player picked (otherwise picked from the id) */
+  face?: number;
 }
 
 export type CareerMode = 'coach' | 'program';

@@ -4,7 +4,7 @@ import { askingSalary, buyPerk, canHire, fire, hire, staffOfTeam, staffPayroll, 
 import { answerStaffOffer } from '../../engine/program';
 import { fmtMoney } from '../../engine/team';
 import type { Staff } from '../../engine/types';
-import { Section, Stat, Tip } from '../components/common';
+import { Face, Section, Stat, Tip } from '../components/common';
 import { useGame, useLeague } from '../store';
 
 const R_NAMES: Record<string, string> = { call: 'Play calling', dev: 'Development', rec: 'Recruiting', scout: 'Scouting', mot: 'Motivation', loy: 'Loyalty', amb: 'Ambition' };
@@ -89,7 +89,7 @@ export function StaffScreen() {
                   const rows = people.map(s => (
                     <tr key={s.id}>
                       <td className="text-xs text-slate-300" title={STAFF_ROLES[r].effect}>{STAFF_ROLES[r].name}</td>
-                      <td className="font-semibold whitespace-nowrap">{s.first} {s.last}</td>
+                      <td className="font-semibold whitespace-nowrap"><span className="inline-flex items-center gap-2"><Face kind="coach" id={`s${s.id}`} size={28} />{s.first} {s.last}</span></td>
                       <td className="text-right">{s.age}</td>
                       <td title={`${s.xp}/${staffXpNext(s.level)} XP to the next level`}>
                         <div className="flex items-center gap-2"><span className="font-semibold">{s.level}</span><div className="w-14 h-1.5 bg-slate-700 rounded overflow-hidden"><div className="h-full bg-sky-400" style={{ width: `${s.xp / staffXpNext(s.level) * 100}%` }} /></div></div>
@@ -133,7 +133,7 @@ export function StaffScreen() {
                 return (
                   <tr key={s.id}>
                     <td className="text-xs text-slate-300">{STAFF_ROLES[s.role].name}</td>
-                    <td className="font-semibold whitespace-nowrap">{s.first} {s.last}</td>
+                    <td className="font-semibold whitespace-nowrap"><span className="inline-flex items-center gap-2"><Face kind="coach" id={`s${s.id}`} size={28} />{s.first} {s.last}</span></td>
                     <td className="text-right">{s.age}</td>
                     <td className="text-right">{s.level}</td>
                     <td><Ratings s={s} /></td>

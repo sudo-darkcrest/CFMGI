@@ -1,3 +1,4 @@
+import { CONFERENCE_NAMES, OLD_CONFERENCE_NAMES, confAbbr } from '../data/names';
 // Upgrades saves from older versions of the game so nobody loses a career.
 
 import { SAVE_VERSION } from '../data/balance';
@@ -72,6 +73,21 @@ export function migrate(lg: League): League {
     // v7: no player academy yet
     lg.academy = emptyAcademy(lg.userTeamId);
     lg.version = 8;
+  }
+  if (lg.version < 9) {
+    // v8: some generated conference names matched real conferences. Rename the ones the player hasn't renamed.
+    const taken = new Set(lg.conferences.map(c => c.abbr));
+    const used = new Set(lg.conferences.map(c => c.name));
+    const fresh = CONFERENCE_NAMES.filter(n => !used.has(`${n} Conference`));
+    for (const c of lg.conferences) {
+      const i = OLD_CONFERENCE_NAMES.findIndex(n => c.name === `${n} Conference`);
+      if (i < 0 || !fresh.length) continue;
+      const oldAbbr = OLD_CONFERENCE_NAMES[i].split(/[\s-]+/).map(w => w[0]).join('').toUpperCase() + 'C';
+      const name = fresh.shift()!;
+      c.name = `${name} Conference`;
+      if (c.abbr === oldAbbr) { taken.delete(c.abbr); c.abbr = confAbbr(name, taken); }
+    }
+    lg.version = 9;
   }
   lg.version = SAVE_VERSION;
   return lg;

@@ -1,7 +1,7 @@
 import { fmtMoney, teamRatings } from '../../engine/team';
 import type { Facilities } from '../../engine/types';
 import { useGame, useLeague } from '../store';
-import { Bar, Logo, Ovr, PrestigeStars, Section, Stat } from '../components/common';
+import { Bar, facilityUrl, Logo, Ovr, PrestigeStars, Section, Stat } from '../components/common';
 import { RosterTable } from './RosterScreen';
 import { ScheduleTable } from './ScheduleScreen';
 import { rankOf, records, recText } from '../../engine/season';
@@ -49,9 +49,12 @@ export function TeamScreen() {
       <div className="grid md:grid-cols-3 gap-5">
         <Section title="Facilities">
           {(Object.keys(FACILITY_NAMES) as (keyof Facilities)[]).map(k => (
-            <div key={k} className="mb-2">
-              <div className="flex justify-between text-sm"><span className="text-slate-400">{FACILITY_NAMES[k]}</span><span>Level {team.facilities[k]}</span></div>
-              <Bar v={team.facilities[k]} max={10} />
+            <div key={k} className="mb-2 flex items-center gap-2">
+              <img src={facilityUrl(k, team.facilities[k])} alt="" width={40} height={40} style={{ width: 40, height: 40 }} />
+              <div className="flex-1">
+                <div className="flex justify-between text-sm"><span className="text-slate-400">{FACILITY_NAMES[k]}</span><span>Level {team.facilities[k]}</span></div>
+                <Bar v={team.facilities[k]} max={10} />
+              </div>
             </div>
           ))}
         </Section>

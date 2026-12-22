@@ -5,8 +5,7 @@ import {
   CPU_ROLES, DEF_SCHEMES, DEFAULT_SETTINGS, STAFF_ORDER, STAFF_ROLES, DIVISIONS, OFF_SCHEMES, POSITIONS, PRESTIGE_RATING_EFFECT, ROSTER_TEMPLATE, SAVE_VERSION,
 } from '../data/balance';
 import {
-  COLOR_PAIRS, CONFERENCE_NAMES, FIRST_NAMES, LAST_NAMES, MASCOTS, PLACES, SCHOOL_PATTERNS_BIG, SCHOOL_PATTERNS_SMALL, STATES,
-} from '../data/names';
+  COLOR_PAIRS, CONFERENCE_NAMES, FIRST_NAMES, LAST_NAMES, MASCOTS, PLACES, SCHOOL_PATTERNS_BIG, SCHOOL_PATTERNS_SMALL, STATES, confAbbr } from '../data/names';
 import { assignNumbers, genPlayer } from '../engine/player';
 import { clamp, makeRng, newSeed, type Rng } from '../engine/rng';
 import { startSeason } from '../engine/season';
@@ -75,6 +74,7 @@ export function generateLeague(opts: NewGameOptions): League {
   };
 
   const confNames = [...CONFERENCE_NAMES];
+  const takenAbbr = new Set<string>();
   DIVISIONS.forEach((d, di) => {
     const div: Division = { id: di + 1, name: d.name, tier: d.tier, conferenceIds: [] };
     divisions.push(div);
@@ -82,7 +82,7 @@ export function generateLeague(opts: NewGameOptions): League {
     sizes.forEach((size, ci) => {
       const name = confNames.splice(rng.int(0, confNames.length - 1), 1)[0] ?? `Conference ${confId}`;
       const conf: Conference = {
-        id: confId++, name: `${name} Conference`, abbr: name.split(/[\s-]+/).map(w => w[0]).join('').toUpperCase() + 'C',
+        id: confId++, name: `${name} Conference`, abbr: confAbbr(name, takenAbbr),
         divisionId: div.id, teamIds: [], tvDeal: Math.round((d.tier === 1 ? 30 : d.tier === 2 ? 4 : 0.8) * (1 - ci * 0.05) * 1e6),
       };
       div.conferenceIds.push(conf.id);
