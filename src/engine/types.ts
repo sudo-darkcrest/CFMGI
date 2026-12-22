@@ -312,6 +312,8 @@ export interface League {
   nil: { budget: number; spent: number };
   /** plays you drew in the play designer */
   customPlays: CustomPlay[];
+  /** defensive calls you designed */
+  customDefense?: CustomDef[];
   /** milestone 7: every team's season-by-season results */
   teamSeasons: Record<number, TeamSeasonRow[]>;
   /** head-to-head between two teams, key "lowId-highId" */
@@ -572,6 +574,18 @@ export interface PortalState {
   met: Record<number, 'stayed' | 'leaving' | 'nil'>;
   /** last window's moves, for the report */
   log: string[];
+}
+
+/** A defensive call drawn in the defense designer. */
+export interface CustomDef {
+  id: string;
+  name: string;
+  front: '4-3' | '3-4' | 'Nickel' | 'Dime';
+  /** linebackers and defensive backs sent after the quarterback (spot ids from FRONTS) */
+  blitz: string[];
+  coverage: 'man' | 'zone';
+  /** safeties (and corners) playing deep */
+  deep: 0 | 1 | 2 | 3;
 }
 
 export interface CustomPlay {

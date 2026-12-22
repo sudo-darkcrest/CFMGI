@@ -14,6 +14,7 @@ import { clamp, makeRng, type Rng } from './rng';
 import { emptyLine, SI } from './sim';
 import { staffEdge } from './staff';
 import { weatherFx } from './weather';
+import { nearestStandard } from './customDefense';
 import { has } from './abilities';
 import { teamBook } from './customPlays';
 import { depthChart } from './team';
@@ -222,6 +223,8 @@ export function aiDefense(lg: League, live: LiveGame, rng: Rng): string {
   const lead = -margin(lg, live, live.poss);
   if (live.q >= 4 && live.clock < 180 && lead >= 4 && live.yl < 70) { w.prevent = lead >= 9 ? 5 : 2; w.cover0 = 0; }
   for (const [k, m] of Object.entries(DEF_STYLE[defTeam.defScheme] ?? {})) w[k] *= m ?? 1;
+  // your coordinator mixes in the calls you designed, when the situation suits them
+  if (defTeam.id === lg.userTeamId) for (const c of DEF_CALLS) if (c.id.startsWith('cdef:')) w[c.id] = (w[nearestStandard(c)] ?? 1) * 0.9;
   const ids = Object.keys(w);
   return pickWeighted(rng, ids, ids.map(k => w[k]));
 }
@@ -894,6 +897,39 @@ export interface SandboxResult { reps: number; avg: number; success: number; com
  * Run one play many times against one defensive call (or a mix of every call) with your
  * starters against an opponent's, from your own 35 on 1st and 10. Nothing is saved.
  */
+/** Defense sandbox: the opponent's offense runs its playbook against one of your defensive calls. */
+export function sandboxDefense(lg: League, defId: string, oppId: number, reps = 400, seed = 11): SandboxResult {
+  const rng = makeRng(seed);
+  const me = lg.teams[lg.userTeamId - 1], opp = lg.teams[oppId - 1];
+  const o = sideFor(lg, opp), d = sideFor(lg, me);
+  const book = teamBook(lg, opp);
+  const live: LiveGame = {
+    gameId: -1, rngState: seed, q: 2, clock: 600, poss: opp.id, yl: 35, down: 1, dist: 10, phase: 'play', timeouts: [3, 3],
+    openingKicker: me.id, otPoss: 0, otFirst: opp.id, home_box: box(), away_box: box(), lines: {}, log: [],
+  };
+  let yards = 0, success = 0, comp = 0, att = 0, td = 0, to = 0, sacks = 0, big = 0;
+  const why = new Map<string, number>();
+  const dc = defCallOf(defId);
+  for (let i = 0; i < reps; i++) {
+    const play = rng.pick(book);
+    const isRun = RUN_TYPES.includes(CONCEPTS[play.concept].type);
+    const out = isRun ? resolveRun(lg, live, rng, o, d, play, dc) : resolvePass(lg, live, rng, o, d, play, dc);
+    const y = out.int ? 0 : Math.min(out.yards, 65);
+    yards += y;
+    if (y >= 4) success++;
+    if (y >= 20) big++;
+    if (out.yards >= 65 && !out.int) td++;
+    if (out.int || out.fumbleLost) to++;
+    if (out.kind === 'sack') sacks++;
+    if (out.kind === 'pass') { att++; if (out.complete) comp++; }
+    if (out.why) why.set(out.why, (why.get(out.why) ?? 0) + 1);
+  }
+  return {
+    reps, avg: yards / reps, success: success / reps, comp: att ? comp / att : 0, td: td / reps, turnovers: to / reps, sacks: sacks / reps, big: big / reps,
+    why: [...why.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w]) => w),
+  };
+}
+
 export function sandbox(lg: League, playId: string, defId: string, oppId: number, reps = 300, seed = 7): SandboxResult {
   const rng = makeRng(seed);
   const me = lg.teams[lg.userTeamId - 1], opp = lg.teams[oppId - 1];

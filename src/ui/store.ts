@@ -12,6 +12,7 @@ import { advanceWeek, pendingUserGame, recordResult, type WeekReport } from '../
 import { gameOf, liveResult, needsUserCall, simLive, startLive, step, type Calls } from '../engine/pbp';
 import type { League, NewGameOptions } from '../engine/types';
 import { registerCustomPlays } from '../engine/customPlays';
+import { registerCustomDefense } from '../engine/customDefense';
 import { assignUniqueMascots } from './components/common';
 
 /** Every school gets its own mascot drawing (uploaded logos are kept). */
@@ -185,14 +186,14 @@ export const useGame = create<State>((set, get) => ({
 
   startCareer: async (lg, teamId) => {
     if (teamId !== lg.userTeamId) setUserTeam(lg, teamId);
-    registerCustomPlays(lg);
+    registerCustomPlays(lg); registerCustomDefense(lg);
     set({ league: lg, screen: 'dashboard', rev: get().rev + 1 });
     await get().save();
   },
 
   open: async id => {
     const lg = await loadLeague(id);
-    if (lg) registerCustomPlays(lg);
+    if (lg) { registerCustomPlays(lg); registerCustomDefense(lg); }
     // saves started before mascot drawings were on by default: turn them on once
     // every school has its own drawing (fixes older saves where drawings were shared or missing)
     if (lg) applyMascotArt(lg);
