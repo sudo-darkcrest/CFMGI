@@ -3,7 +3,7 @@
 // and perks, and the coaching carousel every offseason.
 
 import {
-  COACH, CPU_ROLES, DIVISIONS, FACILITY, FACILITY_INFO, FINANCE, HC_BACKGROUND_PERK, HC_PERKS, JOB, STAFF, STAFF_ORDER, STAFF_ROLES,
+  COACH, CPU_ROLES, PARITY, DIVISIONS, FACILITY, FACILITY_INFO, FINANCE, HC_BACKGROUND_PERK, HC_PERKS, JOB, STAFF, STAFF_ORDER, STAFF_ROLES,
   DONATIONS, DONATION_EVENTS,
 } from '../data/balance';
 import { FIRST_NAMES, LAST_NAMES, PLACES } from '../data/names';
@@ -514,6 +514,13 @@ export function coachingCarousel(lg: League, rng: Rng, recs: Map<number, TeamRec
   const staffLines: string[] = [], leagueLines: string[] = [];
   staffLines.push(...resolveStaffOffers(lg));
 
+  // computer staffs learn on the job too (yours earns XP week by week)
+  for (const s of lg.staff) {
+    if (s.teamId === null || s.teamId === me) continue;
+    const r = recs.get(s.teamId);
+    if (!r) continue;
+    staffXp(lg, s, Math.round((STAFF.xpWeek * 13 + r.w * STAFF.xpWin + r.l * STAFF.xpLoss) * PARITY.cpuStaffXp), true);
+  }
   // age, retirements and contracts
   for (const s of [...lg.staff]) {
     s.age++;

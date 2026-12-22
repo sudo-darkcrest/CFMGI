@@ -3,7 +3,7 @@
 // and scouting. Every school fills its coordinators; your school can fill
 // the whole staff tree. An empty role counts as an average (50) staffer.
 
-import { CPU_ROLES, DIVISIONS, FINANCE, NIL, STAFF, STAFF_ORDER, STAFF_ROLES, type StaffRole } from '../data/balance';
+import { CPU_ROLES, DIVISIONS, FINANCE, NIL, STAFF, STAFF_ORDER, STAFF_ROLES, type StaffRole, PARITY } from '../data/balance';
 import { moodEdge } from './story';
 import { FIRST_NAMES, LAST_NAMES } from '../data/names';
 import { clamp, type Rng } from './rng';
@@ -40,13 +40,17 @@ const lift = (s: Staff | undefined, k: keyof Staff['r']) => ((s ? s.r[k] : 50) -
 export function staffEdge(lg: League, team: Team): { off: number; def: number; st: number } {
   const oc = one(lg, team.id, 'OC'), dc = one(lg, team.id, 'DC'), stc = one(lg, team.id, 'STC'), vid = one(lg, team.id, 'VID');
   const hc = lg.coaches.find(c => c.teamId === team.id && c.role === 'HC');
-  const tact = (hc?.perks?.tactician ?? 0) * 0.5;
+  const tact = (hc?.isUser ? (hc.perks?.tactician ?? 0) : (hc?.perks?.tactician ?? Math.min(PARITY.cpuTacticianMax, Math.round((hc?.level ?? 0) / PARITY.cpuTacticianPerLevel)))) * 0.5;
   const v = lift(vid, 'scout') * 1 + perk(vid, 'tendency') * 0.4;
   // NIL overspending hurts team chemistry (your team only)
   const chem = team.id === lg.userTeamId && lg.settings.nil !== false && lg.nil?.budget ? Math.max(0, (lg.nil.spent / lg.nil.budget - 1) * 10 * NIL.chemistryPer10) : 0;
+  // everyone gives the defending champion and the No. 1 team their best shot
+  const last = lg.teamSeasons?.[team.id]?.at(-1);
+  const poll = lg.polls?.at(-1)?.[team.divisionId - 1];
+  const target = (last && last[0] === lg.season - 1 && last[10] === 'National champions' ? PARITY.targetDefending : 0) + (poll && poll[0] === team.id && lg.phase === 'regular' ? PARITY.targetNo1 : 0);
   return {
-    off: lift(oc, 'call') * 4 + perk(oc, 'tempo') * 0.6 + v + tact - chem + moodEdge(lg, team.id),
-    def: lift(dc, 'call') * 4 + perk(dc, 'blitz') * 0.6 + v + tact - chem + moodEdge(lg, team.id),
+    off: lift(oc, 'call') * 4 + perk(oc, 'tempo') * 0.6 + v + tact - chem + moodEdge(lg, team.id) - target,
+    def: lift(dc, 'call') * 4 + perk(dc, 'blitz') * 0.6 + v + tact - chem + moodEdge(lg, team.id) - target,
     st: lift(stc, 'call') * 4 + perk(stc, 'leg') * 2,
   };
 }

@@ -376,6 +376,17 @@ export const STAFF_ORDER = Object.keys(STAFF_ROLES) as StaffRole[];
 /** roles every computer-run school fills (the rest count as average for them) */
 export const CPU_ROLES: StaffRole[] = ['OC', 'DC', 'STC', 'RC'];
 
+/** Parity: keeps a long-running dynasty (yours or the computer's) from winning nearly every title on autopilot. */
+export const PARITY = {
+  /** computer coordinators earn this share of the season XP your staff would earn with the same record */
+  cpuStaffXp: 1,
+  /** computer head coaches get Tactician-like game-day help: rank = level / this, capped */
+  cpuTacticianPerLevel: 3, cpuTacticianMax: 3,
+  /** everyone's best shot: opponents play harder against the defending national champion and the No. 1 team,
+   *  shown as this many rating points off the target team */
+  targetDefending: 1, targetNo1: 0.5,
+};
+
 export const STAFF = {
   /** staff XP for the next level: base + per level */
   xpBase: 120, xpPerLevel: 60,
