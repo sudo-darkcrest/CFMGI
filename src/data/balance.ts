@@ -608,6 +608,22 @@ export const STORY = {
   boosterGift: 0.01,
 };
 
+/** Game-day weather. Chances per game by climate; late season (week 10+) brings snow up north.
+ *  Effects: td/to are added to the drive odds (log-odds), acc to pass completion, kick to field goal odds,
+ *  pass shifts the run/pass mix, fumble multiplies fumble odds, calm shrinks the gap between teams (upsets). */
+export const WEATHER = {
+  cold: ['ND', 'SD', 'MN', 'WI', 'MI', 'IA', 'IL', 'IN', 'OH', 'PA', 'NY', 'NJ', 'CT', 'RI', 'MA', 'VT', 'NH', 'ME', 'MT', 'WY', 'ID', 'CO', 'NE', 'UT', 'WA'],
+  hot: ['FL', 'LA', 'MS', 'AL', 'GA', 'TX', 'AZ', 'SC'],
+  rain: 0.14, wind: 0.1, snowLate: 0.28, heatEarly: 0.35,
+  effects: {
+    clear: { td: 0, to: 0, acc: 0, kick: 0, pass: 0, fumble: 1, calm: 1 },
+    rain: { td: -0.12, to: 0.18, acc: 0.05, kick: 0.05, pass: -0.06, fumble: 1.6, calm: 0.92 },
+    snow: { td: -0.25, to: 0.22, acc: 0.07, kick: 0.09, pass: -0.12, fumble: 1.8, calm: 0.85 },
+    wind: { td: -0.08, to: 0.08, acc: 0.05, kick: 0.14, pass: -0.08, fumble: 1, calm: 0.95 },
+    heat: { td: 0.04, to: 0.03, acc: 0, kick: 0, pass: 0, fumble: 1.1, calm: 0.97 },
+  },
+};
+
 export const JOB = {
   start: 60, perWin: 4, goalMet: 10, goalMissed: 8, confTitle: 8, deficit: 8,
   fireBelow: 20, extendAbove: 80,

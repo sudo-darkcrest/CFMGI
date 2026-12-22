@@ -9,6 +9,7 @@ import { rating } from './player';
 import { clamp, type Rng } from './rng';
 import { depthChart } from './team';
 import { staffEdge } from './staff';
+import { weatherFx } from './weather';
 import { abilityValue } from './abilities';
 import type { Game, League, Player, Position, Team, TeamBox } from './types';
 
@@ -78,6 +79,9 @@ export interface SimResult { home: TeamBox; away: TeamBox; ot: number; lines: Ma
 export function simGame(lg: League, game: Game, rng: Rng): SimResult {
   const H = unitFor(lg, lg.teams[game.home - 1]);
   const A = unitFor(lg, lg.teams[game.away - 1]);
+  // weather: fewer passes in rain, snow and wind
+  const wx = weatherFx(lg, game);
+  H.passRate = clamp(H.passRate + wx.pass, 0.2, 0.8); A.passRate = clamp(A.passRate + wx.pass, 0.2, 0.8);
   const realism = lg.settings.realism / 100;
   const noiseSd = SIM.gameNoise[1] + (SIM.gameNoise[0] - SIM.gameNoise[1]) * realism;
   const tdBoost = (1 - realism) * SIM.arcadeTdBoost;
@@ -100,12 +104,12 @@ export function simGame(lg: League, game: Game, rng: Rng): SimResult {
     const def = o.passRate * d.passDef + (1 - o.passRate) * d.runDef;
     return clamp(((off - def + (home && !game.neutral ? SIM.homeEdge + (o.team.facilities.stadium - 5) * 0.3 : 0) + s) / 10) * SIM.edge, -2, 2);
   };
-  const mH = edgeFor(H, A, true, swing.h - swing.a / 2);
-  const mA = edgeFor(A, H, false, swing.a - swing.h / 2);
+  const mH = edgeFor(H, A, true, swing.h - swing.a / 2) * wx.calm;
+  const mA = edgeFor(A, H, false, swing.a - swing.h / 2) * wx.calm;
 
   const driveSim = (o: Unit, d: Unit, ob: TeamBox, m: number, quarter: number, mustScore = false) => {
-    const pTD = clamp(sigmoid(logit(SIM.tdRate + tdBoost) + m), 0.05, 0.85);
-    const pTO = clamp(sigmoid(logit(SIM.toRate) - 0.6 * m), 0.02, 0.35);
+    const pTD = clamp(sigmoid(logit(SIM.tdRate + tdBoost) + m + wx.td), 0.05, 0.85);
+    const pTO = clamp(sigmoid(logit(SIM.toRate) - 0.6 * m + wx.to), 0.02, 0.35);
     const pFG = clamp(SIM.fgTryRate * (1 + 0.25 * m), 0.05, 0.3);
     const r = rng.next();
     const outcome = r < pTD ? 'td' : r < pTD + pFG ? 'fg' : r < pTD + pFG + pTO ? 'to' : mustScore ? 'fg' : 'punt';
@@ -125,7 +129,7 @@ export function simGame(lg: League, game: Game, rng: Rng): SimResult {
     // passing: completions about 11-13 yards each
     if (o.qb && passYds > 0 && Math.round(passYds / 12 + 0.5) > 0) {
       const cmp = Math.round(passYds / clamp(rng.normal(12, 2.5), 7, 20) + rng.next() - 0.5);
-      const accuracy = clamp(0.5 + ((rating(o.qb, 'sac') + rating(o.qb, 'mac')) / 2 - avg(d.dbs.map(p => p.ovr))) / 120 + 0.12, 0.42, 0.78);
+      const accuracy = clamp(0.5 + ((rating(o.qb, 'sac') + rating(o.qb, 'mac')) / 2 - avg(d.dbs.map(p => p.ovr))) / 120 + 0.12 - wx.acc, 0.38, 0.78);
       const att = Math.max(cmp, Math.round(cmp / accuracy + rng.next() - 0.3));
       add(o.qb, 'cmp', cmp); add(o.qb, 'att', att); add(o.qb, 'pyd', passYds);
       const tw = o.targets.map((_, i) => [0.25, 0.22, 0.17, 0.18, 0.12][i] ?? 0.1);
@@ -170,7 +174,7 @@ export function simGame(lg: League, game: Game, rng: Rng): SimResult {
       if (rng.chance(o.k ? clamp(0.9 + rating(o.k, 'kac') / 1000, 0.9, 0.995) : 0.85)) { pts += 1; add(o.k, 'xpm'); }
     } else if (outcome === 'fg') {
       const dist = clamp(Math.round(rng.normal(37, 8)), 19, 58);
-      const kp = o.k ? clamp(0.98 - (dist - 20) * (0.018 - rating(o.k, 'kac') / 9000) - (dist > 45 ? (60 - rating(o.k, 'kpw')) / 200 : 0), 0.2, 0.99) : 0.5;
+      const kp = o.k ? clamp(0.98 - (dist - 20) * (0.018 - rating(o.k, 'kac') / 9000) - (dist > 45 ? (60 - rating(o.k, 'kpw')) / 200 : 0) - wx.kick, 0.2, 0.99) : 0.5;
       add(o.k, 'fga');
       if (rng.chance(kp)) { pts = 3; add(o.k, 'fgm'); if (o.k) line(o.k)[SI.fglng] = Math.max(line(o.k)[SI.fglng], dist); }
     } else if (outcome === 'to') {

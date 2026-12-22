@@ -6,6 +6,7 @@ import { useGame, useLeague } from '../store';
 import { Face, Logo, Ovr, PrestigeStars, Section, Stat } from '../components/common';
 import { DropWarning } from '../components/DropWarning';
 import { StoryCard } from '../components/StoryCard';
+import { weatherText } from '../../engine/weather';
 
 export function DashboardScreen() {
   const lg = useLeague();
@@ -89,6 +90,7 @@ export function DashboardScreen() {
                   <div className="text-slate-400 text-sm">{next.neutral ? 'Neutral site vs' : next.home === team.id ? 'Home vs' : 'Away at'}{next.kind === 'confChamp' ? ' · Conference championship' : next.name ? ` · ${next.name}` : next.rivalry ? ' · Rivalry game' : ''}</div>
                   <div className="font-display text-2xl truncate"><TeamName lg={lg} id={opp} /></div>
                   <div className="text-sm text-slate-400">{recText(orc)} · Team OVR {teamRatings(lg, ot).ovr} · {ot.offScheme} / {ot.defScheme}</div>
+                  <div className="text-sm text-slate-300 mt-0.5" title="Rain, snow and wind mean fewer points, more fumbles, shakier kicks and more upsets">Forecast: {weatherText(lg, next)}</div>
                 </div>
               </button>
             );

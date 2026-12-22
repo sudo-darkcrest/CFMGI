@@ -13,6 +13,7 @@ import { rating } from './player';
 import { clamp, makeRng, type Rng } from './rng';
 import { emptyLine, SI } from './sim';
 import { staffEdge } from './staff';
+import { weatherFx } from './weather';
 import { has } from './abilities';
 import { teamBook } from './customPlays';
 import { depthChart } from './team';
@@ -32,6 +33,15 @@ export interface Side {
 
 const r = (p: Player | undefined, k: RKey) => (p ? rating(p, k) : 35);
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 40);
+
+/** this game's weather effects (cached per game) */
+const wxCache = new Map<number, ReturnType<typeof weatherFx>>();
+const liveWx = (lg: League, live: LiveGame) => {
+  const key = lg.season * 1e6 + live.gameId;
+  let fx = wxCache.get(key);
+  if (!fx) { fx = weatherFx(lg, lg.games.find(g => g.id === live.gameId)); if (wxCache.size > 50) wxCache.clear(); wxCache.set(key, fx); }
+  return fx;
+};
 
 export function sideFor(lg: League, team: Team): Side {
   const d = depthChart(lg, team);
@@ -301,7 +311,7 @@ function resolveRun(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, play
     else if (yards < 0) why = 'Penetration in the backfield blew the play up.';
     else why = yards >= 6 ? 'Good blocking and a clean cut.' : 'The defense swarmed to the ball.';
   }
-  const fumble = rng.chance(PBP.run.fumble * (1.6 - r(carrier, 'car') / 100));
+  const fumble = rng.chance(PBP.run.fumble * (1.6 - r(carrier, 'car') / 100) * liveWx(lg, live).fumble);
   return {
     kind: 'run', yards, carrier, role, outOfBounds: wide && rng.chance(0.3), fumble, fumbleLost: fumble && rng.chance(0.55),
     tackler: pickTackler(rng, d, yards, wide), why,
@@ -378,7 +388,7 @@ function resolvePass(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, pla
   if (matchup < -0.06) bad ||= `${name(cover)} (${cover?.ovr}) blanketed ${name(target)} (${target?.ovr}).`;
   if (pressured) bad = `Pressure: ${dc.rushers} rushers hurried the throw.`;
   const base = PBP.pass.base[t] ?? 0.6;
-  const pComp = clamp(base + (acc - 60) / 160 + (r(target, 'cth') - 60) / 250 + matchup + adj - (pressured ? 0.14 : 0) + homeEdge(lg, live, live.poss) / 20 + (o.edge.off - d.edge.def) / 120, 0.08, 0.93);
+  const pComp = clamp(base + (acc - 60) / 160 + (r(target, 'cth') - 60) / 250 + matchup + adj - (pressured ? 0.14 : 0) + homeEdge(lg, live, live.poss) / 20 + (o.edge.off - d.edge.def) / 120 - liveWx(lg, live).acc, 0.08, 0.93);
   const pInt = clamp((PBP.pass.int[t] ?? 0.025) + (pressured ? 0.02 : 0) - ((r(qb, 'iq') + r(qb, 'awr')) / 2 - 60) / 2000
     + ((dc.coverage === 'man' ? r(cover, 'mcv') : r(cover, 'zcv')) - 60) / 2500 + (deepBall && dc.deep >= 2 ? 0.01 : 0)
     + (has(cover, 'ballhawk') || has(d.fs, 'ballhawk') ? 0.012 : 0), 0.003, 0.1);
@@ -624,7 +634,7 @@ class Engine {
     const live = this.live, before = this.snapshot();
     const s = sideFor(this.lg, this.lg.teams[live.poss - 1]);
     const dist = 117 - live.yl;
-    const kp = s.k ? clamp(0.98 - (dist - 20) * (0.018 - r(s.k, 'kac') / 9000) - (dist > 45 ? (60 - r(s.k, 'kpw')) / 200 : 0) - (dist > 55 ? 0.15 : 0) + s.edge.st / 100 + (dist > 45 && has(s.k, 'bigleg') ? 0.06 : 0)
+    const kp = s.k ? clamp(0.98 - (dist - 20) * (0.018 - r(s.k, 'kac') / 9000) - (dist > 45 ? (60 - r(s.k, 'kpw')) / 200 : 0) - (dist > 55 ? 0.15 : 0) + s.edge.st / 100 + (dist > 45 && has(s.k, 'bigleg') ? 0.06 : 0) - liveWx(this.lg, live).kick
       + (live.q >= 4 && Math.abs(live.home_box.pts - live.away_box.pts) <= 3 && has(s.k, 'clutch') ? 0.04 : 0), 0.05, 0.99) : 0.4;
     this.add(s.k, 'fga');
     const ok = this.rng.chance(kp);
