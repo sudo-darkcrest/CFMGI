@@ -29,3 +29,13 @@ table.grid th.text-right { text-align: right; }
 table.grid th.text-center { text-align: center; }
 table.grid td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #1a2640; white-space: nowrap; }
 table.grid tbody tr:hover { background: #15203a; }
+
+/* phones */
+@media (max-width: 767px) {
+  div.grid > *, .flex > .panel { min-width: 0; }
+  .input { min-width: 0; }
+  .btn { padding: 0.45rem 0.7rem; }
+  table.grid { font-size: 0.8rem; }
+  table.grid th, table.grid td { padding: 0.4rem 0.45rem; }
+  main .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+}

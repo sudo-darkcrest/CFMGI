@@ -190,12 +190,13 @@ export function Stat({ label, value, tip }: { label: string; value: ReactNode; t
 
 export function Section({ title, right, children, className = '' }: { title: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`panel p-4 ${className}`}>
-      <div className="flex items-center justify-between mb-3 gap-3">
+    <section className={`panel p-3 md:p-4 min-w-0 ${className}`}>
+      <div className="flex flex-wrap items-center justify-between mb-3 gap-2 md:gap-3">
         <h2 className="font-display text-lg uppercase tracking-wide text-slate-200">{title}</h2>
         {right}
       </div>
-      {children}
+      {/* on phones, wide tables scroll sideways inside the card instead of being cut off */}
+      <div className="max-md:overflow-x-auto max-md:-mx-1 max-md:px-1">{children}</div>
     </section>
   );
 }

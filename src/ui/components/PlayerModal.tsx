@@ -30,11 +30,11 @@ export function PlayerModal() {
   return (
     <div className="fixed inset-0 z-40 bg-black/70 flex p-2 md:p-6 overflow-y-auto" onClick={() => showPlayer(null)}>
       <div className="panel w-full max-w-4xl m-auto" onClick={e => e.stopPropagation()} role="dialog" aria-label={`${p.first} ${p.last}`}>
-        <div className="flex items-center gap-4 p-4 border-b border-line" style={{ background: `linear-gradient(90deg, ${team.colors[0]}55, transparent)` }}>
-          <Face kind="player" id={p.id} size={84} className="border-2" />
-          <div className="font-display text-5xl w-16 text-center text-slate-200">{p.num}</div>
-          <div className="flex-1 min-w-0">
-            <div className="font-display text-3xl leading-tight">{p.first} {p.last}</div>
+        <div className="flex flex-wrap md:flex-nowrap items-center gap-3 md:gap-4 p-3 md:p-4 border-b border-line" style={{ background: `linear-gradient(90deg, ${team.colors[0]}55, transparent)` }}>
+          <Face kind="player" id={p.id} size={84} className="border-2 max-md:w-16! max-md:h-16!" />
+          <div className="font-display text-4xl md:text-5xl w-12 md:w-16 text-center text-slate-200">{p.num}</div>
+          <div className="flex-1 min-w-0 max-md:order-last max-md:basis-full">
+            <div className="font-display text-2xl md:text-3xl leading-tight">{p.first} {p.last}</div>
             <div className="text-slate-300 text-sm">
               {p.pos} · {p.archetype} · {p.year}{p.redshirt ? ' (RS)' : ''} · {heightText(p.heightIn)} {p.weightLb} lb · {p.hometown}, {p.state}
             </div>
@@ -42,7 +42,7 @@ export function PlayerModal() {
               <Logo team={team} size={20} /> {team.school} {team.mascot}
             </button>
           </div>
-          <div className="text-center">
+          <div className="text-center max-md:ml-auto">
             <div className="text-xs text-slate-400 uppercase"><Tip tip="Overall: a position-weighted average of the ratings that matter most at this position.">OVR</Tip></div>
             <Ovr v={p.ovr} big />
           </div>

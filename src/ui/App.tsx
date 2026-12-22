@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useGame, type Screen } from './store';
 import { iconUrl, Logo } from './components/common';
 import { PlayerModal } from './components/PlayerModal';
@@ -92,8 +93,46 @@ function Sidebar() {
   );
 }
 
+/** Phone menu: a full-height drawer with every screen and the save/exit buttons. */
+function PhoneMenu({ onClose }: { onClose: () => void }) {
+  const { screen, go, league, save, closeLeague, advance, busy, showTeam } = useGame();
+  if (!league) return null;
+  const me = league.teams[league.userTeamId - 1];
+  const pick = (fn: () => void) => { fn(); onClose(); };
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 md:hidden" onClick={onClose}>
+      <div className="absolute inset-y-0 left-0 w-[82%] max-w-xs bg-panel border-r border-line flex flex-col" onClick={e => e.stopPropagation()} role="dialog" aria-label="Menu">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+          <div><div className="font-display text-lg text-accent leading-none">GRIDIRON</div><div className="font-display text-xs tracking-[0.3em] text-slate-300">DYNASTY</div></div>
+          <button className="btn" onClick={onClose} aria-label="Close menu">✕</button>
+        </div>
+        <button className="flex items-center gap-3 px-4 py-3 border-b border-line text-left" onClick={() => pick(() => showTeam(me.id))}>
+          <Logo team={me} size={32} />
+          <div className="min-w-0"><div className="font-semibold truncate">{me.school}</div><div className="text-xs text-slate-400 truncate">{me.mascot}</div></div>
+        </button>
+        <nav className="flex-1 overflow-y-auto py-1">
+          {NAV.map(n => (
+            <button key={n.screen} onClick={() => pick(() => go(n.screen))}
+              className={`w-full flex items-center gap-3 px-4 py-3 text-[15px] text-left ${screen === n.screen ? 'bg-panel2 text-white border-l-4 border-accent' : 'text-slate-300 border-l-4 border-transparent'}`}>
+              <img src={iconUrl(n.icon)} alt="" aria-hidden width={24} height={24} className="shrink-0" />{n.label}
+            </button>
+          ))}
+        </nav>
+        <div className="grid grid-cols-2 gap-2 p-3 border-t border-line">
+          <button className="btn justify-center" onClick={() => pick(() => save())}>Save</button>
+          <button className="btn justify-center" onClick={() => pick(closeLeague)}>Exit</button>
+          {(league.phase === 'regular' || league.phase === 'preseason') && (
+            <button className="btn justify-center col-span-2" disabled={busy} onClick={() => pick(() => advance(true))}>Sim to season end</button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TopBar() {
-  const { league, sync, syncMsg, user, save, closeLeague, go, advance, busy } = useGame();
+  const { league, sync, syncMsg, user, save, closeLeague, advance, busy } = useGame();
+  const [menu, setMenu] = useState(false);
   if (!league) return null;
   const OFF_LABELS = ['Season review & coaching carousel', 'Departures & pro draft', 'Close the transfer portal', 'National Signing Day', 'Training camp', `Start ${league.season + 1} season`];
   const myPost = league.games.find(g => g.week === league.week && !g.played && (g.kind === 'bowl' || g.kind === 'playoff') && (g.home === league.userTeamId || g.away === league.userTeamId));
@@ -101,24 +140,22 @@ function TopBar() {
     : league.week >= 15 ? (myPost ? `Play the ${(myPost.name ?? 'game').replace(/^.* · /, '')}` : 'Play bowl week') : `Play week ${league.week}`;
   const syncColor = sync === 'synced' ? 'text-good' : sync === 'conflict' || sync === 'error' ? 'text-bad' : 'text-slate-400';
   return (
-    <header className="flex flex-wrap items-center gap-2 md:gap-3 border-b border-line bg-panel/80 px-4 py-2.5 backdrop-blur sticky top-0 z-10">
-      <div className="font-display text-lg">
+    <header className="flex items-center gap-2 md:gap-3 border-b border-line bg-panel/80 px-2 md:px-4 py-2 md:py-2.5 backdrop-blur sticky top-0 z-10">
+      <button className="btn md:hidden! px-3! text-lg leading-none" onClick={() => setMenu(true)} aria-label="Open menu">☰</button>
+      {menu && createPortal(<PhoneMenu onClose={() => setMenu(false)} />, document.body)}
+      <div className="font-display text-sm md:text-lg leading-tight min-w-0">
         {league.season} <span className="text-slate-400">·</span> {league.phase === 'preseason' ? 'Preseason' : league.phase === 'offseason' ? `Offseason (${league.offStep + 1} of 6)` : league.week === 14 ? 'Championship week' : league.week >= 15 ? `Bowl season, week ${league.week - 14}` : `Week ${league.week}`}
       </div>
       <div className={`text-xs ${syncColor} hidden sm:block`} title={user ? `Logged in as ${user}` : 'Not logged in: saves stay on this device'}>
         {user ? syncMsg || `Cloud: ${user}` : 'Saved on this device'}
       </div>
       <div className="flex-1" />
-      <select className="input w-auto! md:hidden" value="" onChange={e => e.target.value && go(e.target.value as Screen)}>
-        <option value="">Menu</option>
-        {NAV.map(n => <option key={n.screen} value={n.screen}>{n.label}</option>)}
-      </select>
-      <button className="btn" onClick={() => save()}>Save</button>
-      <button className="btn" onClick={closeLeague} title="Back to the title screen">Exit</button>
+      <button className="btn max-md:hidden!" onClick={() => save()}>Save</button>
+      <button className="btn max-md:hidden!" onClick={closeLeague} title="Back to the title screen">Exit</button>
       {(league.phase === 'regular' || league.phase === 'preseason') && (
-        <button className="btn whitespace-nowrap hidden sm:inline-flex" disabled={busy} onClick={() => advance(true)} title="Play every remaining regular-season week">Sim to season end</button>
+        <button className="btn whitespace-nowrap max-md:hidden!" disabled={busy} onClick={() => advance(true)} title="Play every remaining regular-season week">Sim to season end</button>
       )}
-      <button className="btn btn-primary whitespace-nowrap" disabled={busy} onClick={() => advance()} title="Play this week's games for every team">{busy ? 'Playing...' : `${label} ▸`}</button>
+      <button className="btn btn-primary md:whitespace-nowrap max-md:text-[13px] max-md:leading-tight max-md:max-w-[58%] text-left" disabled={busy} onClick={() => advance()} title="Play this week's games for every team">{busy ? 'Playing...' : `${label} ▸`}</button>
     </header>
   );
 }
