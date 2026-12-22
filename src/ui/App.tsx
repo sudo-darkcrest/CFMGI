@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { musicPref, saveMusicPref, setMusic } from './music';
 import { createPortal } from 'react-dom';
 import { useGame, type Screen } from './store';
 import { iconUrl, Logo } from './components/common';
@@ -172,6 +173,9 @@ export function App() {
   const hideCsv = csv.hide;
   useEffect(() => { hideCsv(); }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void refreshSaves(); }, [refreshSaves]);
+  // menu music: on menus when the setting is on, off on the live game screen
+  const musicOn = league ? league.settings.music !== false : musicPref();
+  useEffect(() => { setMusic(musicOn && screen !== 'live'); if (league) saveMusicPref(musicOn); }, [musicOn, screen, league]);
 
   if (!league || screen === 'title' || screen === 'newgame') {
     return (

@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { musicPref, saveMusicPref, setMusic } from '../music';
 import { useGame } from '../store';
 import { AccountPanel } from '../components/AccountPanel';
 import { sceneUrl, Section } from '../components/common';
@@ -6,10 +7,12 @@ import { sceneUrl, Section } from '../components/common';
 export function TitleScreen() {
   const { saves, open, remove, go, importFile, notify } = useGame();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [music, setMusicOn] = useState(musicPref());
 
   return (
     <div className="min-h-full flex flex-col items-center px-4 py-10"
       style={{ background: `linear-gradient(180deg, rgba(11,18,32,0.55) 0%, rgba(11,18,32,0.92) 45%, #0b1220 75%), url(${sceneUrl('night')}) center top / cover no-repeat` }}>
+      <button className="btn fixed top-3 right-3 z-10 text-sm" onClick={() => { const v = !music; setMusicOn(v); saveMusicPref(v); setMusic(v); }}>{music ? '♪ Music on' : '♪ Music off'}</button>
       <div className="text-center mb-10">
         <div className="font-display text-6xl md:text-7xl text-accent leading-none drop-shadow">GRIDIRON</div>
         <div className="font-display text-2xl md:text-3xl tracking-[0.5em] text-slate-200 mt-1">DYNASTY</div>

@@ -3,6 +3,7 @@
 // when logged in, synced to the DL380 accounts server.
 
 import { create } from 'zustand';
+import { musicPref } from './music';
 import * as acc from '../data/account';
 import { deleteSave, listSaves, loadLeague, saveLeague, type SaveSummary } from '../data/db';
 import { newLeague, setUserTeam } from '../gen/league';
@@ -180,7 +181,7 @@ export const useGame = create<State>((set, get) => ({
 
   refreshSaves: async () => set({ saves: await listSaves() }),
 
-  createLeague: opts => { const lg = newLeague(opts); applyMascotArt(lg); return lg; },
+  createLeague: opts => { const lg = newLeague(opts); applyMascotArt(lg); lg.settings.music = musicPref(); return lg; },
 
   startCareer: async (lg, teamId) => {
     if (teamId !== lg.userTeamId) setUserTeam(lg, teamId);

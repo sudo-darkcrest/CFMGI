@@ -45,7 +45,7 @@ export function SettingsScreen() {
       <Section title="Sound">
         <Toggle label="Sound effects" tip="Crowd, whistles and the band" on={s.sound} set={v => set('sound', v)} />
         <Toggle label="Menu music" tip="Background music on menus" on={s.music} set={v => set('music', v)} />
-        <p className="text-xs text-slate-500 mt-2">Game sounds play on the live game screen. Menu music arrives in a later milestone.</p>
+        <p className="text-xs text-slate-500 mt-2">Game sounds play on the live game screen. Menu music plays everywhere else (original marching band tunes) and pauses during live games.</p>
       </Section>
 
       <Section title="Your logo">
