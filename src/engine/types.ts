@@ -211,6 +211,39 @@ export interface Coach {
 
 export type CareerMode = 'coach' | 'program';
 
+/** one effect of a story choice */
+export interface StoryFx {
+  k: 'mood' | 'security' | 'recruit' | 'cash' | 'suspend' | 'morale' | 'stake' | 'risk';
+  v: number;
+  /** weeks (recruit boost, suspension) */
+  n?: number;
+  pid?: number;
+  /** stake: the opponent; the win and loss swings are v and -v */
+  team?: number;
+  /** risk: what happens if the roll hits, and the news line */
+  then?: StoryFx[];
+  text?: string;
+}
+export interface StoryEvent {
+  id: number;
+  season: number;
+  week: number;
+  kind: 'press' | 'player';
+  title: string;
+  text: string;
+  options: { label: string; effect: string; fx: StoryFx[] }[];
+}
+export interface StoryState {
+  pending: StoryEvent[];
+  mood: number;
+  recruit?: { pct: number; until: number };
+  stakes?: { team: number; v: number }[];
+  /** let the staff answer right away */
+  auto?: boolean;
+  nextId: number;
+  log: { season: number; week: number; text: string }[];
+}
+
 export interface LeagueSettings {
   careerMode: CareerMode;
   realism: number;        // 0 arcade .. 100 realistic
@@ -236,6 +269,8 @@ export interface League {
   phase: 'preseason' | 'regular' | 'postseason' | 'offseason';
   userTeamId: number;
   userCoachId: number;
+  /** press conferences and off-field events */
+  story?: StoryState;
   settings: LeagueSettings;
   divisions: Division[];
   conferences: Conference[];

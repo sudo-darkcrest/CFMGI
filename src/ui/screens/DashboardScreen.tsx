@@ -5,6 +5,7 @@ import { GameLine, resultFor, TeamName, weekLabel } from '../components/Games';
 import { useGame, useLeague } from '../store';
 import { Face, Logo, Ovr, PrestigeStars, Section, Stat } from '../components/common';
 import { DropWarning } from '../components/DropWarning';
+import { StoryCard } from '../components/StoryCard';
 
 export function DashboardScreen() {
   const lg = useLeague();
@@ -30,6 +31,7 @@ export function DashboardScreen() {
   return (
     <div className="space-y-5 max-w-6xl">
       <DropWarning />
+      <StoryCard />
       <div className="panel p-5 flex flex-wrap items-center gap-5" style={{ background: `linear-gradient(110deg, ${team.colors[0]}66 0%, var(--color-panel) 55%)` }}>
         <Logo team={team} size={72} />
         <div className="flex-1 min-w-0">

@@ -13,6 +13,7 @@ import { gameXp, practiceWeek, trainingCamp } from './develop';
 import { runMoves } from './divisionMove';
 import { healAll, healWeek, injuryWeek } from './injuries';
 import { checkRetirement, chooseSuccessor } from './retirement';
+import { resolvePending, storySeasonStart, storyWeek } from './story';
 import { classRank, classScores, earlySigning, generateClass, recruitWeek, signingDay } from './recruiting';
 import { rosterOf, teamRatings } from './team';
 import { academicPrestige, campMult, clearEffectCache, staffWeek } from './staff';
@@ -96,6 +97,7 @@ export function startSeason(lg: League): void {
   const rng = makeRng(lg.rngState);
   lg.seasonStats = {};
   healAll(lg);
+  storySeasonStart(lg);
   runMoves(lg, rng);
   buildSchedule(lg, rng);
   lg.week = 1;
@@ -157,10 +159,12 @@ export function advanceWeek(lg: League): WeekReport {
   // the user's game may already have been played on the live game screen
   const games = lg.games.filter(g => g.week === week);
   const before = lg.polls[lg.polls.length - 1];
+  const answered = resolvePending(lg, rng);
   clearEffectCache();
   for (const g of games) if (!g.played) applyResult(lg, g, rng);
   const healed = healWeek(lg);
   const hurt = injuryWeek(lg, rng, games);
+  const stories = storyWeek(lg, rng, games);
   practiceWeek(lg, rng);
   academyPractice(lg, DEVELOP.practiceXp * (0.75 + lg.teams[lg.userTeamId - 1].facilities.practice / 20));
   const me = lg.userTeamId;
@@ -200,8 +204,9 @@ export function advanceWeek(lg: League): WeekReport {
       lg.news.push({ season: lg.season, week, text, teamIds: [w, l] });
     }
   }
+  for (const x of [...answered, ...stories]) headlines.push(x);
   for (const x of hurt) headlines.push(`Injury: ${x}`);
-  for (const p of healed) headlines.push(`Back from injury: ${p.pos} ${p.first} ${p.last}.`);
+  for (const p of healed) headlines.push(`Back in the lineup: ${p.pos} ${p.first} ${p.last}.`);
   for (const x of lg.recruiting.log.filter(x => x.week === week).slice(-4)) headlines.push(`Recruiting: ${x.text}`);
   if (buildBefore && !lg.build) headlines.push(`Construction finished: your ${FACILITY_INFO[buildBefore].name.toLowerCase()} is ready.`);
   const userGame = games.find(g => g.home === lg.userTeamId || g.away === lg.userTeamId);

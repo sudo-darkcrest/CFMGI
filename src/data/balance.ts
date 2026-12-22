@@ -584,6 +584,19 @@ export const RETIRE = {
   staffLevelToCoach: 1.5,
 };
 
+/** Story events: press conferences after your games and off-field player events, each with choices.
+ *  An unanswered event is answered with its first (recommended) choice when you advance. */
+export const STORY = {
+  pressChance: 0.45,
+  playerChance: 0.2,
+  /** team mood runs -4..4 and gives this many rating points per step on game day; it fades 1 step a week */
+  moodPoints: 0.5,
+  maxMood: 4,
+  /** tutoring cost and booster gift as shares of the yearly budget */
+  tutorCost: 0.002,
+  boosterGift: 0.01,
+};
+
 export const JOB = {
   start: 60, perWin: 4, goalMet: 10, goalMissed: 8, confTitle: 8, deficit: 8,
   fireBelow: 20, extendAbove: 80,

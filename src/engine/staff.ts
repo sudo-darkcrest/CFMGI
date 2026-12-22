@@ -4,6 +4,7 @@
 // the whole staff tree. An empty role counts as an average (50) staffer.
 
 import { CPU_ROLES, DIVISIONS, FINANCE, NIL, STAFF, STAFF_ORDER, STAFF_ROLES, type StaffRole } from '../data/balance';
+import { moodEdge } from './story';
 import { FIRST_NAMES, LAST_NAMES } from '../data/names';
 import { clamp, type Rng } from './rng';
 import type { League, Player, Staff, Team } from './types';
@@ -44,8 +45,8 @@ export function staffEdge(lg: League, team: Team): { off: number; def: number; s
   // NIL overspending hurts team chemistry (your team only)
   const chem = team.id === lg.userTeamId && lg.settings.nil !== false && lg.nil?.budget ? Math.max(0, (lg.nil.spent / lg.nil.budget - 1) * 10 * NIL.chemistryPer10) : 0;
   return {
-    off: lift(oc, 'call') * 4 + perk(oc, 'tempo') * 0.6 + v + tact - chem,
-    def: lift(dc, 'call') * 4 + perk(dc, 'blitz') * 0.6 + v + tact - chem,
+    off: lift(oc, 'call') * 4 + perk(oc, 'tempo') * 0.6 + v + tact - chem + moodEdge(lg, team.id),
+    def: lift(dc, 'call') * 4 + perk(dc, 'blitz') * 0.6 + v + tact - chem + moodEdge(lg, team.id),
     st: lift(stc, 'call') * 4 + perk(stc, 'leg') * 2,
   };
 }

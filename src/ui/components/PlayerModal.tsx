@@ -35,7 +35,7 @@ export function PlayerModal() {
           <div className="font-display text-4xl md:text-5xl w-12 md:w-16 text-center text-slate-200">{p.num}</div>
           <div className="flex-1 min-w-0 max-md:order-last max-md:basis-full">
             <div className="font-display text-2xl md:text-3xl leading-tight">{p.first} {p.last}</div>
-            {p.injury && <div className="text-sm font-semibold text-red-300">Injured: {p.injury.type}, {p.injury.weeks >= 20 ? 'out for the season' : `out ${p.injury.weeks} more week${p.injury.weeks > 1 ? 's' : ''}`}</div>}
+            {p.injury && <div className="text-sm font-semibold text-red-300">{p.injury.type === 'Suspended' ? 'Suspended' : `Injured: ${p.injury.type}`}, {p.injury.weeks >= 20 ? 'out for the season' : `out ${p.injury.weeks} more week${p.injury.weeks > 1 ? 's' : ''}`}</div>}
             <div className="text-slate-300 text-sm">
               {p.pos} · {p.archetype} · {p.year}{p.redshirt ? ' (RS)' : ''} · {heightText(p.heightIn)} {p.weightLb} lb · {p.hometown}, {p.state}
             </div>

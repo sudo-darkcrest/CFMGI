@@ -88,7 +88,7 @@ function Sidebar() {
           );
         })}
       </nav>
-      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 10 · Injuries &amp; coach retirement</div>
+      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 10 · Injuries, retirement &amp; story events</div>
     </aside>
   );
 }

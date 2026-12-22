@@ -274,7 +274,7 @@ export function Stat({ label, value, tip }: { label: string; value: ReactNode; t
 /** Red "hurt" tag with weeks out. */
 export function InjuryTag({ p }: { p: { injury?: { type: string; weeks: number } } }) {
   if (!p.injury) return null;
-  return <span className="ml-1.5 rounded bg-red-500/20 px-1 text-[11px] font-semibold text-red-300" title={`${p.injury.type}: ${p.injury.weeks >= 20 ? 'out for the season' : `out ${p.injury.weeks} more week${p.injury.weeks > 1 ? 's' : ''}`}`}>INJ {p.injury.weeks >= 20 ? 'season' : `${p.injury.weeks}w`}</span>;
+  return <span className="ml-1.5 rounded bg-red-500/20 px-1 text-[11px] font-semibold text-red-300" title={`${p.injury.type}: ${p.injury.weeks >= 20 ? 'out for the season' : `out ${p.injury.weeks} more week${p.injury.weeks > 1 ? 's' : ''}`}`}>{p.injury.type === 'Suspended' ? 'SUSP' : 'INJ'} {p.injury.weeks >= 20 ? 'season' : `${p.injury.weeks}w`}</span>;
 }
 
 export function Section({ title, right, children, className = '' }: { title: string; right?: ReactNode; children: ReactNode; className?: string }) {

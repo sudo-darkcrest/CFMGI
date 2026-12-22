@@ -4,6 +4,7 @@
 // prospect's true ratings to the user a few hours at a time.
 
 import { DIVISIONS, MOTIVES, POSITIONS, RECRUIT, REGIONS, ROSTER_TEMPLATE } from '../data/balance';
+import { storyRecruit } from './story';
 import { calcOvr, genPlayer, potentialGrade } from './player';
 import { clamp, type Rng } from './rng';
 import { extraHours, pointsMult, recruitMult } from './staff';
@@ -23,7 +24,7 @@ export function weeklyBudget(lg: League) {
   const coach = lg.coaches.find(c => c.id === lg.userCoachId);
   const recruiter = coach?.background === 'Recruiter' ? 1 + RECRUIT.points.recruiterBonus : 1;
   return {
-    points: Math.round((RECRUIT.points.base + t.prestige * RECRUIT.points.perPrestige) * recruiter * pointsMult(lg, t)),
+    points: Math.round((RECRUIT.points.base + t.prestige * RECRUIT.points.perPrestige) * recruiter * pointsMult(lg, t) * (1 + storyRecruit(lg))),
     hours: RECRUIT.hours.base + t.facilities.film * RECRUIT.hours.perFilm + extraHours(lg, t),
   };
 }
