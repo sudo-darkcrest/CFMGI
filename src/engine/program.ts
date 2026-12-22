@@ -4,6 +4,7 @@
 
 import {
   COACH, CPU_ROLES, DIVISIONS, FACILITY, FACILITY_INFO, FINANCE, HC_BACKGROUND_PERK, HC_PERKS, JOB, STAFF, STAFF_ORDER, STAFF_ROLES,
+  DONATIONS, DONATION_EVENTS,
 } from '../data/balance';
 import { FIRST_NAMES, LAST_NAMES, PLACES } from '../data/names';
 import { clamp, makeRng, type Rng } from './rng';
@@ -74,6 +75,7 @@ export function seasonStartProgram(lg: League, rng: Rng) {
   job.fired = false;
   lg.finance.rev = {};
   lg.finance.exp = {};
+  lg.finance.gifts = [];
   const amount = Math.round(t.budget * rng.int(4, 9) / 100 / 10_000) * 10_000;
   const rival = t.rivals.find(id => lg.games.some(g => g.kind === 'regular' && (g.home === id || g.away === id) && (g.home === t.id || g.away === t.id)));
   const pick = rng.int(0, 2);
@@ -115,7 +117,27 @@ const conferenceTvScale = (lg: League, t: Team) => {
 };
 
 /** One week of money for the user's school (called after the week's games). */
-export function weeklyFinance(lg: League, week: number, recs: Map<number, TeamRecord>, pointsSpent: number) {
+/** What the booster club pays if this goal is met. */
+export const goalReward = (lg: League, goal: Goal) => Math.round(userTeam(lg).budget * (DONATIONS.goalReward[goal.kind] ?? 0.03) / 10_000) * 10_000;
+
+/** Maybe a random gift this week (more likely after a win, much more after beating a rival). */
+function giftWeek(lg: League, rng: Rng, week: number, won: boolean | null, rivalWin: boolean) {
+  const t = userTeam(lg);
+  const chance = DONATIONS.eventChance + (won ? DONATIONS.winBonus : 0) + (rivalWin ? DONATIONS.rivalBonus : 0);
+  if (!rng.chance(chance)) return;
+  const pool = DONATION_EVENTS.filter(e => (!e.when || (e.when === 'win' ? won : rivalWin)) && t.prestige >= (e.minPrestige ?? 0));
+  if (rivalWin && pool.some(e => e.when === 'rival')) pool.splice(0, pool.length, ...pool.filter(e => e.when === 'rival'));
+  let r = rng.next() * pool.reduce((a, e) => a + e.weight, 0);
+  const e = pool.find(x => (r -= x.weight) < 0) ?? pool[0];
+  if (!e) return;
+  const amount = Math.max(10_000, Math.round(t.budget * (e.lo + rng.next() * (e.hi - e.lo)) / 10_000) * 10_000);
+  earn(lg, e.cat, amount);
+  const text = e.text.replace('{a}', fmtMoney(amount));
+  (lg.finance.gifts ??= []).push({ week, text, amount });
+  lg.news.push({ season: lg.season, week, text: `💰 ${text}`, teamIds: [t.id] });
+}
+
+export function weeklyFinance(lg: League, week: number, recs: Map<number, TeamRecord>, pointsSpent: number, rng?: Rng) {
   const t = userTeam(lg);
   const g = lg.games.find(x => x.week === week && x.played && x.home === t.id && !x.neutral);
   if (g && week <= 14) earn(lg, 'Tickets', t.budget * FINANCE.tickets / 6 * attendance(lg, recs.get(t.id), t));
@@ -124,9 +146,17 @@ export function weeklyFinance(lg: League, week: number, recs: Map<number, TeamRe
   if (week <= 14) {
     earn(lg, 'TV deal', t.budget * FINANCE.tv / 14 * conferenceTvScale(lg, t));
     earn(lg, 'Merchandise', t.budget * FINANCE.merch / 14 * (0.5 + t.prestige / 100));
+    earn(lg, 'University support', t.budget * FINANCE.universitySupport / 14 * (1 - t.prestige / 100));
     for (const [k, v] of Object.entries(yearlyCosts(lg, t))) spend(lg, k, v / 14);
   }
   if (pointsSpent > 0) spend(lg, 'Recruiting travel', pointsSpent * FINANCE.recruitingPerPoint * t.budget);
+  // random gifts during the regular season
+  if (rng && week <= 13) {
+    const mine = lg.games.find(x => x.week === week && x.played && (x.home === t.id || x.away === t.id));
+    const won = mine ? (mine.home === t.id) === (mine.home_box!.pts > mine.away_box!.pts) : null;
+    const opp = mine ? (mine.home === t.id ? mine.away : mine.home) : 0;
+    giftWeek(lg, rng, week, won, !!won && t.rivals.includes(opp));
+  }
   // the booster's challenge
   const b = lg.finance.booster, rec = recs.get(t.id);
   if (b && !b.done && rec) {
@@ -255,6 +285,19 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
   if (confChamp) earn(lg, 'Postseason bonus', t.budget * FINANCE.confTitleBonus);
   if (rank && rank <= 10) earn(lg, 'Postseason bonus', t.budget * FINANCE.top10Bonus);
   if (rank === 1) earn(lg, 'Postseason bonus', t.budget * FINANCE.no1Bonus);
+  // booster club dues, grants and the season-goal reward
+  const dues = Math.round(t.budget * DONATIONS.boosterClub * (0.4 + t.fanBase / 100) * (0.5 + job.security / 100) / 10_000) * 10_000;
+  earn(lg, 'Booster club', dues);
+  money.push(`Booster club dues: ${fmtMoney(dues)}.`);
+  const grant = Math.round(t.budget * DONATIONS.grantPerAcademicLevel * t.facilities.academic / 10_000) * 10_000;
+  const med = t.facilities.training >= DONATIONS.medGrantLevel ? Math.round(t.budget * DONATIONS.medGrant / 10_000) * 10_000 : 0;
+  if (grant + med > 0) { earn(lg, 'Grants', grant + med); money.push(`Grants: ${fmtMoney(grant)} academic${med ? ` and ${fmtMoney(med)} sports medicine research` : ''}.`); }
+  const goalHit = job.goal ? goalMet(lg, job.goal, rec, confChamp, rank, classRank) : false;
+  if (job.goal && goalHit) {
+    const reward = goalReward(lg, job.goal);
+    earn(lg, 'Goal reward', reward);
+    money.push(`The booster club paid ${fmtMoney(reward)} for meeting your season goal.`);
+  }
   const rev = Object.values(lg.finance.rev).reduce((a, b) => a + b, 0);
   const exp = Object.values(lg.finance.exp).reduce((a, b) => a + b, 0);
   lg.finance.history.push({ season: lg.season, rev, exp, cash: lg.finance.cash });
@@ -272,13 +315,20 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
   // job security
   let delta = (rec.w - job.expectedWins) * JOB.perWin;
   lines.push(`You went ${rec.w}-${rec.l}. The athletic director expected ${job.expectedWins} wins (${delta >= 0 ? '+' : ''}${delta}).`);
-  const met = job.goal ? goalMet(lg, job.goal, rec, confChamp, rank, classRank) : false;
+  const met = goalHit;
   if (job.goal) {
     delta += met ? JOB.goalMet : -JOB.goalMissed;
     lines.push(`Season goal "${job.goal.text}": ${met ? `met (+${JOB.goalMet}).` : `missed (-${JOB.goalMissed}).`}`);
   }
   if (confChamp) { delta += JOB.confTitle; lines.push(`Conference champions (+${JOB.confTitle}).`); }
-  if (lg.finance.cash < 0) { delta -= JOB.deficit; lines.push(`The program is in the red (-${JOB.deficit}).`); }
+  // money trouble only counts against you if it happened on your watch
+  const lost = exp - rev;
+  const firstYear = t.newCoach != null && t.newCoach >= lg.season - 1;
+  if (lg.finance.cash < 0) {
+    if (firstYear) lines.push('The program is in the red, but it\'s your first season here, so nobody blames you.');
+    else if (lost > t.budget * FINANCE.deficitLossShare) { delta -= JOB.deficit; lines.push(`The program lost ${fmtMoney(lost)} this season and is in the red (-${JOB.deficit}).`); }
+    else lines.push('The program is still in the red, but you kept the losses small (no penalty).');
+  }
   job.security = Math.round(clamp(job.security + delta, 0, 100));
   lines.push(`${program ? 'Fan and booster confidence' : 'Job security'} is now ${job.security}/100.`);
 

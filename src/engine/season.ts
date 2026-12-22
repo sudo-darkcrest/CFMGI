@@ -167,7 +167,7 @@ export function advanceWeek(lg: League): WeekReport {
   staffWeek(lg, won, Math.max(0, commits));
   if (won !== null) coachXp(lg, won ? COACH.xpWin : COACH.xpLoss);
   const buildBefore = lg.build?.fac;
-  weeklyFinance(lg, week, recs, spent);
+  weeklyFinance(lg, week, recs, spent, rng);
   lg.polls.push(lg.divisions.map(d => computePoll(lg, d.id, week, recs)));
   const headlines: string[] = [];
   const name = (id: number) => lg.teams[id - 1].school;

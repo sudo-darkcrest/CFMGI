@@ -418,6 +418,10 @@ export const FINANCE = {
   confTitleBonus: 0.05, top10Bonus: 0.05, no1Bonus: 0.08,
   /** yearly expenses */
   scholarships: 0.09, upkeepPerLevel: 0.001, operations: 0.46,
+  /** the university covers part of the athletic department's costs, more for smaller programs (share of budget x (1 - prestige/100)), paid weekly in season */
+  universitySupport: 0.2,
+  /** losing more than this share of the budget in a season counts against job security (when the program is also in the red) */
+  deficitLossShare: 0.03,
   /** the university takes most of any cash above this share of the budget at season's end (balance pass) */
   cashCapShare: 0.5, sweepShare: 0.75,
   /** recruiting travel per recruiting point spent */
@@ -437,6 +441,38 @@ export const HC_PERKS: Record<string, { name: string; desc: string }> = {
 };
 export const HC_BACKGROUND_PERK: Record<string, string> = { Recruiter: 'recruiter', Motivator: 'motivator', 'Play caller': 'tactician', 'Program builder': 'programBuilder' };
 export const COACH = { xpWin: 30, xpLoss: 10, xpSeason: 60, xpGoal: 80, xpTitle: 120, xpBase: 150, xpPerLevel: 50, maxPerkRank: 3 };
+
+/** Extra money: rewards for meeting the season goal, yearly booster club dues and grants, and random gifts during the season.
+ *  All amounts are shares of the school's yearly budget. */
+export const DONATIONS = {
+  /** paid by the booster club when the season goal is met, by goal type */
+  goalReward: { wins: 0.03, class: 0.03, conf: 0.05, rank: 0.05, champ: 0.08 } as Record<string, number>,
+  /** booster club dues each year, scaled by fan base (0-100) and fan confidence (0-100) */
+  boosterClub: 0.025,
+  /** academic grant each year for each academic center level */
+  grantPerAcademicLevel: 0.002,
+  /** sports medicine research grant each year once the training room reaches this level */
+  medGrantLevel: 6, medGrant: 0.008,
+  /** chance of a random gift each regular-season week, plus extra after a win and after beating a rival */
+  eventChance: 0.1, winBonus: 0.05, rivalBonus: 0.35,
+};
+
+/** Random gifts. {a} is replaced by the amount. lo/hi: share of budget. when: only after a win / a rival win. */
+export const DONATION_EVENTS: { text: string; cat: string; lo: number; hi: number; weight: number; when?: 'win' | 'rival'; minPrestige?: number }[] = [
+  { text: 'An alum who played here years ago sent a {a} gift.', cat: 'Donors', lo: 0.004, hi: 0.012, weight: 5 },
+  { text: 'An anonymous donor gave the program {a}.', cat: 'Donors', lo: 0.003, hi: 0.015, weight: 4 },
+  { text: 'A longtime season-ticket holder left the program {a} in their will.', cat: 'Donors', lo: 0.008, hi: 0.025, weight: 2 },
+  { text: 'A former player now in the pros donated {a}.', cat: 'Donors', lo: 0.01, hi: 0.03, weight: 1, minPrestige: 50 },
+  { text: 'A local car dealership signed a {a} sponsorship.', cat: 'Sponsors', lo: 0.004, hi: 0.01, weight: 4 },
+  { text: 'A tech company paid {a} to put its name on the scoreboard.', cat: 'Sponsors', lo: 0.015, hi: 0.035, weight: 1, minPrestige: 40 },
+  { text: 'A naming-rights deal for the practice field brought in {a}.', cat: 'Sponsors', lo: 0.025, hi: 0.05, weight: 1, minPrestige: 55 },
+  { text: 'The booster club golf outing raised {a}.', cat: 'Booster club', lo: 0.003, hi: 0.008, weight: 4 },
+  { text: 'A booster club auction raised {a}.', cat: 'Booster club', lo: 0.004, hi: 0.01, weight: 3 },
+  { text: 'A state grant for student-athlete tutoring: {a}.', cat: 'Grants', lo: 0.003, hi: 0.01, weight: 3 },
+  { text: 'A community foundation grant for youth football camps: {a}.', cat: 'Grants', lo: 0.002, hi: 0.006, weight: 3 },
+  { text: 'Students raised {a} online after the big win.', cat: 'Donors', lo: 0.002, hi: 0.006, weight: 4, when: 'win' },
+  { text: 'Happy fans sent {a} in gifts after the rivalry win.', cat: 'Donors', lo: 0.008, hi: 0.02, weight: 6, when: 'rival' },
+];
 
 export const JOB = {
   start: 60, perWin: 4, goalMet: 10, goalMissed: 8, confTitle: 8, deficit: 8,

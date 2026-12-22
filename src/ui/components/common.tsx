@@ -53,6 +53,12 @@ export const MASCOTS: { file: string; label: string }[] = [
   ['Sea captain', 'captain'], ['Explorer', 'explorer'], ['Pilot', 'pilot'], ['Astronaut', 'astronaut'], ['Samurai', 'samurai'], ['Ninja', 'ninja'], ['Highlander', 'highlander'], ['Sheriff', 'sheriff'],
   ['Condor', 'condor'], ['Osprey', 'osprey'], ['Roadrunner', 'roadrunner'], ['Kraken', 'kraken'], ['Yeti', 'yeti'], ['Sea serpent', 'serpent'], ['Devil', 'devil'], ['Cyclops', 'cyclops'],
   ['Ghost', 'ghost'], ['Comet', 'comet'], ['Fireball', 'fireball'], ['Storm cloud', 'storm'], ['Sun', 'sun'], ['Volcano', 'volcano'], ['Mountain', 'mountain'], ['Ship wheel', 'wheel'],
+  ['Armadillo', 'armadillo'], ['Bat', 'bat'], ['Catfish', 'catfish'], ['Elk', 'elk'], ['Hammerhead', 'hammerhead'], ['Jackrabbit', 'jackrabbit'], ['Mongoose', 'mongoose'], ['Otter', 'otter'],
+  ['Piranha', 'piranha'], ['Porcupine', 'porcupine'], ['Rhino', 'rhino'], ['Stingray', 'stingray'], ['Swordfish', 'swordfish'], ['Warthog', 'warthog'], ['Walrus', 'walrus'], ['Wild turkey', 'turkey'],
+  ['Blue jay', 'bluejay'], ['Heron', 'heron'], ['Vulture', 'vulture'], ['Parrot', 'parrot'], ['Seagull', 'seagull'], ['Dragonfly', 'dragonfly'], ['Stag beetle', 'beetle'], ['Mantis', 'mantis'],
+  ['Fire ant', 'fireant'], ['Komodo', 'komodo'], ['Cobra', 'cobra'], ['Snapping turtle', 'turtle'], ['Bullfrog', 'bullfrog'], ['Gila monster', 'gila'], ['Chameleon', 'chameleon'], ['Tarantula', 'tarantula'],
+  ['Centurion', 'centurion'], ['Musketeer', 'musketeer'], ['Barbarian', 'barbarian'], ['Valkyrie', 'valkyrie'], ['Firefighter', 'firefighter'], ['Blacksmith', 'blacksmith'], ['Railroader', 'engineer'], ['Mountain man', 'mountainman'],
+  ['Werewolf', 'werewolf'], ['Troll', 'troll'], ['Ogre', 'ogre'], ['Centaur', 'centaur'], ['Pegasus', 'pegasus'], ['Hydra', 'hydra'], ['Golem', 'golem'], ['Gargoyle', 'gargoyle'],
 ] as const).map(([label, file]) => ({ label, file })));
 
 const BASE = import.meta.env.BASE_URL;
@@ -84,13 +90,13 @@ export function Face({ kind, id, face, size = 48, className = '' }: { kind: 'pla
 export function mascotFor(name: string): number | undefined {
   const n = name.toLowerCase();
   const alias: Record<string, string> = {
-    gators: 'gator', alligators: 'gator', crocodiles: 'gator', rattlers: 'snake', cobras: 'snake', vipers: 'snake', bees: 'hornet', yellowjackets: 'hornet',
+    gators: 'gator', alligators: 'gator', crocodiles: 'gator', rattlers: 'snake', vipers: 'snake', bees: 'hornet', yellowjackets: 'hornet',
     stallions: 'mustang', broncos: 'mustang', colts: 'mustang', horses: 'mustang', steers: 'longhorn', razorbacks: 'boar', hogs: 'boar', pumas: 'cougar', lynx: 'bobcat',
     wildcats: 'bobcat', bulldogs: 'bulldog', huskies: 'husky', grizzlies: 'bear', bruins: 'bear', buffaloes: 'buffalo', thunder: 'lightning', tornadoes: 'cyclone',
     sailors: 'anchor', buccaneers: 'pirate', raiders: 'pirate', warriors: 'spartan', trojans: 'spartan', knights: 'knight', crusaders: 'knight', miners: 'miner', prospectors: 'miner',
     wolves: 'wolf', timberwolves: 'wolf', redhawks: 'hawk', warhawks: 'hawk', blaze: 'fireball', chargers: 'lightning', bandits: 'raccoon', marauders: 'pirate',
     navigators: 'captain', mariners: 'captain', voyagers: 'astronaut', patriots: 'minuteman', trailblazers: 'pioneer', rangers: 'sheriff', mavericks: 'cowboy', lancers: 'knight',
-    defenders: 'knight', guardians: 'knight', sentinels: 'knight', monarchs: 'king', royals: 'king', devils: 'devil', storm: 'storm', mammoths: 'mammoth', mountaineers: 'mountain' };
+    defenders: 'knight', guardians: 'knight', sentinels: 'knight', monarchs: 'king', royals: 'king', devils: 'devil', storm: 'storm', mammoths: 'mammoth', mountaineers: 'mountainman', frogs: 'bullfrog', toads: 'bullfrog', turtles: 'turtle', terrapins: 'turtle', jays: 'bluejay', bluejays: 'bluejay', ants: 'fireant', firefighters: 'firefighter', engineers: 'engineer', rhinos: 'rhino', turkeys: 'turkey', beetles: 'beetle' };
   for (const w of n.split(/\s+/).reverse()) {
     const key = alias[w] ?? w.replace(/(es|s)$/, '');
     const i = MASCOTS.findIndex(m => m.file === key || m.file === w.replace(/s$/, ''));

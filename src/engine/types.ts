@@ -423,6 +423,8 @@ export interface Finance {
   /** let the athletic director pick facility upgrades */
   auto?: boolean;
   booster?: { text: string; kind: 'rival' | 'wins' | 'conf'; target: number; amount: number; done?: boolean };
+  /** gifts that came in this season (newest last) */
+  gifts?: { week: number; text: string; amount: number }[];
 }
 
 export interface Goal { id: string; text: string; kind: 'wins' | 'conf' | 'champ' | 'rank' | 'class'; target: number }

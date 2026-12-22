@@ -1,5 +1,5 @@
 import { COACH, HC_PERKS, JOB } from '../../data/balance';
-import { acceptJob, buyCoachPerk, coachXpNext, userCoach } from '../../engine/program';
+import { acceptJob, buyCoachPerk, coachXpNext, goalReward, userCoach } from '../../engine/program';
 import { fmtMoney } from '../../engine/team';
 import { COACH_FACES, Face, faceIndex, Logo, PrestigeStars, Section, Stat, Tip } from '../components/common';
 import { useGame, useLeague } from '../store';
@@ -54,11 +54,12 @@ export function JobScreen() {
             <button key={g.id} disabled={!canPickGoal} onClick={() => touch(l => { l.job.goal = g; })}
               className={`text-left rounded-lg border px-3 py-2 ${job.goal?.id === g.id ? 'border-accent bg-accent/10' : 'border-line bg-panel2'} ${canPickGoal ? 'hover:border-accent' : job.goal?.id !== g.id ? 'opacity-50' : ''}`}>
               <div className="font-semibold">{g.text}</div>
+              <div className="text-xs text-good">Booster club pays {fmtMoney(goalReward(lg, g))}</div>
               {job.goal?.id === g.id && <div className="text-[10px] uppercase text-accent">Your goal</div>}
             </button>
           ))}
         </div>
-        <p className="text-xs text-slate-400 mt-2">Meet it for +{JOB.goalMet} {program ? 'confidence' : 'job security'}, bonus coach XP and staff XP. The first option is picked for you if you don't choose.</p>
+        <p className="text-xs text-slate-400 mt-2">Meet it for +{JOB.goalMet} {program ? 'confidence' : 'job security'}, bonus coach XP and staff XP, and the booster club's cash reward at the end of the season. The first option is picked for you if you don't choose.</p>
       </Section>
 
       <div className="grid md:grid-cols-2 gap-5">
