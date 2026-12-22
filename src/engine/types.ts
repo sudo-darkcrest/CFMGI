@@ -207,9 +207,29 @@ export interface Coach {
   boosts?: { id: string; season: number }[];
   /** let the agent spend the coach's money at the end of each season */
   autoLife?: boolean;
+  /** head coach of this pro team (index into PRO_TEAMS); teamId is null then */
+  pro?: number;
+  /** record as a pro head coach */
+  proRecord?: { w: number; l: number; titles: number; from?: string };
 }
 
 export type CareerMode = 'coach' | 'program';
+
+export interface ProTeamState {
+  rating: number;
+  w: number; l: number; pf: number; pa: number;
+  /** all-time */
+  allW: number; allL: number; titles: number;
+}
+export interface ProGame { week: number; h: number; a: number; hs?: number; as?: number }
+export interface ProState {
+  season: number;
+  teams: ProTeamState[];
+  games: ProGame[];
+  /** this season's playoff results, in order */
+  playoffs: { round: string; w: number; l: number; ws: number; ls: number }[];
+  champions: { season: number; team: number; runnerUp: number; score: string; coach?: string }[];
+}
 
 /** one effect of a story choice */
 export interface StoryFx {
@@ -273,6 +293,8 @@ export interface League {
   userCoachId: number;
   /** press conferences and off-field events */
   story?: StoryState;
+  /** the professional league */
+  pro?: ProState;
   settings: LeagueSettings;
   divisions: Division[];
   conferences: Conference[];
@@ -506,8 +528,10 @@ export interface Job {
   retire?: boolean;
   /** retiring this offseason: pick one (the first is taken if you don't) */
   successors?: Successor[];
+  /** a pro team wants your coach this offseason */
+  proOffer?: { team: number; salary: number };
   /** every coach who has led your career, oldest first */
-  lineage?: { name: string; from: number; to: number; w: number; l: number; titles: number }[];
+  lineage?: { name: string; from: number; to: number; w: number; l: number; titles: number; pro?: number; coachId?: number }[];
 }
 
 export interface Successor {

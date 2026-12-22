@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { ProLogo } from './ProLeagueScreen';
+import { PRO_TEAMS } from '../../data/balance';
 import { ACHIEVEMENTS, AWARD_NAMES, RECORD_STATS, STAT_NAMES, type StatKey } from '../../data/balance';
 import { allTime, coachCareers, opponents, type CoachCareer } from '../../engine/history';
 import type { League, RecEntry } from '../../engine/types';
@@ -87,13 +89,23 @@ function Career({ lg }: { lg: League }) {
       {!!lg.job.lineage?.length && (
         <Section title="Coaching line" right={<span className="text-xs text-slate-400">Every coach of your career, oldest first</span>}>
           <ul className="text-sm space-y-1">
-            {lg.job.lineage.map((x, i) => <li key={i}><b>{x.name}</b> <span className="text-slate-400">{x.from}-{x.to}</span> · {x.w}-{x.l}{x.titles ? ` · ${x.titles} title${x.titles > 1 ? 's' : ''}` : ''}</li>)}
+            {lg.job.lineage.map((x, i) => <li key={i}><b>{x.name}</b> <span className="text-slate-400">{x.from}-{x.to}</span> · {x.w}-{x.l}{x.titles ? ` · ${x.titles} title${x.titles > 1 ? 's' : ''}` : ''}{x.pro !== undefined && <ProLine lg={lg} pro={x.pro} coachId={x.coachId} />}</li>)}
             {me && <li><b className="text-accent">{me.first} {me.last}</b> <span className="text-slate-400">{lg.job.lineage[lg.job.lineage.length - 1].to + 1}-now</span></li>}
           </ul>
         </Section>
       )}
       {me && <p className="text-xs text-slate-500">Coach {me.first} {me.last}, age {me.age}, level {me.level}.</p>}
     </div>
+  );
+}
+
+/** a former coach of yours who went pro: where he is now */
+function ProLine({ lg, pro, coachId }: { lg: League; pro: number; coachId?: number }) {
+  const c = lg.coaches.find(x => x.id === coachId);
+  return (
+    <span className="inline-flex items-center gap-1 ml-2 text-slate-300">· went pro: <ProLogo i={pro} size={18} /> {PRO_TEAMS[pro]}
+      {c?.proRecord ? <span className="text-slate-400"> ({c.pro === pro ? 'now ' : ''}{c.proRecord.w}-{c.proRecord.l} in the pros{c.proRecord.titles ? `, ${c.proRecord.titles} pro title${c.proRecord.titles > 1 ? 's' : ''}` : ''})</span> : null}
+    </span>
   );
 }
 

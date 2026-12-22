@@ -554,11 +554,14 @@ export function coachingCarousel(lg: League, rng: Rng, recs: Map<number, TeamRec
     if (t.id === me) continue;
     const hc = hcOf(lg, t.id);
     const r = recs.get(t.id);
-    if (hc && hc.age >= JOB.cpuRetireAge) {
+    if (!hc) {
+      // the coach left (to the pros): fill the job
+      if (t.divisionId === lg.teams[me - 1].divisionId) leagueLines.push(`${t.school} must replace its head coach, who left for the pro league.`);
+    } else if (hc.age >= JOB.cpuRetireAge) {
       hc.teamId = null;
       lg.coaches = lg.coaches.filter(c => c !== hc);
       if (t.divisionId === lg.teams[me - 1].divisionId) leagueLines.push(`${t.school}'s ${hc.first} ${hc.last} retired.`);
-    } else if (hc && r && r.w <= JOB.cpuFireWins && rng.chance(JOB.cpuFireChance)) {
+    } else if (r && r.w <= JOB.cpuFireWins && rng.chance(JOB.cpuFireChance)) {
       hc.teamId = null;
       if (t.divisionId === lg.teams[me - 1].divisionId) leagueLines.push(`${t.school} fired ${hc.first} ${hc.last} after a ${r.w}-${r.l} season.`);
     } else continue;
@@ -581,13 +584,13 @@ export function coachingCarousel(lg: League, rng: Rng, recs: Map<number, TeamRec
       lg.staff = lg.staff.filter(x => x !== coord);
       if (t.divisionId === lg.teams[me - 1].divisionId) leagueLines.push(`${t.school} hired ${from.school} coordinator ${coord.first} ${coord.last} as head coach.`);
     } else {
-      const free = lg.coaches.find(c => c.teamId === null && c.role === 'HC' && !c.isUser && Math.abs(c.prestige - t.prestige) < 25);
+      const free = lg.coaches.find(c => c.teamId === null && c.pro === undefined && c.role === 'HC' && !c.isUser && Math.abs(c.prestige - t.prestige) < 25);
       if (free) free.teamId = t.id; else lg.coaches.push(newCoach(lg, t.id, t.prestige));
     }
   }
   invalidateStaff();
   // keep the free coach pool from growing forever
-  const free = lg.coaches.filter(c => c.teamId === null && !c.isUser);
+  const free = lg.coaches.filter(c => c.teamId === null && c.pro === undefined && !c.isUser);
   if (free.length > 60) { const drop = new Set(free.slice(0, free.length - 60)); lg.coaches = lg.coaches.filter(c => !drop.has(c)); }
 
   // other schools try to hire your assistants away

@@ -1,7 +1,7 @@
 // Coach retirement: the user's coach retires (by choice from RETIRE.minAge, or at RETIRE.forcedAge) and a successor
 // takes over the same school, so the career goes on. Program mode works the same way.
 
-import { COACH, RETIRE, STAFF_ROLES } from '../data/balance';
+import { COACH, PRO_TEAMS, RETIRE, STAFF_ROLES } from '../data/balance';
 import { FIRST_NAMES, LAST_NAMES, PLACES } from '../data/names';
 import { makeRng } from './rng';
 import { setupUserCoach, userCoach } from './program';
@@ -55,10 +55,13 @@ export function chooseSuccessor(lg: League, i: number): string {
   const lineage = lg.job.lineage ?? [];
   const startedAt = lineage.length ? lineage[lineage.length - 1].to + 1 : (lg.history[0]?.season ?? lg.season);
   const rec = old.record ?? { w: 0, l: 0, titles: 0 };
-  lineage.push({ name: `${old.first} ${old.last}`, from: startedAt, to: lg.season, w: rec.w, l: rec.l, titles: rec.titles });
+  const goingPro = old.pro;
+  lineage.push({ name: `${old.first} ${old.last}`, from: startedAt, to: lg.season, w: rec.w, l: rec.l, titles: rec.titles, ...(goingPro !== undefined ? { pro: goingPro, coachId: old.id } : {}) });
   lg.coachNames ??= {};
   lg.coachNames[old.id] = `${old.first} ${old.last}`;
-  lg.coaches = lg.coaches.filter(c => c !== old);
+  // a coach who took a pro job stays in the league as that team's coach
+  if (goingPro !== undefined) { old.isUser = false; old.teamId = null; }
+  else lg.coaches = lg.coaches.filter(c => c !== old);
 
   let face: number | undefined;
   if (s.kind === 'coordinator' && s.staffId != null) lg.staff = lg.staff.filter(x => x.id !== s.staffId);
@@ -88,7 +91,9 @@ export function chooseSuccessor(lg: League, i: number): string {
   lg.job = { ...lg.job, security: RETIRE.successorSecurity, retire: false, successors: undefined, lineage, fired: false, offers: [] };
   t.newCoach = lg.season;
   invalidateStaff();
-  const text = `${old.first} ${old.last} retired after ${lg.season - startedAt + 1} season${lg.season > startedAt ? 's' : ''} (${rec.w}-${rec.l}). ${c.first} ${c.last} is the new head coach at ${t.school}.`;
+  const text = goingPro !== undefined
+    ? `${old.first} ${old.last} left for the pros (head coach of the ${PRO_TEAMS[goingPro]}) after ${lg.season - startedAt + 1} season${lg.season > startedAt ? 's' : ''} (${rec.w}-${rec.l}). ${c.first} ${c.last} is the new head coach at ${t.school}.`
+    : `${old.first} ${old.last} retired after ${lg.season - startedAt + 1} season${lg.season > startedAt ? 's' : ''} (${rec.w}-${rec.l}). ${c.first} ${c.last} is the new head coach at ${t.school}.`;
   lg.news.push({ season: lg.season, week: lg.week, text, teamIds: [t.id] });
   return text;
 }

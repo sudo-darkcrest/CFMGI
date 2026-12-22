@@ -2,6 +2,7 @@
 // position awards, coach and freshman of the year, All-American and
 // All-Conference teams) and the pro draft.
 
+import { proDraftBoost, proDraftOrder } from './pro';
 import { ALL_TEAM_SLOTS, AWARD_NAMES, DIVISIONS, DRAFT, PRO_TEAMS } from '../data/balance';
 import { clamp, type Rng } from './rng';
 import { SI } from './sim';
@@ -161,16 +162,17 @@ export function draftValue(lg: League, p: Player, rng: Rng): number {
 export function runDraft(lg: League, rng: Rng, pool: Player[]): { mine: string[]; byTeam: Map<number, number> } {
   const graded = pool.map(p => ({ p, v: draftValue(lg, p, rng) })).filter(x => x.v >= 66).sort((a, b) => b.v - a.v)
     .slice(0, DRAFT.rounds * DRAFT.perRound);
-  // pick order: a fresh order of the pro teams each year
-  const order = PRO_TEAMS.map((_, i) => i);
+  // pick order: worst pro record first (a random order if the pro season wasn't played)
+  let order = PRO_TEAMS.map((_, i) => i).slice(0, DRAFT.perRound);
   for (let i = order.length - 1; i > 0; i--) { const j = rng.int(0, i); [order[i], order[j]] = [order[j], order[i]]; }
+  order = proDraftOrder(lg) ?? order;
   const picks: import('./types').DraftPick[] = [];
   const mine: string[] = [];
   const byTeam = new Map<number, number>();
   const prestige = new Map<number, number>();
   graded.forEach((x, i) => {
     const round = Math.floor(i / DRAFT.perRound) + 1, pick = (i % DRAFT.perRound) + 1;
-    const pro = order[i % DRAFT.perRound];
+    const pro = order![i % order!.length];
     picks.push([round, pick, `${x.p.first} ${x.p.last}`, x.p.pos, x.p.teamId, x.p.ovr, pro]);
     byTeam.set(x.p.teamId, (byTeam.get(x.p.teamId) ?? 0) + 1);
     prestige.set(x.p.teamId, (prestige.get(x.p.teamId) ?? 0) + (round === 1 ? DRAFT.prestigeFirstRound : DRAFT.prestigePerPick));
@@ -187,6 +189,7 @@ export function runDraft(lg: League, rng: Rng, pool: Player[]): { mine: string[]
     const d = DIVISIONS[t.divisionId - 1];
     t.prestige = Math.round(clamp(t.prestige + Math.min(DRAFT.prestigeCap, v), d.prestige[0], d.prestige[1]));
   }
+  proDraftBoost(lg, picks.map(p => ({ ovr: p[5], pro: p[6] })));
   lg.drafts.push({ season: lg.season, picks });
   if (lg.drafts.length > 400) lg.drafts.shift();
   return { mine, byTeam };

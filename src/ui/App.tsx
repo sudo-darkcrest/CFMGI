@@ -13,6 +13,7 @@ import { LeagueScreen } from './screens/LeagueScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { ScheduleScreen } from './screens/ScheduleScreen';
 import { StandingsScreen } from './screens/StandingsScreen';
+import { ProLeagueScreen } from './screens/ProLeagueScreen';
 import { RankingsScreen } from './screens/RankingsScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { BoxScoreModal, WeekReportModal } from './components/Games';
@@ -43,6 +44,7 @@ const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: 'rankings', label: 'Top 25', icon: 'top25' },
   { screen: 'postseason', label: 'Bowls & Playoffs', icon: 'trophy' },
   { screen: 'awards', label: 'Awards & Draft', icon: 'medal' },
+  { screen: 'pro', label: 'Pro League', icon: 'star' },
   { screen: 'stats', label: 'Stats', icon: 'stats' },
   { screen: 'depth', label: 'Depth Chart', icon: 'depth' },
   { screen: 'practice', label: 'Practice', icon: 'practice' },
@@ -89,7 +91,7 @@ function Sidebar() {
           );
         })}
       </nav>
-      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 10 · Injuries, retirement, stories, weather &amp; more</div>
+      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 11 · The pro league</div>
     </aside>
   );
 }
@@ -195,6 +197,7 @@ export function App() {
           {screen === 'roster' && <RosterScreen />}
           {screen === 'schedule' && <ScheduleScreen />}
           {screen === 'standings' && <StandingsScreen />}
+          {screen === 'pro' && <ProLeagueScreen />}
           {screen === 'rankings' && <RankingsScreen />}
           {screen === 'stats' && <StatsScreen />}
           {screen === 'team' && <TeamScreen />}

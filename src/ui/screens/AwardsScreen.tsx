@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ProLogo } from './ProLeagueScreen';
 import { ALL_TEAM_SLOTS, AWARD_NAMES, PRO_TEAMS } from '../../data/balance';
 import { poyRace } from '../../engine/awards';
 import { records } from '../../engine/season';
@@ -131,7 +132,7 @@ export function AwardsScreen() {
                     <tr key={`${round}-${pick}`} className={teamId === lg.userTeamId ? 'bg-accent/10' : ''}>
                       <td className="text-slate-400 whitespace-nowrap">R{round} #{pick}</td><td className="font-semibold">{name}</td><td>{pos}</td>
                       <td><span className="flex items-center gap-2"><Logo team={lg.teams[teamId - 1]} size={16} />{lg.teams[teamId - 1].school}</span></td>
-                      <td className="text-right">{ovr}</td><td className="text-sm text-slate-300">{PRO_TEAMS[pro]}</td>
+                      <td className="text-right">{ovr}</td><td className="text-sm text-slate-300"><span className="flex items-center gap-1.5"><ProLogo i={pro} size={20} />{PRO_TEAMS[pro]}</span></td>
                     </tr>
                   ))}</tbody>
                 </table>

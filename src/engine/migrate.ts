@@ -1,6 +1,7 @@
 import { CONFERENCE_NAMES, OLD_CONFERENCE_NAMES, confAbbr } from '../data/names';
 // Upgrades saves from older versions of the game so nobody loses a career.
 
+import { initPro } from './pro';
 import { COACH, SAVE_VERSION } from '../data/balance';
 import { startSeason } from './season';
 import { generateClass } from './recruiting';
@@ -95,6 +96,11 @@ export function migrate(lg: League): League {
     const c = lg.coaches.find(x => x.id === lg.userCoachId);
     if (c) c.perkPts = (c.perkPts ?? 0) + Math.max(0, c.level - 1) * (COACH.pointsPerLevel - 1) + (c.record?.titles ?? 0) * COACH.pointsPerTitle;
     lg.version = 10;
+  }
+  if (lg.version < 11) {
+    // the professional league: 40 teams, their coaches and a season in progress
+    if (!lg.pro) initPro(lg);
+    lg.version = 11;
   }
   lg.version = SAVE_VERSION;
   return lg;

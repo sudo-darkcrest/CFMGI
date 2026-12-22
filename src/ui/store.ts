@@ -18,7 +18,7 @@ import { assignUniqueMascots } from './components/common';
 /** Every school gets its own mascot drawing (uploaded logos are kept). */
 function applyMascotArt(lg: League) { assignUniqueMascots(lg.teams); }
 
-export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal' | 'history' | 'editor' | 'academy' | 'lifestyle';
+export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal' | 'history' | 'editor' | 'academy' | 'lifestyle' | 'pro';
 
 interface State {
   screen: Screen;

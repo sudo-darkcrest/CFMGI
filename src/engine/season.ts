@@ -14,6 +14,8 @@ import { runMoves } from './divisionMove';
 import { healAll, healWeek, injuryWeek } from './injuries';
 import { checkRetirement, chooseSuccessor } from './retirement';
 import { resolvePending, storySeasonStart, storyWeek } from './story';
+import { proCoachMoves, proNewSeason, proWeek } from './pro';
+import { PRO } from '../data/balance';
 import { classRank, classScores, earlySigning, generateClass, recruitWeek, signingDay } from './recruiting';
 import { rosterOf, teamRatings } from './team';
 import { academicPrestige, campMult, clearEffectCache, staffWeek } from './staff';
@@ -100,6 +102,7 @@ export function startSeason(lg: League): void {
   storySeasonStart(lg);
   runMoves(lg, rng);
   buildSchedule(lg, rng);
+  proNewSeason(lg, proRng(lg, 0));
   lg.week = 1;
   lg.phase = 'preseason';
   lg.polls = [lg.divisions.map(d => computePoll(lg, d.id, 0))];
@@ -113,6 +116,9 @@ export function startSeason(lg: League): void {
   lg.news.push({ season: lg.season, week: 0, text: `The ${lg.season} season is about to begin.`, teamIds: [] });
   trimNews(lg);
 }
+
+/** the pro league draws from its own random stream so it never changes college results */
+const proRng = (lg: League, step: number) => makeRng((Math.imul(lg.seed ^ 0x2545f491, 31) + lg.season * 1009 + step * 7919) >>> 0);
 
 function trimNews(lg: League) { if (lg.news.length > 200) lg.news.splice(0, lg.news.length - 200); }
 
@@ -165,6 +171,7 @@ export function advanceWeek(lg: League): WeekReport {
   const healed = healWeek(lg);
   const hurt = injuryWeek(lg, rng, games);
   const stories = storyWeek(lg, rng, games);
+  const proNews = proWeek(lg, proRng(lg, week), week);
   practiceWeek(lg, rng);
   academyPractice(lg, DEVELOP.practiceXp * (0.75 + lg.teams[lg.userTeamId - 1].facilities.practice / 20));
   const me = lg.userTeamId;
@@ -180,7 +187,7 @@ export function advanceWeek(lg: League): WeekReport {
   const buildBefore = lg.build?.fac;
   weeklyFinance(lg, week, recs, spent, rng);
   lg.polls.push(lg.divisions.map(d => computePoll(lg, d.id, week, recs)));
-  const headlines: string[] = [];
+  const headlines: string[] = [...proNews];
   const name = (id: number) => lg.teams[id - 1].school;
   const rk = (id: number) => { const t = lg.teams[id - 1]; const i = before?.[t.divisionId - 1]?.indexOf(id) ?? -1; return i >= 0 ? i + 1 : null; };
 
@@ -369,6 +376,7 @@ function carousel(lg: League, rng: Rng): WeekReport {
   const last = lg.history[lg.history.length - 1];
   const scores = classScores(lg);
   const review = seasonReview(lg, rng, rec, !!last?.user.confChamp, last?.user.finalRank ?? null, classRank(lg, me, scores));
+  const proMoves = proCoachMoves(lg, proRng(lg, 50), recs);
   const c = coachingCarousel(lg, rng, recs);
   const retiring = checkRetirement(lg);
   const built = autoBuildIfOn(lg);
@@ -381,10 +389,11 @@ function carousel(lg: League, rng: Rng): WeekReport {
     ...(retiring.length ? [{ title: 'Retirement', lines: retiring }] : []),
     { title: 'Your staff', lines: c.staff.length ? c.staff : ['No changes.'] },
     ...(c.league.length ? [{ title: 'Around your division', lines: c.league }] : []),
+    ...(proMoves.length ? [{ title: 'Pro league coaching changes', lines: proMoves.slice(0, 12) }] : []),
   ];
   return {
     week: 0, title: 'Coaching carousel',
-    headlines: [...(lg.job.successors ? [retiring[0]] : []), review.fired ? 'You were fired. Choose a new job on the Job screen.' : `${lg.settings.careerMode === 'program' ? 'Fan confidence' : 'Job security'}: ${job.security}/100. Departures are next.`],
+    headlines: [...(lg.job.proOffer ? [proMoves.find(x => x.includes('want your coach'))!] : []), ...(lg.job.successors ? [retiring[0]] : []), review.fired ? 'You were fired. Choose a new job on the Job screen.' : `${lg.settings.careerMode === 'program' ? 'Fan confidence' : 'Job security'}: ${job.security}/100. Departures are next.`],
     sections,
   };
 }
@@ -396,6 +405,8 @@ function autoBuildIfOn(lg: League): string | null {
 function departures(lg: League, rng: Rng): WeekReport {
   const season = lg.season;
   const left = resolveStaffOffers(lg);
+  // the pro season must be finished before its draft
+  if (lg.pro && !lg.pro.playoffs.length) for (let w = 1; w <= PRO.weeks; w++) proWeek(lg, proRng(lg, w), w);
   // one last week of recruiting before the dead period
   recruitWeek(lg, rng, 16);
   seasonRecords(lg);

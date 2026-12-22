@@ -248,6 +248,18 @@
   {
    "asset_id": "0320ee76-20d4-4800-9949-ba19cd5ac785",
    "label": "event: big play"
+  },
+  {
+   "asset_id": "b0734ddd-8887-4f2e-a484-50a0bdb2da73",
+   "label": "pro team logos 0-15 (public/pro)"
+  },
+  {
+   "asset_id": "ce381ba3-c499-42b0-8ddb-e80062cda86b",
+   "label": "pro team logos 16-31 (public/pro)"
+  },
+  {
+   "asset_id": "318c175d-758d-48cd-83a8-425d60b0e30e",
+   "label": "pro team logos 32-39 + 8 spares 40-47 (public/pro)"
   }
  ]
 }

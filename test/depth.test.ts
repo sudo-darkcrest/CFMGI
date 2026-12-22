@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DRAFT } from '../src/data/balance';
 import { newLeague } from '../src/gen/league';
 import { advanceWeek, newSeason } from '../src/engine/season';
 import { migrate } from '../src/engine/migrate';
@@ -44,7 +45,7 @@ describe('depth layer', () => {
   it('runs the draft and the transfer portal in the offseason', () => {
     advanceWeek(lg); // coaching carousel
     advanceWeek(lg); // departures and draft, portal opens
-    expect(lg.drafts[0].picks).toHaveLength(224);
+    expect(lg.drafts[0].picks).toHaveLength(DRAFT.rounds * DRAFT.perRound);
     expect(lg.portal.entries.length).toBeGreaterThan(100);
     const target = lg.portal.entries.find(e => e.from !== lg.userTeamId)!;
     expect(portalAction(lg, target.pid, 'offer')).toContain('Offered');

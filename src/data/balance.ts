@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -652,7 +652,7 @@ export const BOWLS: { name: string; site: string }[] = [
   { name: 'Seashell Bowl', site: 'Orange Bluff' }, { name: 'Lantern Harbor Bowl', site: 'Bay Haven' }, { name: 'Frontier Bowl', site: 'Big Sky' },
   { name: 'Gulf Coast Bowl', site: 'Shell Point' }, { name: 'Blue Ridge Bowl', site: 'Ashford' }, { name: 'Canyon Bowl', site: 'Red Rock' },
   { name: 'Lakeshore Bowl', site: 'North Harbor' }, { name: 'Orchard Bowl', site: 'Maple Grove' }, { name: 'Silver State Bowl', site: 'Silver City' },
-  { name: 'Heartland Bowl', site: 'Cedar Plains' }, { name: 'Pioneer Bowl', site: 'Westbrook' }, { name: 'Riverboat Bowl', site: 'Delta Point' },
+  { name: 'Heartland Bowl', site: 'Cedar Plains' }, { name: 'Crown Bowl', site: 'Westbrook' }, { name: 'Riverboat Bowl', site: 'Delta Point' },
   { name: 'Mesa Ridge Bowl', site: 'San Ramos' }, { name: 'Pine Coast Bowl', site: 'Pine Bluff' }, { name: 'Northern Lights Bowl', site: 'Glacier Bay' },
   { name: 'Ironworks Bowl', site: 'Steel City' }, { name: 'Harvest Bowl', site: 'Amber Fields' }, { name: 'Golden Valley Bowl', site: 'Golden Valley' },
   { name: 'Prairie Star Bowl', site: 'Fort Bravo' }, { name: 'Bluegrass Bowl', site: 'Horse Creek' }, { name: 'Capital City Bowl', site: 'Federal Hill' },
@@ -663,14 +663,124 @@ export const BOWLS: { name: string; site: string }[] = [
   { name: 'Hometown Bowl', site: 'Middletown' },
 ];
 
-/** Fictional pro teams that draft college players. */
+/** Fictional pro teams that draft college players (index = saved id, never reorder; logos in public/pro/pro-NN.webp). */
 export const PRO_TEAMS = [
-  'Metro Hawks', 'Bay City Navigators', 'Capital Guardians', 'Lakeside Storm', 'Desert Vipers', 'Harbor Kings', 'Mountain Rams', 'River City Barons',
-  'Prairie Wolves', 'Steel Town Forge', 'Coastal Sharks', 'Northern Moose', 'Sun Coast Flames', 'Gold Rush Miners', 'Twin Rivers Bison', 'Southern Generals',
-  'Empire Titans', 'Frontier Outlaws', 'Great Lakes Lumberjacks', 'Bluegrass Thoroughbreds', 'Delta Gators', 'Pacific Orcas', 'Midland Stallions', 'Iron Range Bears',
-  'Atlantic Admirals', 'Canyon Coyotes', 'Heartland Harvesters', 'Gulf Pelicans', 'Rocky Ridge Eagles', 'Tidewater Colonials', 'Lone Star Wranglers', 'Evergreen Sasquatch',
+  'Metro Ospreys',
+  'Bay City Navigators',
+  'Capital Sentinels',
+  'Lakeside Squall',
+  'Desert Sidewinders',
+  'Harbor Monarchs',
+  'Mountain Bighorns',
+  'River City Barons',
+  'Prairie Wolves',
+  'Steel Town Forge',
+  'Coastal Hammerheads',
+  'Northern Moose',
+  'Sun Coast Blaze',
+  'Gold Rush Miners',
+  'Twin Rivers Bison',
+  'Southern Marshals',
+  'Empire Colossus',
+  'Frontier Rustlers',
+  'Great Lakes Lumberjacks',
+  'Bluegrass Thoroughbreds',
+  'Delta Gators',
+  'Pacific Orcas',
+  'Midland Comets',
+  'Iron Range Hammers',
+  'Atlantic Admirals',
+  'Canyon Roadrunners',
+  'Heartland Harvesters',
+  'Gulf Herons',
+  'Rocky Ridge Condors',
+  'Tidewater Colonials',
+  'Lone Star Armadillos',
+  'Evergreen Sasquatch',
+  'Copper Valley Scorpions',
+  'Silver Lake Loons',
+  'Granite Peak Mammoths',
+  'Magnolia Mockingbirds',
+  'High Plains Twisters',
+  'Cascade Glaciers',
+  'Ozark Hounds',
+  'Seaboard Schooners',
 ];
-export const DRAFT = { rounds: 7, perRound: 32, prestigePerPick: 0.1, prestigeFirstRound: 0.35, prestigeCap: 2.5 };
+/** abbreviation and colors for each pro team (same order) */
+export const PRO_TEAM_INFO: [string, string, string][] = [
+  ['MOS', '#1e3a8a', '#f97316'],
+  ['BCN', '#0f766e', '#f8fafc'],
+  ['CAP', '#b91c1c', '#cbd5e1'],
+  ['LKS', '#475569', '#e0f2fe'],
+  ['DSW', '#65a30d', '#111827'],
+  ['HMN', '#6b21a8', '#eab308'],
+  ['MBH', '#78350f', '#d6b98c'],
+  ['RCB', '#7f1d1d', '#d4a017'],
+  ['PRW', '#6b7280', '#ca8a04'],
+  ['STF', '#111827', '#f97316'],
+  ['CHH', '#1d4ed8', '#cbd5e1'],
+  ['NMS', '#14532d', '#92400e'],
+  ['SCB', '#dc2626', '#facc15'],
+  ['GRM', '#1f2937', '#d4a017'],
+  ['TRB', '#451a03', '#ea580c'],
+  ['SMA', '#1e3a8a', '#eab308'],
+  ['EMP', '#57534e', '#d4a017'],
+  ['FRR', '#7c2d12', '#dc2626'],
+  ['GLL', '#b91c1c', '#111827'],
+  ['BGT', '#2563eb', '#f8fafc'],
+  ['DGT', '#166534', '#f97316'],
+  ['PAO', '#0f172a', '#22d3ee'],
+  ['MDC', '#6d28d9', '#cbd5e1'],
+  ['IRH', '#64748b', '#be123c'],
+  ['ATA', '#172554', '#d4a017'],
+  ['CRR', '#ea580c', '#0d9488'],
+  ['HHV', '#ca8a04', '#15803d'],
+  ['GHR', '#0ea5e9', '#f8fafc'],
+  ['RRC', '#0a0a0a', '#dc2626'],
+  ['TWC', '#1e3a8a', '#b91c1c'],
+  ['LSA', '#a16207', '#7f1d1d'],
+  ['EVS', '#3f2a14', '#166534'],
+  ['CVS', '#b45309', '#111827'],
+  ['SLL', '#111827', '#e5e7eb'],
+  ['GPM', '#78350f', '#7dd3fc'],
+  ['MAG', '#6b7280', '#ec4899'],
+  ['HPT', '#4c1d95', '#9ca3af'],
+  ['CSG', '#38bdf8', '#f8fafc'],
+  ['OZH', '#9a3412', '#fb923c'],
+  ['SBS', '#1e3a8a', '#fef3c7'],
+];
+/** The pro league: two conferences of 20, each with four divisions of 5. */
+export const PRO_CONFERENCES = ['Vanguard Conference', 'Crown Conference'];
+export const PRO_DIVISIONS: { conf: number; name: string; teams: number[] }[] = [
+  { conf: 0, name: 'Vanguard North', teams: [11, 18, 23, 33, 9] },
+  { conf: 0, name: 'Vanguard East', teams: [2, 16, 24, 29, 39] },
+  { conf: 0, name: 'Vanguard South', teams: [15, 20, 27, 35, 12] },
+  { conf: 0, name: 'Vanguard Central', teams: [0, 7, 19, 38, 3] },
+  { conf: 1, name: 'Crown North', teams: [31, 37, 21, 1, 5] },
+  { conf: 1, name: 'Crown West', teams: [13, 4, 32, 10, 25] },
+  { conf: 1, name: 'Crown Mountain', teams: [6, 28, 34, 17, 14] },
+  { conf: 1, name: 'Crown South', teams: [30, 36, 8, 26, 22] },
+];
+export const PRO = {
+  /** team strength (a rating like team OVR): starting spread, where it drifts back to each year, yearly change */
+  ratingMean: 78, ratingSd: 5, regress: 0.25, yearlySd: 2.5, ratingRange: [62, 96] as [number, number],
+  /** each drafted player adds (ovr - 70) x this to his new team */
+  draftPerOvr: 0.04,
+  /** a head coach's level moves his team (rating points per level above 8) */
+  coachPerLevel: 0.15,
+  /** rating points of home edge, game-to-game swing and average total points */
+  homeEdge: 2, gameSd: 12, avgTotal: 44,
+  weeks: 14,
+  /** coaches: retire at this age; fired after this many wins or fewer (chance) */
+  retireAge: 69, fireWins: 4, fireChance: 0.55,
+  /** chance a pro opening goes to a college head coach (otherwise a pro assistant), and the bar he must clear */
+  collegeHireChance: 0.6, collegeMinLevel: 7,
+  /** your coach gets a pro offer when a job opens and he is at least this level with this win share over 3 seasons */
+  userMinLevel: 8, userMinWinPct: 0.72, userOfferChance: 0.5,
+  /** pro head coach salary, as a multiple of a top college salary */
+  salary: 1.6,
+};
+export const DRAFT = { rounds: 7, perRound: 40, prestigePerPick: 0.1, prestigeFirstRound: 0.35, prestigeCap: 2.5 };
 
 /** Award names (fictional). */
 export const AWARD_NAMES: Record<string, string> = {
