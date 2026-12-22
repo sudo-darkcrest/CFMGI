@@ -145,7 +145,7 @@ export interface Team {
   state: string;
   colors: [string, string];
   /** logo recipe for the generated logo (shape + mark); custom uploads replace it */
-  logo: { shape: number; mark: number; icon?: number; customDataUrl?: string };
+  logo: { shape: number; mark: number; icon?: number; mascot?: number; customDataUrl?: string };
   divisionId: number;
   conferenceId: number;
   /** 1-100 */

@@ -39,12 +39,46 @@ export const ICONS = [
   'M50 22 C72 30 80 46 80 50 C80 54 72 70 50 78 C28 70 20 54 20 50 C20 46 28 30 50 22 Z', // football
 ];
 
-export interface LogoSpec { abbr: string; colors: [string, string]; logo: { shape: number; mark: number; icon?: number } }
+export interface LogoSpec { abbr: string; colors: [string, string]; logo: { shape: number; mark: number; icon?: number; mascot?: number } }
+
+/** Drawn mascot pictures (public/mascots/<file>.webp). Add new ones at the END so saved logos keep their picture. */
+export const MASCOTS: { file: string; label: string }[] = [
+  'Eagle', 'Hawk', 'Falcon', 'Owl', 'Raven', 'Cardinal', 'Rooster', 'Pelican', 'Bulldog', 'Wolf', 'Husky', 'Fox', 'Tiger', 'Lion', 'Panther', 'Bobcat',
+  'Bear', 'Bison', 'Bull', 'Ram', 'Mustang', 'Longhorn', 'Boar', 'Gator', 'Shark', 'Snake', 'Hornet', 'Badger', 'Wolverine', 'Beaver', 'Moose', 'Dragon',
+  'Knight', 'Viking', 'Pirate', 'Spartan', 'Cowboy', 'Miner', 'Lumberjack', 'Wizard', 'Cyclone', 'Lightning', 'Anchor', 'Rocket', 'Griffin', 'Phoenix', 'Buffalo', 'Thunderbird',
+].map(label => ({ label, file: label.toLowerCase() }));
+
+const BASE = import.meta.env.BASE_URL;
+/** Full address, so the picture also shows in downloaded SVG logo sheets. */
+export const mascotUrl = (i: number) => `${typeof location !== 'undefined' ? location.origin : ''}${BASE}mascots/${MASCOTS[i % MASCOTS.length].file}.webp`;
+export const iconUrl = (name: string) => `${BASE}icons/${name}.webp`;
+
+/** The drawn mascot that matches a mascot name ("Iron Mountain Eagles" -> Eagle), if any. */
+export function mascotFor(name: string): number | undefined {
+  const n = name.toLowerCase();
+  const alias: Record<string, string> = { gators: 'gator', alligators: 'gator', crocodiles: 'gator', rattlers: 'snake', cobras: 'snake', vipers: 'snake', bees: 'hornet', yellowjackets: 'hornet',
+    stallions: 'mustang', broncos: 'mustang', colts: 'mustang', horses: 'mustang', steers: 'longhorn', razorbacks: 'boar', hogs: 'boar', cougars: 'panther', pumas: 'panther', jaguars: 'panther',
+    wildcats: 'bobcat', lynx: 'bobcat', bulldogs: 'bulldog', huskies: 'husky', grizzlies: 'bear', bruins: 'bear', buffaloes: 'buffalo', thunder: 'lightning', storm: 'cyclone', tornadoes: 'cyclone',
+    sailors: 'anchor', mariners: 'anchor', buccaneers: 'pirate', raiders: 'pirate', warriors: 'spartan', trojans: 'spartan', titans: 'spartan', knights: 'knight', crusaders: 'knight', miners: 'miner', prospectors: 'miner',
+    wolves: 'wolf', timberwolves: 'wolf', coyotes: 'wolf', redhawks: 'hawk', warhawks: 'hawk', raptors: 'falcon', condors: 'eagle', comets: 'rocket', blaze: 'phoenix',
+    chargers: 'lightning', bandits: 'pirate', marauders: 'pirate', navigators: 'anchor', voyagers: 'anchor', explorers: 'anchor', pioneers: 'cowboy', outlaws: 'cowboy',
+    rangers: 'cowboy', mavericks: 'cowboy', generals: 'knight', cavaliers: 'knight', lancers: 'knight', defenders: 'knight', guardians: 'knight', sentinels: 'knight',
+    gladiators: 'spartan', sabercats: 'tiger', javelinas: 'boar' };
+  for (const w of n.split(/\s+/).reverse()) {
+    const key = alias[w] ?? w.replace(/(es|s)$/, '');
+    const i = MASCOTS.findIndex(m => m.file === key || m.file === w.replace(/s$/, ''));
+    if (i >= 0) return i;
+  }
+  return undefined;
+}
 
 /** The inside of a generated logo's 100x100 SVG, as markup (also used for the downloadable logo sheet). */
 export function logoMarkup(t: LogoSpec): string {
   const [c1, c2] = t.colors;
   let out = `<path d="${SHAPES[t.logo.shape % SHAPES.length]}" fill="${c1}" stroke="${c2}" stroke-width="6"/>`;
+  if (t.logo.mascot != null && t.logo.mascot >= 0) {
+    return out + `<image href="${mascotUrl(t.logo.mascot)}" x="14" y="14" width="72" height="72" preserveAspectRatio="xMidYMid meet"/>`;
+  }
   if (t.logo.icon != null && t.logo.icon >= 0) {
     out += `<path d="${ICONS[t.logo.icon % ICONS.length]}" fill="${c2}" transform="translate(50 50) scale(0.78) translate(-50 -50)"/>`;
     return out;

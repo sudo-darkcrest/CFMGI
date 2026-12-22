@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useGame, type Screen } from './store';
-import { Logo } from './components/common';
+import { iconUrl, Logo } from './components/common';
 import { PlayerModal } from './components/PlayerModal';
 import { TitleScreen } from './screens/TitleScreen';
 import { NewGameScreen } from './screens/NewGameScreen';
@@ -33,28 +33,28 @@ import { TutorialCard } from './components/Tutorial';
 import { useCsvHover } from './components/CsvTool';
 
 const NAV: { screen: Screen; label: string; icon: string }[] = [
-  { screen: 'dashboard', label: "Coach's Office", icon: '🏈' },
-  { screen: 'roster', label: 'Roster', icon: '📋' },
-  { screen: 'schedule', label: 'Schedule', icon: '📅' },
-  { screen: 'standings', label: 'Standings', icon: '📊' },
-  { screen: 'rankings', label: 'Top 25', icon: '📶' },
-  { screen: 'postseason', label: 'Bowls & Playoffs', icon: '🏆' },
-  { screen: 'awards', label: 'Awards & Draft', icon: '🏅' },
-  { screen: 'stats', label: 'Stats', icon: '📈' },
-  { screen: 'depth', label: 'Depth Chart', icon: '🧩' },
-  { screen: 'practice', label: 'Practice', icon: '🏋️' },
-  { screen: 'recruiting', label: 'Recruiting', icon: '🎯' },
-  { screen: 'portal', label: 'Transfer Portal', icon: '🔄' },
-  { screen: 'academy', label: 'Player Academy', icon: '🎓' },
-  { screen: 'playbook', label: 'Playbook', icon: '📖' },
-  { screen: 'staff', label: 'Staff', icon: '🧢' },
-  { screen: 'facilities', label: 'Facilities', icon: '🏗️' },
-  { screen: 'finances', label: 'Finances', icon: '💰' },
-  { screen: 'job', label: 'Job & Goals', icon: '📝' },
-  { screen: 'history', label: 'History & Records', icon: '📜' },
-  { screen: 'league', label: 'League', icon: '🏟️' },
-  { screen: 'editor', label: 'League Editor', icon: '✏️' },
-  { screen: 'settings', label: 'Settings', icon: '⚙️' },
+  { screen: 'dashboard', label: "Coach's Office", icon: 'football' },
+  { screen: 'roster', label: 'Roster', icon: 'roster' },
+  { screen: 'schedule', label: 'Schedule', icon: 'schedule' },
+  { screen: 'standings', label: 'Standings', icon: 'standings' },
+  { screen: 'rankings', label: 'Top 25', icon: 'top25' },
+  { screen: 'postseason', label: 'Bowls & Playoffs', icon: 'trophy' },
+  { screen: 'awards', label: 'Awards & Draft', icon: 'medal' },
+  { screen: 'stats', label: 'Stats', icon: 'stats' },
+  { screen: 'depth', label: 'Depth Chart', icon: 'depth' },
+  { screen: 'practice', label: 'Practice', icon: 'practice' },
+  { screen: 'recruiting', label: 'Recruiting', icon: 'recruiting' },
+  { screen: 'portal', label: 'Transfer Portal', icon: 'portal' },
+  { screen: 'academy', label: 'Player Academy', icon: 'academy' },
+  { screen: 'playbook', label: 'Playbook', icon: 'playbook' },
+  { screen: 'staff', label: 'Staff', icon: 'staff' },
+  { screen: 'facilities', label: 'Facilities', icon: 'facilities' },
+  { screen: 'finances', label: 'Finances', icon: 'finances' },
+  { screen: 'job', label: 'Job & Goals', icon: 'contract' },
+  { screen: 'history', label: 'History & Records', icon: 'history' },
+  { screen: 'league', label: 'League', icon: 'league' },
+  { screen: 'editor', label: 'League Editor', icon: 'editor' },
+  { screen: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
 function Sidebar() {
@@ -80,12 +80,12 @@ function Sidebar() {
           return (
             <button key={n.screen} onClick={() => go(n.screen)}
               className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left ${active ? 'bg-panel2 text-white border-l-4 border-accent' : 'text-slate-300 hover:bg-panel2 border-l-4 border-transparent'}`}>
-              <span aria-hidden>{n.icon}</span>{n.label}
+              <img src={iconUrl(n.icon)} alt="" aria-hidden width={22} height={22} className="shrink-0" />{n.label}
             </button>
           );
         })}
       </nav>
-      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Milestone 7 · History & polish</div>
+      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 8 · Academy & custom schools</div>
     </aside>
   );
 }

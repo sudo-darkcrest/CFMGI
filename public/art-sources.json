@@ -1,0 +1,7 @@
+{ "tool": "SpriteCook", "sheets": [
+  { "asset_id": "898b61ab-4d51-494a-ad27-fa3cb776f27c", "label": "menu icons 1 (gemini-nano-banana-2.1)" },
+  { "asset_id": "45ed89ef-398a-40b3-9d17-abafb8f6b55f", "label": "menu icons 2 (gpt-image-2 low)" },
+  { "asset_id": "8b8e147a-9553-4a9c-838b-d0c58420d492", "label": "mascots 1-16 birds, dogs, cats" },
+  { "asset_id": "aff743be-5113-425c-bd26-02ef878b2d88", "label": "mascots 17-32 big animals" },
+  { "asset_id": "1626a8c4-1cfd-43ab-ae58-14b87ca11ee3", "label": "mascots 33-48 people, weather, fantasy" }
+] }
