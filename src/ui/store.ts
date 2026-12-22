@@ -11,6 +11,16 @@ import { advanceWeek, pendingUserGame, recordResult, type WeekReport } from '../
 import { gameOf, liveResult, needsUserCall, simLive, startLive, step, type Calls } from '../engine/pbp';
 import type { League, NewGameOptions } from '../engine/types';
 import { registerCustomPlays } from '../engine/customPlays';
+import { mascotFor } from './components/common';
+
+/** Give every school whose mascot has a drawing that drawing as its logo (uploads and picked logos are kept). */
+function applyMascotArt(lg: League) {
+  for (const t of lg.teams) {
+    if (t.logo.customDataUrl || t.logo.mascot != null) continue;
+    const m = mascotFor(t.mascot);
+    if (m != null) t.logo = { shape: 1, mark: 0, mascot: m };
+  }
+}
 
 export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal' | 'history' | 'editor' | 'academy' | 'lifestyle';
 
@@ -176,7 +186,7 @@ export const useGame = create<State>((set, get) => ({
 
   refreshSaves: async () => set({ saves: await listSaves() }),
 
-  createLeague: opts => newLeague(opts),
+  createLeague: opts => { const lg = newLeague(opts); applyMascotArt(lg); return lg; },
 
   startCareer: async (lg, teamId) => {
     if (teamId !== lg.userTeamId) setUserTeam(lg, teamId);
@@ -188,6 +198,8 @@ export const useGame = create<State>((set, get) => ({
   open: async id => {
     const lg = await loadLeague(id);
     if (lg) registerCustomPlays(lg);
+    // saves started before mascot drawings were on by default: turn them on once
+    if (lg && !lg.teams.some(t => t.logo.mascot != null)) applyMascotArt(lg);
     set({ league: lg, screen: 'dashboard', rev: get().rev + 1, sync: 'idle', syncMsg: '' });
   },
 
