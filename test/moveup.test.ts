@@ -61,22 +61,31 @@ describe('moving up a division', () => {
 });
 
 describe('dropping down a division', () => {
-  it('the worst schools drop when a division is too big, and your school gets a warning first', () => {
+  it('a losing school drops only by trading places with a school that earned a move up', () => {
     const lg = newLeague(opts(34));
-    // grow Division II past its normal size
-    const ups = lg.teams.filter(t => t.divisionId === 3 && t.id !== lg.userTeamId).slice(0, 3);
-    const d2conf = lg.conferences.find(c => c.divisionId === 2)!;
-    for (const t of ups) { lg.conferences[t.conferenceId - 1].teamIds = lg.conferences[t.conferenceId - 1].teamIds.filter(x => x !== t.id); d2conf.teamIds.push(t.id); t.divisionId = 2; t.conferenceId = d2conf.id; t.movedUp = lg.season; }
-    const me = lg.teams.find(t => t.divisionId === 2 && !ups.includes(t))!;
+    const me = lg.teams.find(t => t.divisionId === 2 && t.id !== lg.userTeamId)!;
     lg.userTeamId = me.id;
     me.prestige = 12;
     lg.teamSeasons[me.id] = [[lg.season - 2, 2, 10, 1, 7, 100, 300, 0, 0, 1, ''], [lg.season - 1, 3, 9, 1, 7, 100, 300, 0, 0, 1, '']] as never;
     expect(dropWarning(lg, me).level).toBe('watch');
     lg.teamSeasons[me.id] = [1, 2, 3, 4].map(s => [lg.season - 5 + s, 1, 11, 0, 8, 100, 400, 0, 0, 1, ''] as never);
     expect(dropWarning(lg, me).level).toBe('danger');
+    // nobody below is ready: no drop
     runMoves(lg, makeRng(3));
+    expect(me.divisionId).toBe(2);
+    // a Division III school earns its move: it takes my place, I take its place
+    const myConf = me.conferenceId;
+    const riser = lg.teams.find(t => t.divisionId === 3)!;
+    const riserConf = riser.conferenceId;
+    makeEligible(lg, riser);
+    const d2 = lg.teams.filter(t => t.divisionId === 2).length, d3 = lg.teams.filter(t => t.divisionId === 3).length;
+    for (let i = 0; i < 30 && riser.divisionId === 3; i++) runMoves(lg, makeRng(100 + i));
+    expect(riser.divisionId).toBe(2);
+    expect(riser.conferenceId).toBe(myConf);
     expect(me.divisionId).toBe(3);
+    expect(me.conferenceId).toBe(riserConf);
+    expect(lg.teams.filter(t => t.divisionId === 2).length).toBe(d2);
+    expect(lg.teams.filter(t => t.divisionId === 3).length).toBe(d3);
     expect(dropWarning(lg, me).level).toBe('');
-    expect(lg.teams.filter(t => t.divisionId === 2).length).toBeLessThanOrEqual(122);
   });
 });

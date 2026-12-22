@@ -8,6 +8,7 @@ import { clamp, type Rng } from './rng';
 import { fmtMoney } from './team';
 import type { Conference, League, Team } from './types';
 import { hcSalary } from './program';
+import { regionOf } from './recruiting';
 
 export interface MoveCheck { label: string; ok: boolean; have: string; need: string }
 export interface MoveStatus { target: number | null; checks: MoveCheck[]; ok: boolean; divisionFee: number; conferenceFee: number; conferences: Conference[] }
@@ -20,12 +21,24 @@ function countingSeasons(lg: League, t: Team, years: number) {
   return rows.slice(-years);
 }
 
-/** Conferences in the division above that have room for one more school. */
+/** How well a school fits a conference: the share of its schools in the same region (0-1). */
+export const regionFit = (lg: League, t: Team, c: Conference) =>
+  c.teamIds.filter(id => id !== t.id && regionOf(lg.teams[id - 1].state) === regionOf(t.state)).length / Math.max(1, c.teamIds.length);
+
+/** The school in this conference that would trade places with a riser: the worst one in danger of dropping. */
+export function swapPartner(lg: League, c: Conference): Team | null {
+  return c.teamIds.map(id => lg.teams[id - 1]).map(t => ({ t, r: dropRisk(lg, t) })).filter(x => x.r.danger && !x.t.pendingMove)
+    .sort((a, b) => a.r.pct - b.r.pct)[0]?.t ?? null;
+}
+
+/** Conferences in the division above that can take this school: ones with room, or ones with a losing school
+ *  that would trade places with it. */
 export function openConferences(lg: League, t: Team): Conference[] {
   const target = t.divisionId - 1;
   if (target < 1) return [];
   const pending = (c: Conference) => lg.teams.filter(x => x.pendingMove === c.id).length;
-  return lg.conferences.filter(c => c.divisionId === target && c.teamIds.length + pending(c) < MOVE_UP.maxConference);
+  return lg.conferences.filter(c => c.divisionId === target && (c.teamIds.length + pending(c) < MOVE_UP.maxConference || (!pending(c) && !!swapPartner(lg, c))))
+    .sort((a, b) => regionFit(lg, t, b) - regionFit(lg, t, a));
 }
 
 /** Everything a school needs to move up, and whether it has it. */
@@ -47,7 +60,7 @@ export function moveStatus(lg: League, t: Team): MoveStatus {
     { label: 'School prestige', ok: t.prestige >= r.prestige, have: `${t.prestige}`, need: `${r.prestige}` },
     { label: 'Stadium level', ok: t.facilities.stadium >= r.stadium, have: `${t.facilities.stadium}`, need: `${r.stadium}` },
     { label: 'Average facility level', ok: facAvg(t) >= r.facilities, have: facAvg(t).toFixed(1), need: `${r.facilities}` },
-    { label: 'A conference with room', ok: conferences.length > 0, have: conferences.length ? `${conferences.length} open` : 'none', need: `fewer than ${MOVE_UP.maxConference} schools` },
+    { label: 'A conference that can take you', ok: conferences.length > 0, have: conferences.length ? `${conferences.length} open` : 'none', need: `room, or a losing school to trade places` },
   ];
   if (t.id === lg.userTeamId) {
     const fees = divisionFee + conferenceFee;
@@ -95,7 +108,7 @@ function moveTeam(lg: League, t: Team, conf: Conference) {
   lg.news.push({ season: lg.season, week: 0, text: `${t.school} move up to ${d.name} and join the ${conf.name}.`, teamIds: [t.id] });
 }
 
-/** Is this school in danger of dropping a division? (its record and prestige qualify; it drops if its division is too big) */
+/** Is this school in danger of dropping a division? (it drops only by trading places with a school that earned a move up) */
 export function dropRisk(lg: League, t: Team): { danger: boolean; pct: number; seasons: number } {
   const d = DIVISIONS[t.divisionId - 1];
   if (t.divisionId >= DIVISIONS.length) return { danger: false, pct: 1, seasons: 0 };
@@ -111,71 +124,75 @@ export function dropWarning(lg: League, t: Team): { level: '' | 'watch' | 'dange
   if (t.divisionId >= DIVISIONS.length) return { level: '', text: '' };
   const d = DIVISIONS[t.divisionId - 1];
   const r = dropRisk(lg, t);
-  const size = lg.teams.filter(x => x.divisionId === t.divisionId).length;
   const lowPrestige = t.prestige < (d.prestige as number[])[0] + MOVE_DOWN.prestigeMargin;
-  const crowded = size > d.teams ? `${d.name} has ${size} schools, more than its normal ${d.teams}, so the worst schools drop.` : `Schools only drop when ${d.name} has more than ${d.teams} schools (it has ${size} now).`;
+  const crowded = `You would trade places with a school from ${DIVISIONS[t.divisionId].name} if one earns a move up and picks your conference.`;
   const need = `Win more than ${Math.round(MOVE_DOWN.winPct * 100)}% of your games over ${MOVE_DOWN.years} seasons, or raise your prestige to ${(d.prestige as number[])[0] + MOVE_DOWN.prestigeMargin}, to be safe.`;
   if (r.danger) return { level: 'danger', text: `Your school could drop down a division when the next season starts. You won ${Math.round(r.pct * 100)}% over the last ${MOVE_DOWN.years} seasons. ${crowded} ${need}` };
   if (lowPrestige && r.seasons >= 2 && r.pct < MOVE_DOWN.winPct + 0.1) return { level: 'watch', text: `Warning: if this keeps up your school could drop a division. You've won ${Math.round(r.pct * 100)}% over the last ${r.seasons} season${r.seasons > 1 ? 's' : ''}. ${need}` };
   return { level: '', text: '' };
 }
 
-/** Drop a school one division, into the smallest conference below. */
-function dropTeam(lg: League, t: Team) {
-  const below = t.divisionId + 1;
-  const conf = lg.conferences.filter(c => c.divisionId === below).sort((a, b) => {
-    const near = (c: Conference) => c.teamIds.filter(id => lg.teams[id - 1].state === t.state).length;
-    return a.teamIds.length - b.teamIds.length || near(b) - near(a);
-  })[0];
-  if (!conf) return;
-  const old = lg.conferences[t.conferenceId - 1];
-  old.teamIds = old.teamIds.filter(id => id !== t.id);
-  conf.teamIds.push(t.id);
-  t.conferenceId = conf.id;
-  t.divisionId = below;
-  t.movedUp = lg.season;
-  t.prestige = clamp(t.prestige - MOVE_DOWN.prestigeLoss, 1, 100);
-  const d = DIVISIONS[below - 1];
-  t.budget = Math.round((d.tier === 1 ? 40 : d.tier === 2 ? 8 : 2) * (0.5 + t.prestige / 100) * 1e6 / 10_000) * 10_000;
-  delete t.depth;
-  delete t.pendingMove;
-  lg.news.push({ season: lg.season, week: 0, text: `${t.school} drop down to ${d.name} and join the ${conf.name}.`, teamIds: [t.id] });
+/** Two schools trade places: the riser takes the dropper's conference, the dropper takes the riser's. */
+function swapTeams(lg: League, riser: Team, dropper: Team) {
+  const up = lg.conferences[dropper.conferenceId - 1], down = lg.conferences[riser.conferenceId - 1];
+  const d = DIVISIONS[down.divisionId - 1];
+  moveTeam(lg, riser, up);
+  up.teamIds = up.teamIds.filter(id => id !== dropper.id);
+  down.teamIds.push(dropper.id);
+  dropper.conferenceId = down.id;
+  dropper.divisionId = down.divisionId;
+  dropper.movedUp = lg.season;
+  dropper.prestige = clamp(dropper.prestige - MOVE_DOWN.prestigeLoss, 1, 100);
+  dropper.budget = Math.round((d.tier === 1 ? 40 : d.tier === 2 ? 8 : 2) * (0.5 + dropper.prestige / 100) * 1e6 / 10_000) * 10_000;
+  delete dropper.depth;
+  delete dropper.pendingMove;
+  if (dropper.id === lg.userTeamId && lg.job) lg.job.salary = Math.min(lg.job.salary, hcSalary(dropper));
+  lg.news.push({ season: lg.season, week: 0, text: `${dropper.school} drop down to ${d.name} and take ${riser.school}'s place in the ${down.name}.`, teamIds: [dropper.id, riser.id] });
 }
 
 /** Season start: the user's accepted move happens, and a few strong computer schools move up. */
 export function runMoves(lg: League, rng: Rng) {
   const me = lg.teams[lg.userTeamId - 1];
   const moved: string[] = [];
+  const done = new Set<number>();
+  /** Move a riser into a conference: join if there's room, else trade places with its losing school. */
+  const place = (t: Team, conf: Conference) => {
+    // trade places with a losing school when there is one (keeps division sizes steady), else join if there's room
+    const p0 = swapPartner(lg, conf);
+    const partner = p0 && !done.has(p0.id) ? p0 : null;
+    if (conf.teamIds.length >= MOVE_UP.maxConference && !partner) return false;
+    if (partner) { swapTeams(lg, t, partner); done.add(partner.id); moved.push(partner.school); }
+    else moveTeam(lg, t, conf);
+    done.add(t.id); moved.push(t.school);
+    return true;
+  };
   if (me?.pendingMove) {
-    moveTeam(lg, me, lg.conferences[me.pendingMove - 1]);
-    if (lg.job) lg.job.salary = Math.max(lg.job.salary, hcSalary(me));
-    moved.push(me.school);
+    const conf = lg.conferences[me.pendingMove - 1];
+    if (!place(me, conf)) delete me.pendingMove;
+    if (lg.job && me.divisionId === conf.divisionId) lg.job.salary = Math.max(lg.job.salary, hcSalary(me));
   }
   for (const target of [1, 2]) {
     let n = 0;
     const candidates = lg.teams
-      .filter(t => t.id !== lg.userTeamId && t.divisionId === target + 1 && !moved.includes(t.school))
+      .filter(t => t.id !== lg.userTeamId && t.divisionId === target + 1 && !done.has(t.id))
       .sort((a, b) => b.prestige - a.prestige);
     for (const t of candidates) {
       if (n >= MOVE_UP.cpuPerSeason) break;
       const st = moveStatus(lg, t);
       if (!st.ok || !rng.chance(MOVE_UP.cpuChance)) continue;
-      // join the open conference with the most schools from the same state, else the smallest
-      const near = (c: Conference) => c.teamIds.filter(id => lg.teams[id - 1].state === t.state).length;
-      const conf = [...st.conferences].sort((a, b) => near(b) - near(a) || a.teamIds.length - b.teamIds.length)[0];
-      moveTeam(lg, t, conf);
-      moved.push(t.school);
+      // pick the conference that suits both schools best: a trade with a losing school when one fits,
+      // judged by region for the riser and for the school that would drop into the riser's old conference
+      const oldConf = lg.conferences[t.conferenceId - 1];
+      const score = (c: Conference) => {
+        const partner = swapPartner(lg, c);
+        if (partner && !done.has(partner.id)) return 1 + regionFit(lg, t, c) + regionFit(lg, partner, oldConf);
+        return c.teamIds.length < MOVE_UP.maxConference ? regionFit(lg, t, c) : -1;
+      };
+      const conf = [...st.conferences].sort((a, b) => score(b) - score(a))[0];
+      if (!conf || score(conf) < 0) continue;
+      if (!place(t, conf)) continue;
       n++;
     }
-  }
-  // divisions that grew past their normal size send their worst schools down (yours too)
-  for (let div = 1; div < DIVISIONS.length; div++) {
-    const teams = lg.teams.filter(t => t.divisionId === div && !moved.includes(t.school));
-    const extra = lg.teams.filter(t => t.divisionId === div).length - DIVISIONS[div - 1].teams;
-    if (extra <= 0) continue;
-    const drop = teams.map(t => ({ t, r: dropRisk(lg, t) })).filter(x => x.r.danger).sort((a, b) => a.r.pct - b.r.pct)
-      .slice(0, Math.min(extra, MOVE_DOWN.maxPerSeason));
-    for (const { t } of drop) { dropTeam(lg, t); moved.push(t.school); if (t.id === lg.userTeamId && lg.job) lg.job.salary = Math.min(lg.job.salary, hcSalary(t)); }
   }
   return moved;
 }

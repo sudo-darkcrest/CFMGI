@@ -558,10 +558,10 @@ export const MOVE_UP = {
   prestigeBoost: 3,
 };
 
-/** Dropping down a division. A school drops when its division has grown past its normal size and the school is
- *  one of the worst: under winPct over the last `years` seasons in the division, and prestige under the
- *  division's lowest normal prestige + prestigeMargin. Your school can drop too. */
-export const MOVE_DOWN = { years: 4, winPct: 0.25, prestigeMargin: 15, maxPerSeason: 2, prestigeLoss: 3 };
+/** Dropping down a division (Jay: only as a trade with a school that earned a move up). A school is "in danger" when it won
+ *  under winPct over the last `years` seasons in its division and its prestige is under the division's lowest normal
+ *  prestige + prestigeMargin. A riser picking its conference takes its place, and it takes the riser's. Your school too. */
+export const MOVE_DOWN = { years: 4, winPct: 0.25, prestigeMargin: 15, prestigeLoss: 3 };
 
 export const JOB = {
   start: 60, perWin: 4, goalMet: 10, goalMissed: 8, confTitle: 8, deficit: 8,

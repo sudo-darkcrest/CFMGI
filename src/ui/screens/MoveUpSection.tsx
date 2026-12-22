@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DIVISIONS, MOVE_UP } from '../../data/balance';
-import { applyToMoveUp, moveStatus } from '../../engine/divisionMove';
+import { applyToMoveUp, moveStatus, swapPartner } from '../../engine/divisionMove';
 import { fmtMoney } from '../../engine/team';
 import { Section } from '../components/common';
 import { useGame, useLeague } from '../store';
@@ -45,14 +45,15 @@ export function MoveUpSection() {
           {st.conferences.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <select className="input" value={conf?.id ?? 0} onChange={e => setPick(Number(e.target.value))}>
-                {st.conferences.map(c => <option key={c.id} value={c.id}>{c.name} ({c.teamIds.length} schools)</option>)}
+                {st.conferences.map(c => { const sw = swapPartner(lg, c); return <option key={c.id} value={c.id}>{c.name} ({c.teamIds.length} schools){sw ? `, take ${sw.short}'s place` : ''}</option>; })}
               </select>
               <button className="btn btn-primary" disabled={!st.ok || !offseason || !conf}
                 title={!offseason ? 'Apply in the offseason, after the season is over.' : st.ok ? '' : 'You don\'t meet every requirement yet.'}
                 onClick={() => conf && touch(l => notify(applyToMoveUp(l, conf.id)))}>Apply and pay {fmtMoney(st.divisionFee + st.conferenceFee)}</button>
             </div>
           )}
-          <p className="text-xs text-slate-400">Applications open in the offseason. Computer schools move up too, at most {MOVE_UP.cpuPerSeason} into each division a season. A conference takes up to {MOVE_UP.maxConference} schools.</p>
+          {conf && swapPartner(lg, conf) && <p className="text-xs text-slate-300">{swapPartner(lg, conf)!.school} keeps losing, so you would trade places: you take their spot in the {conf.name} and they drop into your conference.</p>}
+          <p className="text-xs text-slate-400">Applications open in the offseason. Computer schools move up too, at most {MOVE_UP.cpuPerSeason} into each division a season. A conference takes up to {MOVE_UP.maxConference} schools. A losing school only drops when a school from below takes its place.</p>
         </div>
       </div>
     </Section>
