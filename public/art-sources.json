@@ -1,38 +1,153 @@
-{ "tool": "SpriteCook", "sheets": [
-  { "asset_id": "898b61ab-4d51-494a-ad27-fa3cb776f27c", "label": "menu icons 1" },
-  { "asset_id": "45ed89ef-398a-40b3-9d17-abafb8f6b55f", "label": "menu icons 2" },
-  { "asset_id": "8b8e147a-9553-4a9c-838b-d0c58420d492", "label": "mascots 1-16" },
-  { "asset_id": "aff743be-5113-425c-bd26-02ef878b2d88", "label": "mascots 17-32" },
-  { "asset_id": "1626a8c4-1cfd-43ab-ae58-14b87ca11ee3", "label": "mascots 33-48" },
-  { "asset_id": "b2c69127-6b57-44a5-9c93-139b6450a03a", "label": "mascots 49-64" },
-  { "asset_id": "6f8c233d-36a3-4b6e-bf64-dc272727bc05", "label": "mascots 65-80" },
-  { "asset_id": "75ba4d31-28d8-41c3-981b-f245a3eb94ed", "label": "mascots 81-96" },
-  { "asset_id": "f35a187a-b0f9-4912-96ab-70f7c95fa0b3", "label": "mascots 97-112" },
-  { "asset_id": "48ab513c-7490-44fb-ada4-a4b8bd47b425", "label": "mascots 113-128" },
-  { "asset_id": "c947afa2-c3c4-41eb-998e-4b5b953ce4f9", "label": "mascots 129-144" },
-  { "asset_id": "1e28329e-a7e5-4c2f-9c44-d9c28e96d81e", "label": "mascots 145-160" },
-  { "asset_id": "27849afd-5368-4fd0-8a50-4f13a524f6c5", "label": "player faces 48-63" },
-  { "asset_id": "e0fc50e7-2789-4490-9ffd-bba19cae6e10", "label": "player faces 64-79" },
-  { "asset_id": "36de5993-a46d-444a-b29b-4d2d1106bef3", "label": "player faces 80-95" },
-  { "asset_id": "f5a1192c-58b8-494b-993e-4a3049063c48", "label": "coach faces 32-47" },
-  { "asset_id": "8e5c82e8-fe4e-47d0-8966-4006b6b57b39", "label": "coach faces 48-63" },
-  { "asset_id": "ba42f2b8-8f44-4255-b955-1ae134940553", "label": "player faces 0-15" },
-  { "asset_id": "43793b30-b31e-4c16-898d-60fe272eb5dd", "label": "player faces 16-31" },
-  { "asset_id": "01f4328b-0d25-4ffb-8f17-24f7e330b77e", "label": "player faces 32-47" },
-  { "asset_id": "08c0cd31-7980-468d-958e-677c7d009ea3", "label": "coach faces 0-15" },
-  { "asset_id": "171d38fa-603f-4d57-bb7a-f43554b26374", "label": "coach faces 16-31" },
-  { "asset_id": "c6e0e628-606f-464e-ae2e-cb8747d4cd2a", "label": "trophies" },
-  { "asset_id": "eff5201e-3597-4a67-8606-048d2c44a14f", "label": "facility stadium x4" },
-  { "asset_id": "e82a74a2-c70b-4e9f-afc7-a5f67c3f6720", "label": "facility practice x4" },
-  { "asset_id": "6488d79d-f13b-4f92-883d-2aacba33a447", "label": "facility weightRoom x4" },
-  { "asset_id": "bf92f9e3-f9d8-42d8-9530-5a3ce0e32764", "label": "facility training x4" },
-  { "asset_id": "a5dcd6cf-a0c0-4d4d-bbab-425db931a567", "label": "facility film x4" },
-  { "asset_id": "4f0cd9a8-e7b3-488f-b600-198de86b415d", "label": "facility locker x4" },
-  { "asset_id": "ccc70d3d-2fc6-4b45-b42b-21a54dfaa7a3", "label": "facility academic x4" },
-  { "asset_id": "1db5f54c-e6d5-4321-aaa3-d82e28441f2c", "label": "facility nutrition x4" },
-  { "asset_id": "8c7b909a-aa09-4796-b4e1-406910e1ab36", "label": "facility recruitingLounge x4" },
-  { "asset_id": "cb55bc9c-4fbd-4faa-a651-9eef1a9ab4de", "label": "facility dorms x4" },
-  { "asset_id": "4843b5f3-98cb-4c08-af41-c7e6a7011df9", "label": "scene day" },
-  { "asset_id": "99a53c45-a759-434d-b364-bb770f4a187a", "label": "scene night" },
-  { "asset_id": "ff2f0a3f-b66a-4b36-b04c-b85d2abe2edb", "label": "scene snow" }
-] }
+{
+ "tool": "SpriteCook",
+ "sheets": [
+  {
+   "asset_id": "898b61ab-4d51-494a-ad27-fa3cb776f27c",
+   "label": "menu icons 1"
+  },
+  {
+   "asset_id": "45ed89ef-398a-40b3-9d17-abafb8f6b55f",
+   "label": "menu icons 2"
+  },
+  {
+   "asset_id": "8b8e147a-9553-4a9c-838b-d0c58420d492",
+   "label": "mascots 1-16"
+  },
+  {
+   "asset_id": "aff743be-5113-425c-bd26-02ef878b2d88",
+   "label": "mascots 17-32"
+  },
+  {
+   "asset_id": "1626a8c4-1cfd-43ab-ae58-14b87ca11ee3",
+   "label": "mascots 33-48"
+  },
+  {
+   "asset_id": "b2c69127-6b57-44a5-9c93-139b6450a03a",
+   "label": "mascots 49-64"
+  },
+  {
+   "asset_id": "6f8c233d-36a3-4b6e-bf64-dc272727bc05",
+   "label": "mascots 65-80"
+  },
+  {
+   "asset_id": "75ba4d31-28d8-41c3-981b-f245a3eb94ed",
+   "label": "mascots 81-96"
+  },
+  {
+   "asset_id": "f35a187a-b0f9-4912-96ab-70f7c95fa0b3",
+   "label": "mascots 97-112"
+  },
+  {
+   "asset_id": "48ab513c-7490-44fb-ada4-a4b8bd47b425",
+   "label": "mascots 113-128"
+  },
+  {
+   "asset_id": "c947afa2-c3c4-41eb-998e-4b5b953ce4f9",
+   "label": "mascots 129-144"
+  },
+  {
+   "asset_id": "1e28329e-a7e5-4c2f-9c44-d9c28e96d81e",
+   "label": "mascots 145-160"
+  },
+  {
+   "asset_id": "27849afd-5368-4fd0-8a50-4f13a524f6c5",
+   "label": "player faces 48-63"
+  },
+  {
+   "asset_id": "e0fc50e7-2789-4490-9ffd-bba19cae6e10",
+   "label": "player faces 64-79"
+  },
+  {
+   "asset_id": "36de5993-a46d-444a-b29b-4d2d1106bef3",
+   "label": "player faces 80-95"
+  },
+  {
+   "asset_id": "f5a1192c-58b8-494b-993e-4a3049063c48",
+   "label": "coach faces 32-47"
+  },
+  {
+   "asset_id": "8e5c82e8-fe4e-47d0-8966-4006b6b57b39",
+   "label": "coach faces 48-63"
+  },
+  {
+   "asset_id": "ba42f2b8-8f44-4255-b955-1ae134940553",
+   "label": "player faces 0-15"
+  },
+  {
+   "asset_id": "43793b30-b31e-4c16-898d-60fe272eb5dd",
+   "label": "player faces 16-31"
+  },
+  {
+   "asset_id": "01f4328b-0d25-4ffb-8f17-24f7e330b77e",
+   "label": "player faces 32-47"
+  },
+  {
+   "asset_id": "08c0cd31-7980-468d-958e-677c7d009ea3",
+   "label": "coach faces 0-15"
+  },
+  {
+   "asset_id": "171d38fa-603f-4d57-bb7a-f43554b26374",
+   "label": "coach faces 16-31"
+  },
+  {
+   "asset_id": "c6e0e628-606f-464e-ae2e-cb8747d4cd2a",
+   "label": "trophies"
+  },
+  {
+   "asset_id": "eff5201e-3597-4a67-8606-048d2c44a14f",
+   "label": "facility stadium x4"
+  },
+  {
+   "asset_id": "e82a74a2-c70b-4e9f-afc7-a5f67c3f6720",
+   "label": "facility practice x4"
+  },
+  {
+   "asset_id": "6488d79d-f13b-4f92-883d-2aacba33a447",
+   "label": "facility weightRoom x4"
+  },
+  {
+   "asset_id": "bf92f9e3-f9d8-42d8-9530-5a3ce0e32764",
+   "label": "facility training x4"
+  },
+  {
+   "asset_id": "a5dcd6cf-a0c0-4d4d-bbab-425db931a567",
+   "label": "facility film x4"
+  },
+  {
+   "asset_id": "4f0cd9a8-e7b3-488f-b600-198de86b415d",
+   "label": "facility locker x4"
+  },
+  {
+   "asset_id": "ccc70d3d-2fc6-4b45-b42b-21a54dfaa7a3",
+   "label": "facility academic x4"
+  },
+  {
+   "asset_id": "1db5f54c-e6d5-4321-aaa3-d82e28441f2c",
+   "label": "facility nutrition x4"
+  },
+  {
+   "asset_id": "8c7b909a-aa09-4796-b4e1-406910e1ab36",
+   "label": "facility recruitingLounge x4"
+  },
+  {
+   "asset_id": "cb55bc9c-4fbd-4faa-a651-9eef1a9ab4de",
+   "label": "facility dorms x4"
+  },
+  {
+   "asset_id": "4843b5f3-98cb-4c08-af41-c7e6a7011df9",
+   "label": "scene day"
+  },
+  {
+   "asset_id": "99a53c45-a759-434d-b364-bb770f4a187a",
+   "label": "scene night"
+  },
+  {
+   "asset_id": "ff2f0a3f-b66a-4b36-b04c-b85d2abe2edb",
+   "label": "scene snow"
+  },
+  {
+   "asset_id": "b05d91e9-66f1-439d-8436-97002ab2b3ba",
+   "label": "coach life items (public/life)"
+  }
+ ]
+}

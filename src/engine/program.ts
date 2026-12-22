@@ -7,6 +7,7 @@ import {
   DONATIONS, DONATION_EVENTS,
 } from '../data/balance';
 import { FIRST_NAMES, LAST_NAMES, PLACES } from '../data/names';
+import { lifeBonus, payday } from './lifestyle';
 import { clamp, makeRng, type Rng } from './rng';
 import { askingSalary, canHire, genStaff, invalidateStaff, refreshMarket, staffIn, staffOfTeam, staffPayroll, staffPool, staffXp } from './staff';
 import { fmtMoney, teamRatings } from './team';
@@ -146,6 +147,7 @@ export function weeklyFinance(lg: League, week: number, recs: Map<number, TeamRe
   if (week <= 14) {
     earn(lg, 'TV deal', t.budget * FINANCE.tv / 14 * conferenceTvScale(lg, t));
     earn(lg, 'Merchandise', t.budget * FINANCE.merch / 14 * (0.5 + t.prestige / 100));
+    payday(lg);
     earn(lg, 'University support', t.budget * FINANCE.universitySupport / 14 * (1 - t.prestige / 100));
     for (const [k, v] of Object.entries(yearlyCosts(lg, t))) spend(lg, k, v / 14);
   }
@@ -230,7 +232,7 @@ export const coachXpNext = (level: number) => COACH.xpBase + level * COACH.xpPer
 
 export function coachXp(lg: League, xp: number) {
   const c = userCoach(lg);
-  c.xp += Math.round(xp);
+  c.xp += Math.round(xp * (1 + lifeBonus(lg, c, 'xp')));
   while (c.xp >= coachXpNext(c.level)) {
     c.xp -= coachXpNext(c.level);
     c.level++;
@@ -281,7 +283,7 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
   // donors and postseason bonuses
   const wp = rec.w + rec.l ? rec.w / (rec.w + rec.l) : 0.5;
   const pb = c.perks?.programBuilder ?? 0;
-  earn(lg, 'Donors', t.budget * FINANCE.donors * (0.6 + wp * 0.6 + t.fanBase / 250 - 0.2) * (1 + pb * 0.05));
+  earn(lg, 'Donors', t.budget * FINANCE.donors * (0.6 + wp * 0.6 + t.fanBase / 250 - 0.2) * (1 + pb * 0.05 + lifeBonus(lg, c, 'donors')));
   if (confChamp) earn(lg, 'Postseason bonus', t.budget * FINANCE.confTitleBonus);
   if (rank && rank <= 10) earn(lg, 'Postseason bonus', t.budget * FINANCE.top10Bonus);
   if (rank === 1) earn(lg, 'Postseason bonus', t.budget * FINANCE.no1Bonus);
@@ -321,6 +323,8 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
     lines.push(`Season goal "${job.goal.text}": ${met ? `met (+${JOB.goalMet}).` : `missed (-${JOB.goalMissed}).`}`);
   }
   if (confChamp) { delta += JOB.confTitle; lines.push(`Conference champions (+${JOB.confTitle}).`); }
+  const lifeSec = Math.round(lifeBonus(lg, c, 'security'));
+  if (lifeSec) { delta += lifeSec; lines.push(`Your house, wardrobe and media work (+${lifeSec}).`); }
   // money trouble only counts against you if it happened on your watch
   const lost = exp - rev;
   const firstYear = t.newCoach != null && t.newCoach >= lg.season - 1;

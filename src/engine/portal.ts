@@ -10,7 +10,8 @@ import { SI } from './sim';
 import { staffIn } from './staff';
 import { depthChart, fmtMoney, rosterOf, STARTERS } from './team';
 import type { League, Player, PortalEntry, Prospect, Team } from './types';
-import { fitOf, regionOf } from './recruiting';
+import { fitOf, refundNil, regionOf, spendNil } from './recruiting';
+export { refundNil, spendNil };
 
 const userTeam = (lg: League) => lg.teams[lg.userTeamId - 1];
 
@@ -32,17 +33,6 @@ export function nilBlocked(lg: League, amount: number): string {
   if (!nilOn(lg)) return 'NIL is turned off in Settings.';
   if (lg.nil.spent + amount > lg.nil.budget * NIL.overLimit) return 'That would blow way past your NIL budget.';
   return '';
-}
-
-/** Spend NIL money. Anything past the budget comes out of the bank. */
-export function spendNil(lg: League, amount: number) {
-  const before = Math.max(0, lg.nil.budget - lg.nil.spent);
-  lg.nil.spent += amount;
-  const over = Math.max(0, amount - before);
-  if (over > 0) {
-    lg.finance.cash -= over;
-    lg.finance.exp['NIL over budget'] = (lg.finance.exp['NIL over budget'] ?? 0) + over;
-  }
 }
 
 /** Team chemistry penalty (rating points in games) from NIL overspending. */
@@ -239,7 +229,11 @@ export function portalAction(lg: League, pid: number, a: 'scout' | 'offer' | 'ni
     e.offered = true;
     return `Offered ${p.first} ${p.last} a spot.`;
   }
-  if (a === 'withdraw') { e.offered = false; return 'Offer withdrawn.'; }
+  if (a === 'withdraw') {
+    e.offered = false;
+    if (e.nil) { refundNil(lg, e.nil); e.nil = 0; return 'Offer withdrawn. The NIL money is back in your budget.'; }
+    return 'Offer withdrawn.';
+  }
   if (e.nil) return 'You already made him an NIL offer.';
   if (!e.offered) return 'Offer him a spot first.';
   const cost = nilPrice(lg, starsOf(lg, p, e.from));
@@ -278,6 +272,7 @@ export function closePortal(lg: League, rng: Rng): { mine: string[]; lost: strin
     const cpuOk = cpu.team && (taken.get(cpu.team.id) ?? 0) < PORTAL.cpuPerTeam;
     const myV = e.offered && t.roster.length < RECRUIT.rosterMax ? portalAppeal(lg, t, p, e) + 6 + rng.normal(0, 6) : -1;
     const dest = myV > 0 && (!cpuOk || myV >= cpu.v) ? t : cpuOk ? cpu.team! : null;
+    if (e.nil && dest?.id !== me) { refundNil(lg, e.nil); e.nil = 0; } // he went elsewhere: the money was never paid
     if (!dest) {
       // nobody had room: he leaves football
       if (e.from === me) lost.push(`${p.pos} ${p.first} ${p.last} found no new school.`);

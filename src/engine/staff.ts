@@ -7,6 +7,7 @@ import { CPU_ROLES, DIVISIONS, FINANCE, NIL, STAFF, STAFF_ORDER, STAFF_ROLES, ty
 import { FIRST_NAMES, LAST_NAMES } from '../data/names';
 import { clamp, type Rng } from './rng';
 import type { League, Player, Staff, Team } from './types';
+import { lifeBonus } from './lifestyle';
 
 /* ---------------- lookup (cached, the game engine asks every snap) ---------------- */
 
@@ -89,7 +90,7 @@ export function recruitMult(lg: League, team: Team, pos: string): number {
 export function pointsMult(lg: League, team: Team): number {
   const rc = one(lg, team.id, 'RC');
   const hc = lg.coaches.find(c => c.teamId === team.id && c.role === 'HC');
-  return 1 + lift(rc, 'rec') * 0.3 + perk(rc, 'pipeline') * 0.05 + (hc?.perks?.recruiter ?? 0) * 0.05;
+  return 1 + lift(rc, 'rec') * 0.3 + perk(rc, 'pipeline') * 0.05 + (hc?.perks?.recruiter ?? 0) * 0.05 + lifeBonus(lg, hc, 'recruit');
 }
 
 /** Extra weekly scouting hours. */

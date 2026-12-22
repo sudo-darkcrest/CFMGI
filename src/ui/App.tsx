@@ -22,6 +22,7 @@ import { PracticeScreen } from './screens/PracticeScreen';
 import { StaffScreen } from './screens/StaffScreen';
 import { FacilitiesScreen } from './screens/FacilitiesScreen';
 import { FinancesScreen } from './screens/FinancesScreen';
+import { LifestyleScreen } from './screens/LifestyleScreen';
 import { JobScreen } from './screens/JobScreen';
 import { PostseasonScreen } from './screens/PostseasonScreen';
 import { AwardsScreen } from './screens/AwardsScreen';
@@ -51,6 +52,7 @@ const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: 'facilities', label: 'Facilities', icon: 'facilities' },
   { screen: 'finances', label: 'Finances', icon: 'finances' },
   { screen: 'job', label: 'Job & Goals', icon: 'contract' },
+  { screen: 'lifestyle', label: "Coach's Life", icon: 'dynasty' },
   { screen: 'history', label: 'History & Records', icon: 'history' },
   { screen: 'league', label: 'League', icon: 'league' },
   { screen: 'editor', label: 'League Editor', icon: 'editor' },
@@ -85,7 +87,7 @@ function Sidebar() {
           );
         })}
       </nav>
-      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 9 · Art & custom schools</div>
+      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 9 · Coach's Life</div>
     </aside>
   );
 }
@@ -172,6 +174,7 @@ export function App() {
           {screen === 'history' && <HistoryScreen />}
           {screen === 'editor' && <EditorScreen />}
           {screen === 'academy' && <AcademyScreen />}
+          {screen === 'lifestyle' && <LifestyleScreen />}
         </main>
         {csv.button}
       </div>

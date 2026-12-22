@@ -191,6 +191,14 @@ export interface Coach {
   isUser: boolean;
   /** drawn face the player picked (otherwise picked from the id) */
   face?: number;
+  /** the coach's own money (user coach) */
+  wallet?: number;
+  /** owned personal items: category -> tier index */
+  items?: Record<string, number>;
+  /** one-season boosts bought, with the season they're for */
+  boosts?: { id: string; season: number }[];
+  /** let the agent spend the coach's money at the end of each season */
+  autoLife?: boolean;
 }
 
 export type CareerMode = 'coach' | 'program';
@@ -303,6 +311,8 @@ export interface Prospect {
   visit?: number;
   /** NIL money you promised him */
   nil?: number;
+  /** the NIL money was given back because he committed elsewhere */
+  nilBack?: boolean;
 }
 
 export interface RecruitingState {

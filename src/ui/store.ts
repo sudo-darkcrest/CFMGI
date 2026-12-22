@@ -12,7 +12,7 @@ import { gameOf, liveResult, needsUserCall, simLive, startLive, step, type Calls
 import type { League, NewGameOptions } from '../engine/types';
 import { registerCustomPlays } from '../engine/customPlays';
 
-export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal' | 'history' | 'editor' | 'academy';
+export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal' | 'history' | 'editor' | 'academy' | 'lifestyle';
 
 interface State {
   screen: Screen;

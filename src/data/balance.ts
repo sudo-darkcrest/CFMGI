@@ -474,6 +474,56 @@ export const DONATION_EVENTS: { text: string; cat: string; lo: number; hi: numbe
   { text: 'Happy fans sent {a} in gifts after the rivalry win.', cat: 'Donors', lo: 0.008, hi: 0.02, weight: 6, when: 'rival' },
 ];
 
+/** The head coach's own money: part of each paycheck goes into a personal wallet. */
+export const COACH_LIFE = { saveShare: 0.4, autoCushion: 0.1, tradeIn: 0.3, donatePrestigePer10Pct: 1, donateSecurityPer10Pct: 1 };
+
+/** Things the coach can buy. Cost is a share of his yearly salary, so it fits every division.
+ *  prestige: coaching prestige gained when bought (upgrading pays only the difference).
+ *  While owned: recruit (+share of weekly recruiting points), donors (+share of donations), security (+job security each review), xp (+share of coach XP). */
+export interface LifeTier { name: string; cost: number; prestige: number; recruit?: number; donors?: number; security?: number; xp?: number }
+export const COACH_ITEMS: Record<string, { name: string; desc: string; tiers: LifeTier[] }> = {
+  car: { name: 'Car', desc: 'Pulling up to a recruit\'s house in style helps a little.', tiers: [
+    { name: 'Pickup truck', cost: 0.1, prestige: 1, recruit: 0.01 },
+    { name: 'Luxury sedan', cost: 0.3, prestige: 2, recruit: 0.02 },
+    { name: 'Sports car', cost: 0.7, prestige: 3, recruit: 0.03 },
+    { name: 'Supercar', cost: 1.5, prestige: 5, recruit: 0.04 } ] },
+  house: { name: 'House', desc: 'Putting down roots shows the school you\'re staying.', tiers: [
+    { name: 'Condo', cost: 0.4, prestige: 1, security: 1 },
+    { name: 'Family home', cost: 1, prestige: 3, security: 2 },
+    { name: 'Lake house', cost: 2.2, prestige: 5, security: 3 },
+    { name: 'Mansion', cost: 4.5, prestige: 8, security: 4 } ] },
+  watch: { name: 'Watch', desc: 'Pure status.', tiers: [
+    { name: 'Steel watch', cost: 0.05, prestige: 1 },
+    { name: 'Gold watch', cost: 0.2, prestige: 2 },
+    { name: 'Diamond watch', cost: 0.6, prestige: 4 } ] },
+  wardrobe: { name: 'Wardrobe', desc: 'Looking sharp at press conferences keeps the boss happy.', tiers: [
+    { name: 'Nice suits', cost: 0.05, prestige: 1, security: 1 },
+    { name: 'Tailored suits', cost: 0.15, prestige: 2, security: 1 },
+    { name: 'Designer closet', cost: 0.4, prestige: 3, security: 2 } ] },
+  club: { name: 'Country club', desc: 'Golf with boosters means bigger donations.', tiers: [
+    { name: 'Golf membership', cost: 0.15, prestige: 1, donors: 0.03 },
+    { name: 'Country club', cost: 0.45, prestige: 2, donors: 0.06 },
+    { name: 'Private club', cost: 1.1, prestige: 3, donors: 0.1 } ] },
+  charity: { name: 'Charity foundation', desc: 'Giving back raises your name and recruits notice.', tiers: [
+    { name: 'Youth football camp', cost: 0.2, prestige: 2, recruit: 0.02 },
+    { name: 'Community foundation', cost: 0.6, prestige: 4, recruit: 0.03 },
+    { name: 'Statewide foundation', cost: 1.5, prestige: 7, recruit: 0.05 } ] },
+  plane: { name: 'Private plane', desc: 'More time on the recruiting trail.', tiers: [
+    { name: 'Plane share', cost: 1.2, prestige: 2, recruit: 0.04 },
+    { name: 'Private jet', cost: 3.5, prestige: 4, recruit: 0.08 } ] },
+  library: { name: 'Coaching library', desc: 'Film, books and clinics make you a better coach.', tiers: [
+    { name: 'Film and books', cost: 0.05, prestige: 0, xp: 0.05 },
+    { name: 'Analytics software', cost: 0.2, prestige: 1, xp: 0.1 },
+    { name: 'Personal analyst', cost: 0.5, prestige: 1, xp: 0.15 } ] },
+};
+
+/** One-season boosts, bought again each season. */
+export const COACH_BOOSTS: Record<string, { name: string; desc: string; cost: number; recruit?: number; security?: number; xp?: number }> = {
+  clinic: { name: 'Coaching clinic tour', desc: '+25% coach XP this season', cost: 0.08, xp: 0.25 },
+  media: { name: 'Media training', desc: '+3 job security at the end of the season', cost: 0.06, security: 3 },
+  dinners: { name: 'Recruiting dinners', desc: '+6% recruiting points this season', cost: 0.12, recruit: 0.06 },
+};
+
 export const JOB = {
   start: 60, perWin: 4, goalMet: 10, goalMissed: 8, confTitle: 8, deficit: 8,
   fireBelow: 20, extendAbove: 80,

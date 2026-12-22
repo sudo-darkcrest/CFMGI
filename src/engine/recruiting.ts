@@ -291,7 +291,8 @@ function decide(lg: League, rng: Rng, pr: Prospect, week: number, cache: WeekCac
       cache.commits.set(was, (cache.commits.get(was) ?? 1) - 1);
       pr.committed = best;
       cache.commits.set(best, (cache.commits.get(best) ?? 0) + 1);
-      if (was === me) r.log.push({ week, text: `${name} decommitted from you and flipped to ${lg.teams[best - 1].school}.` });
+      settleRecruitNil(lg, pr);
+      if (was === me) r.log.push({ week, text: `${name} decommitted from you and flipped to ${lg.teams[best - 1].school}.${pr.nil ? ' Your NIL money is back.' : ''}` });
       else if (best === me) r.log.push({ week, text: `${name} flipped his commitment to you!` });
     }
     return;
@@ -302,6 +303,7 @@ function decide(lg: League, rng: Rng, pr: Prospect, week: number, cache: WeekCac
   if (!rng.chance(0.3 + (bestV - RECRUIT.commitAt) / 100)) return;
   pr.committed = best;
   cache.commits.set(best, (cache.commits.get(best) ?? 0) + 1);
+  settleRecruitNil(lg, pr);
   if (best === me) r.log.push({ week, text: `${name} committed to you!` });
   else if (pr.interest[me] !== undefined && lg.recruiting.board.includes(pr.p.id)) r.log.push({ week, text: `${name} committed to ${lg.teams[best - 1].school}.` });
 }
@@ -391,12 +393,46 @@ export function positionNeeds(lg: League, t: Team): Partial<Record<Position, num
   return out;
 }
 
+/** Spend NIL money. Anything past the budget comes out of the bank. */
+export function spendNil(lg: League, amount: number) {
+  const before = Math.max(0, lg.nil.budget - lg.nil.spent);
+  lg.nil.spent += amount;
+  const over = Math.max(0, amount - before);
+  if (over > 0) {
+    lg.finance.cash -= over;
+    lg.finance.exp['NIL over budget'] = (lg.finance.exp['NIL over budget'] ?? 0) + over;
+  }
+}
+
+/** Give back NIL money that was never paid out (the player went somewhere else).
+ *  Anything that had come out of the bank for going over budget goes back to the bank first. */
+export function refundNil(lg: League, amount: number) {
+  if (!lg.nil || !(amount > 0)) return;
+  const fromBank = Math.min(amount, Math.max(0, lg.nil.spent - lg.nil.budget));
+  lg.nil.spent = Math.max(0, lg.nil.spent - amount);
+  if (fromBank > 0 && lg.finance) {
+    lg.finance.cash += fromBank;
+    const ex = lg.finance.exp['NIL over budget'] ?? 0;
+    if (ex > fromBank) lg.finance.exp['NIL over budget'] = ex - fromBank; else delete lg.finance.exp['NIL over budget'];
+  }
+}
+
+/** Keep a recruit's NIL promise in line with where he is committed: refund it when he picks another
+ *  school, and charge it again if he flips back to you. */
+export function settleRecruitNil(lg: League, pr: Prospect) {
+  if (!pr.nil) return;
+  const elsewhere = !!pr.committed && pr.committed !== lg.userTeamId;
+  if (elsewhere && !pr.nilBack) { refundNil(lg, pr.nil); pr.nilBack = true; }
+  else if (!elsewhere && pr.nilBack && pr.committed === lg.userTeamId) { spendNil(lg, pr.nil); pr.nilBack = false; }
+}
+
 /* ---------------- signing ---------------- */
 
 /** Early signing period (end of the season): every commitment becomes final. */
 export function earlySigning(lg: League) {
   let mine = 0;
   for (const pr of Object.values(lg.recruiting.prospects)) {
+    settleRecruitNil(lg, pr);
     if (pr.committed && !pr.signed) { pr.signed = true; if (pr.committed === lg.userTeamId) mine++; }
   }
   if (mine) lg.recruiting.log.push({ week: 15, text: `Early signing period: ${mine} of your commits signed.` });
@@ -417,10 +453,14 @@ export function signingDay(lg: League): { mine: Prospect[] } {
       pick = ids[0] ?? 0;
     }
     if (pick) { pr.committed = pick; cache.commits.set(pick, (cache.commits.get(pick) ?? 0) + 1); }
+    settleRecruitNil(lg, pr);
   }
   const mine: Prospect[] = [];
   for (const pr of prospects) {
-    if (!pr.committed) continue;
+    if (!pr.committed) {
+      if (pr.nil && !pr.nilBack) { refundNil(lg, pr.nil); pr.nilBack = true; } // he went nowhere: nothing was paid
+      continue;
+    }
     pr.signed = true;
     const p = pr.p;
     p.teamId = pr.committed;

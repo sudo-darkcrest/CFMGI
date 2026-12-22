@@ -13,7 +13,7 @@ export function NilCard({ lg }: { lg: League }) {
   const { budget, spent } = lg.nil;
   const chem = nilChemistry(lg);
   return (
-    <Stat label="NIL budget" tip="Money from your collective for recruits, transfers and keeping your stars. You can go up to 50% over, but the extra comes out of the bank and hurts team chemistry."
+    <Stat label="NIL budget" tip="Money from your collective for recruits, transfers and keeping your stars. If a player signs somewhere else, his NIL money comes back. You can go up to 50% over, but the extra comes out of the bank and hurts team chemistry."
       value={<span className={spent > budget ? 'text-bad' : ''}>{fmtMoney(Math.max(0, budget - spent))} left{chem > 0 && <span className="text-xs font-sans ml-2">chemistry -{chem.toFixed(1)}</span>}</span>} />
   );
 }
