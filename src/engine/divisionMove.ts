@@ -3,7 +3,7 @@
 // and a fee to the conference, and the move happens when the next season starts.
 // Computer schools move up too (no fees: they have no books to keep).
 
-import { DIVISIONS, MOVE_UP } from '../data/balance';
+import { DIVISIONS, MOVE_DOWN, MOVE_UP } from '../data/balance';
 import { clamp, type Rng } from './rng';
 import { fmtMoney } from './team';
 import type { Conference, League, Team } from './types';
@@ -95,6 +95,53 @@ function moveTeam(lg: League, t: Team, conf: Conference) {
   lg.news.push({ season: lg.season, week: 0, text: `${t.school} move up to ${d.name} and join the ${conf.name}.`, teamIds: [t.id] });
 }
 
+/** Is this school in danger of dropping a division? (its record and prestige qualify; it drops if its division is too big) */
+export function dropRisk(lg: League, t: Team): { danger: boolean; pct: number; seasons: number } {
+  const d = DIVISIONS[t.divisionId - 1];
+  if (t.divisionId >= DIVISIONS.length) return { danger: false, pct: 1, seasons: 0 };
+  const rows = countingSeasons(lg, t, MOVE_DOWN.years);
+  const w = rows.reduce((a, x) => a + x[1], 0), l = rows.reduce((a, x) => a + x[2], 0);
+  const pct = w + l ? w / (w + l) : 1;
+  const danger = rows.length >= MOVE_DOWN.years && pct < MOVE_DOWN.winPct && t.prestige < (d.prestige as number[])[0] + MOVE_DOWN.prestigeMargin;
+  return { danger, pct, seasons: rows.length };
+}
+
+/** Plain-words warning for your school, shown well before a drop. '' = safe. */
+export function dropWarning(lg: League, t: Team): { level: '' | 'watch' | 'danger'; text: string } {
+  if (t.divisionId >= DIVISIONS.length) return { level: '', text: '' };
+  const d = DIVISIONS[t.divisionId - 1];
+  const r = dropRisk(lg, t);
+  const size = lg.teams.filter(x => x.divisionId === t.divisionId).length;
+  const lowPrestige = t.prestige < (d.prestige as number[])[0] + MOVE_DOWN.prestigeMargin;
+  const crowded = size > d.teams ? `${d.name} has ${size} schools, more than its normal ${d.teams}, so the worst schools drop.` : `Schools only drop when ${d.name} has more than ${d.teams} schools (it has ${size} now).`;
+  const need = `Win more than ${Math.round(MOVE_DOWN.winPct * 100)}% of your games over ${MOVE_DOWN.years} seasons, or raise your prestige to ${(d.prestige as number[])[0] + MOVE_DOWN.prestigeMargin}, to be safe.`;
+  if (r.danger) return { level: 'danger', text: `Your school could drop down a division when the next season starts. You won ${Math.round(r.pct * 100)}% over the last ${MOVE_DOWN.years} seasons. ${crowded} ${need}` };
+  if (lowPrestige && r.seasons >= 2 && r.pct < MOVE_DOWN.winPct + 0.1) return { level: 'watch', text: `Warning: if this keeps up your school could drop a division. You've won ${Math.round(r.pct * 100)}% over the last ${r.seasons} season${r.seasons > 1 ? 's' : ''}. ${need}` };
+  return { level: '', text: '' };
+}
+
+/** Drop a school one division, into the smallest conference below. */
+function dropTeam(lg: League, t: Team) {
+  const below = t.divisionId + 1;
+  const conf = lg.conferences.filter(c => c.divisionId === below).sort((a, b) => {
+    const near = (c: Conference) => c.teamIds.filter(id => lg.teams[id - 1].state === t.state).length;
+    return a.teamIds.length - b.teamIds.length || near(b) - near(a);
+  })[0];
+  if (!conf) return;
+  const old = lg.conferences[t.conferenceId - 1];
+  old.teamIds = old.teamIds.filter(id => id !== t.id);
+  conf.teamIds.push(t.id);
+  t.conferenceId = conf.id;
+  t.divisionId = below;
+  t.movedUp = lg.season;
+  t.prestige = clamp(t.prestige - MOVE_DOWN.prestigeLoss, 1, 100);
+  const d = DIVISIONS[below - 1];
+  t.budget = Math.round((d.tier === 1 ? 40 : d.tier === 2 ? 8 : 2) * (0.5 + t.prestige / 100) * 1e6 / 10_000) * 10_000;
+  delete t.depth;
+  delete t.pendingMove;
+  lg.news.push({ season: lg.season, week: 0, text: `${t.school} drop down to ${d.name} and join the ${conf.name}.`, teamIds: [t.id] });
+}
+
 /** Season start: the user's accepted move happens, and a few strong computer schools move up. */
 export function runMoves(lg: League, rng: Rng) {
   const me = lg.teams[lg.userTeamId - 1];
@@ -120,6 +167,15 @@ export function runMoves(lg: League, rng: Rng) {
       moved.push(t.school);
       n++;
     }
+  }
+  // divisions that grew past their normal size send their worst schools down (yours too)
+  for (let div = 1; div < DIVISIONS.length; div++) {
+    const teams = lg.teams.filter(t => t.divisionId === div && !moved.includes(t.school));
+    const extra = lg.teams.filter(t => t.divisionId === div).length - DIVISIONS[div - 1].teams;
+    if (extra <= 0) continue;
+    const drop = teams.map(t => ({ t, r: dropRisk(lg, t) })).filter(x => x.r.danger).sort((a, b) => a.r.pct - b.r.pct)
+      .slice(0, Math.min(extra, MOVE_DOWN.maxPerSeason));
+    for (const { t } of drop) { dropTeam(lg, t); moved.push(t.school); if (t.id === lg.userTeamId && lg.job) lg.job.salary = Math.min(lg.job.salary, hcSalary(t)); }
   }
   return moved;
 }

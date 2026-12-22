@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newLeague } from '../src/gen/league';
-import { applyToMoveUp, moveStatus, runMoves } from '../src/engine/divisionMove';
+import { applyToMoveUp, dropWarning, moveStatus, runMoves } from '../src/engine/divisionMove';
 import { makeRng } from '../src/engine/rng';
 import { advanceWeek } from '../src/engine/season';
 import type { League, Team } from '../src/engine/types';
@@ -57,5 +57,26 @@ describe('moving up a division', () => {
     for (let i = 0; i < 10; i++) runMoves(lg, makeRng(i));
     for (let i = 0; i < 3; i++) advanceWeek(lg);
     expect(lg.games.filter(g => g.played).length).toBeGreaterThan(0);
+  });
+});
+
+describe('dropping down a division', () => {
+  it('the worst schools drop when a division is too big, and your school gets a warning first', () => {
+    const lg = newLeague(opts(34));
+    // grow Division II past its normal size
+    const ups = lg.teams.filter(t => t.divisionId === 3 && t.id !== lg.userTeamId).slice(0, 3);
+    const d2conf = lg.conferences.find(c => c.divisionId === 2)!;
+    for (const t of ups) { lg.conferences[t.conferenceId - 1].teamIds = lg.conferences[t.conferenceId - 1].teamIds.filter(x => x !== t.id); d2conf.teamIds.push(t.id); t.divisionId = 2; t.conferenceId = d2conf.id; t.movedUp = lg.season; }
+    const me = lg.teams.find(t => t.divisionId === 2 && !ups.includes(t))!;
+    lg.userTeamId = me.id;
+    me.prestige = 12;
+    lg.teamSeasons[me.id] = [[lg.season - 2, 2, 10, 1, 7, 100, 300, 0, 0, 1, ''], [lg.season - 1, 3, 9, 1, 7, 100, 300, 0, 0, 1, '']] as never;
+    expect(dropWarning(lg, me).level).toBe('watch');
+    lg.teamSeasons[me.id] = [1, 2, 3, 4].map(s => [lg.season - 5 + s, 1, 11, 0, 8, 100, 400, 0, 0, 1, ''] as never);
+    expect(dropWarning(lg, me).level).toBe('danger');
+    runMoves(lg, makeRng(3));
+    expect(me.divisionId).toBe(3);
+    expect(dropWarning(lg, me).level).toBe('');
+    expect(lg.teams.filter(t => t.divisionId === 2).length).toBeLessThanOrEqual(122);
   });
 });

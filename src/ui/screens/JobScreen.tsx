@@ -1,6 +1,7 @@
 import { COACH, HC_PERKS, JOB } from '../../data/balance';
 import { acceptJob, buyCoachPerk, coachPerkBlocked, coachXpNext, goalReward, userCoach } from '../../engine/program';
 import { MoveUpSection } from './MoveUpSection';
+import { DropWarning } from '../components/DropWarning';
 import { fmtMoney } from '../../engine/team';
 import { COACH_FACES, Face, faceIndex, Logo, PrestigeStars, Section, Stat, Tip } from '../components/common';
 import { useGame, useLeague } from '../store';
@@ -17,6 +18,7 @@ export function JobScreen() {
   const secColor = sec >= 70 ? 'bg-emerald-400' : sec >= 45 ? 'bg-yellow-300' : sec >= JOB.fireBelow + 5 ? 'bg-orange-400' : 'bg-red-500';
   return (
     <div className="space-y-5 max-w-6xl">
+      <DropWarning />
       {job.fired && job.offers.length > 0 && (
         <div className="panel border-bad px-4 py-3">
           <div className="font-display text-xl text-bad">You've been fired</div>
