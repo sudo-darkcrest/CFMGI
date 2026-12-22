@@ -201,7 +201,7 @@ export const POLL = { preseasonWeight: 1, fadePerWeek: 0.08, marginCap: 21 };
 
 export const GAME_MODES = {
   instant: 'Instant: results only, no game screen',
-  quick: 'Quick sim: watch the score and play log fly by',
+  quick: 'Auto play: watch every play while the coordinators call them',
   key: 'Key moments: you call plays on big downs, late in halves and in the red zone',
   full: 'Full control: you call every play on offense and defense',
 } as const;

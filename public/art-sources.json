@@ -212,6 +212,42 @@
   {
    "asset_id": "5f9b9b60-df89-40d1-bec8-da096b2bf2ef",
    "label": "mascot versions sheet 14 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "658ff7fc-546f-455d-a4c2-86568b757d68",
+   "label": "field player sprite (tinted in game)"
+  },
+  {
+   "asset_id": "203c9470-134b-421a-93a2-94fe9867df4b",
+   "label": "event: touchdown"
+  },
+  {
+   "asset_id": "01528639-d457-4f20-89a4-44e6cf312969",
+   "label": "event: interception"
+  },
+  {
+   "asset_id": "64eef579-03ac-4e0a-ba5e-2dafb88cf715",
+   "label": "event: fumble"
+  },
+  {
+   "asset_id": "1e819a27-4389-4a2a-8cde-7f80d7533d39",
+   "label": "event: sack"
+  },
+  {
+   "asset_id": "69c0752a-e720-4fea-afd4-eddffeab2c29",
+   "label": "event: field goal good"
+  },
+  {
+   "asset_id": "2dd886e2-8e94-468f-8248-4d8888dde9fb",
+   "label": "event: field goal missed"
+  },
+  {
+   "asset_id": "856d7841-336b-4bc1-ab48-5746f690343b",
+   "label": "event: first down"
+  },
+  {
+   "asset_id": "0320ee76-20d4-4800-9949-ba19cd5ac785",
+   "label": "event: big play"
   }
  ]
 }

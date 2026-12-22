@@ -5,9 +5,9 @@ import { CONCEPTS, DEF_CALLS, defCallOf, playOf } from '../../data/playbook';
 import { teamBook } from '../../engine/customPlays';
 import { aiDefense, aiOffense, downText, gameOf, margin, needsUserCall, spotText } from '../../engine/pbp';
 import { makeRng } from '../../engine/rng';
-import type { League, LiveGame, PlayLog, Game } from '../../engine/types';
+import type { League, LiveGame, PlayLog, Game, LeagueSettings } from '../../engine/types';
 import { Logo, sceneUrl } from '../components/common';
-import { FieldReplay } from '../components/Field';
+import { FieldReplay, replayMs } from '../components/Field';
 import { useGame, useLeague } from '../store';
 
 const clockText = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
@@ -126,6 +126,41 @@ function DefensePanel({ lg, live }: { lg: League; live: LiveGame }) {
   );
 }
 
+const MODES: [LeagueSettings['gameMode'], string, string][] = [
+  ['quick', 'Auto play', 'The coordinators call every play; you watch'],
+  ['key', 'Key moments', 'You call third downs, the red zone and the end of each half'],
+  ['full', 'Full control', 'You call every play on offense and defense'],
+];
+const SPEEDS = [0.5, 1, 2, 4];
+
+/** Mode and speed buttons under the field. */
+function GameControls({ mode, speed, paused, over, setMode, setSpeed, setPaused, simToEnd }: {
+  mode: string; speed: number; paused: boolean; over: boolean;
+  setMode(m: LeagueSettings['gameMode']): void; setSpeed(s: number): void; setPaused(p: boolean): void; simToEnd(): void;
+}) {
+  if (over) return null;
+  return (
+    <div className="panel p-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex items-center gap-1" role="group" aria-label="Game mode">
+        <span className="text-xs text-slate-400 mr-1">Mode</span>
+        {MODES.map(([m, label, tip]) => (
+          <button key={m} title={tip} className={`btn text-sm px-2.5! py-1! ${mode === m ? 'btn-primary' : ''}`} onClick={() => setMode(m)}>{label}</button>
+        ))}
+      </div>
+      <div className="flex items-center gap-1" role="group" aria-label="Game speed">
+        <span className="text-xs text-slate-400 mr-1">Speed</span>
+        {SPEEDS.map(s => (
+          <button key={s} className={`btn text-sm px-2.5! py-1! ${speed === s ? 'btn-primary' : ''}`} onClick={() => setSpeed(s)}>{s === 0.5 ? '½×' : `${s}×`}</button>
+        ))}
+      </div>
+      <div className="flex items-center gap-2 ml-auto">
+        <button className="btn text-sm px-2.5! py-1!" onClick={() => setPaused(!paused)}>{paused ? '▶ Resume' : '⏸ Pause'}</button>
+        <button className="btn text-sm px-2.5! py-1!" onClick={simToEnd} title="Let the coordinators finish the game right now">Sim to the end</button>
+      </div>
+    </div>
+  );
+}
+
 function LogRow({ p, lg, onClick, active }: { p: PlayLog; lg: League; onClick: () => void; active: boolean }) {
   const t = lg.teams[p.off - 1];
   const mine = p.off === lg.userTeamId;
@@ -145,8 +180,18 @@ function LogRow({ p, lg, onClick, active }: { p: PlayLog; lg: League; onClick: (
 
 export function LiveGameScreen() {
   const lg = useLeague();
-  const { autoPlay, finishLive, replayIndex, showReplay, go } = useGame();
+  const { autoPlay, finishLive, replayIndex, showReplay, go, playOne, touch } = useGame();
   const live = lg.live;
+  const [paused, setPaused] = useState(false);
+  const speed = lg.settings.gameSpeed ?? 1;
+  const liveMode = lg.settings.gameMode === 'instant' ? 'quick' : (lg.settings.gameMode ?? 'key');
+  const waiting = live ? needsUserCall(lg, live, liveMode) : null;
+  // auto play: when no call is needed from you, the next snap starts once this one has been shown
+  useEffect(() => {
+    if (!live || live.phase === 'over' || paused || waiting || replayIndex !== null) return;
+    const id = window.setTimeout(() => playOne(), live.log.length ? replayMs(speed) + 700 / speed : 400);
+    return () => window.clearTimeout(id);
+  }, [live, live?.log.length, live?.phase, paused, waiting, replayIndex, speed, playOne]);
   const heard = useRef(live?.log.length ?? 0);
   const logLen = live?.log.length ?? 0;
   useEffect(() => {
@@ -168,8 +213,8 @@ export function LiveGameScreen() {
       </div>
     );
   }
-  const mode = lg.settings.gameMode ?? 'key';
-  const who = needsUserCall(lg, live, mode);
+  const mode = liveMode;
+  const who = waiting;
   const shown = replayIndex !== null ? live.log[replayIndex] : [...live.log].reverse().find(p => p.call || p.kind !== 'kickoff') ?? live.log[live.log.length - 1] ?? null;
   const latest = live.log[live.log.length - 1];
   const recent = live.log.map((p, i) => ({ p, i })).reverse().slice(0, 120);
@@ -178,7 +223,9 @@ export function LiveGameScreen() {
       <Scoreboard lg={lg} live={live} />
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4">
         <div className="space-y-4 min-w-0">
-          <FieldReplay lg={lg} play={shown} />
+          <FieldReplay lg={lg} play={shown} speed={speed} />
+          <GameControls mode={mode} speed={speed} paused={paused} setPaused={setPaused} over={live.phase === 'over'}
+            setMode={m => touch(l => { l.settings.gameMode = m; })} setSpeed={x => touch(l => { l.settings.gameSpeed = x; })} simToEnd={() => autoPlay(true)} />
           {shown?.why && <div className="text-sm text-slate-300"><span className="text-accent font-semibold">Why it {shown.yards >= 4 || shown.result === 'td' || shown.result === 'first' ? 'worked' : 'happened'}:</span> {shown.why}</div>}
           {latest && replayIndex === null && <div className="text-sm"><span className="text-slate-400">Last play:</span> {latest.text}</div>}
           <div className="panel p-4">
@@ -193,16 +240,11 @@ export function LiveGameScreen() {
               <><div className="font-display text-lg mb-2">Your call: defense</div><DefensePanel lg={lg} live={live} /></>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-slate-300">{mode === 'key' ? 'The coordinators are calling plays until the next key moment.' : 'The coordinators are calling plays.'}</span>
-                <button className="btn btn-primary" onClick={() => autoPlay()}>Play to my next call ▸</button>
+                <span className="text-sm text-slate-300">{paused ? 'Paused.' : mode === 'key' ? 'The coordinators are calling plays until the next key moment.' : 'The coordinators are calling every play. Sit back and watch.'}</span>
+                {paused ? <button className="btn btn-primary" onClick={() => setPaused(false)}>Resume ▸</button> : <button className="btn" onClick={() => autoPlay()} title="Skip the replays and jump to your next call">Skip to my next call ⏭</button>}
               </div>
             )}
-            {live.phase !== 'over' && (
-              <div className="mt-3 pt-3 border-t border-line flex flex-wrap gap-2 text-sm">
-                <button className="btn" onClick={() => autoPlay(true)} title="Let the coordinators finish the game">Sim to the end</button>
-                <span className="text-xs text-slate-500 self-center">Game-day mode: {mode === 'full' ? 'Full control' : mode === 'key' ? 'Key moments' : 'Quick'} (change it in Settings)</span>
-              </div>
-            )}
+
           </div>
         </div>
         <div className="panel overflow-hidden flex flex-col max-h-[640px]">

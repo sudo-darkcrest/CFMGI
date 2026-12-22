@@ -255,6 +255,8 @@ export interface LeagueSettings {
   music: boolean;
   /** how the user's games are played (milestone 3) */
   gameMode: 'instant' | 'quick' | 'key' | 'full';
+  /** live game play speed: 0.5, 1, 2 or 4 (default 1) */
+  gameSpeed?: number;
 }
 
 export interface League {

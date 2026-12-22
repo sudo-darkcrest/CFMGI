@@ -54,6 +54,8 @@ interface State {
   finishLive(): Promise<void>;
   /** index of the play shown in the replay (null = latest) */
   replayIndex: number | null;
+  /** play one snap with the coordinators' calls (auto play) */
+  playOne(): void;
   showReplay(i: number | null): void;
   notify(msg: string): void;
   refreshSaves(): Promise<void>;
@@ -172,6 +174,14 @@ export const useGame = create<State>((set, get) => ({
     const report = advanceWeek(lg);
     set({ screen: 'dashboard', rev: get().rev + 1, report, replayIndex: null });
     await get().save();
+  },
+  playOne: () => {
+    const lg = get().league;
+    if (!lg?.live || lg.live.phase === 'over') return;
+    const live = lg.live;
+    step(lg, live);
+    set({ rev: get().rev + 1, replayIndex: null });
+    if ((live.phase as string) === 'over' || live.log.length - lastLiveSave >= 25) { lastLiveSave = live.log.length; void get().save(); }
   },
   showReplay: i => set({ replayIndex: i }),
   notify: msg => {

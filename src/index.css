@@ -39,3 +39,7 @@ table.grid tbody tr:hover { background: #15203a; }
   table.grid th, table.grid td { padding: 0.4rem 0.45rem; }
   main .overflow-x-auto { -webkit-overflow-scrolling: touch; }
 }
+
+/* big-moment banner on the live game field */
+@keyframes gd-pop { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+.gd-pop { animation: gd-pop 0.45s ease-out both; }

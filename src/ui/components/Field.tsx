@@ -2,7 +2,7 @@
 // start in the called formation and defensive call, then run the play: routes,
 // the throw, the ball carrier's path and defenders closing on the ball.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CONCEPTS, defCallOf, FORMATIONS, playOf } from '../../data/playbook';
 import type { League, PlayLog } from '../../engine/types';
 
@@ -151,8 +151,9 @@ function viewFor(scene: Scene | null): View {
 }
 
 /** Yard line markings and end zones. */
-function Turf({ v, offColor, defColor }: { v: View; offColor: string; defColor: string }) {
-  const lines = [], nums = [], stripes = [];
+function Turf({ v, offColor, defColor, offName, defName }: { v: View; offColor: string; defColor: string; offName?: string; defName?: string }) {
+  const lines = [], nums = [], stripes = [], hashes = [];
+  for (let x = 11; x < 110; x++) if (x % 5) for (const y of [0.06, 0.4, 0.6, 0.94]) hashes.push(<line key={`${x}-${y}`} x1={sx(v, x)} x2={sx(v, x)} y1={VH * y - 4} y2={VH * y + 4} stroke="rgba(255,255,255,0.35)" strokeWidth={1} />);
   for (let x = 10; x <= 110; x += 5) lines.push(<line key={x} x1={sx(v, x)} x2={sx(v, x)} y1={0} y2={VH} stroke="rgba(255,255,255,0.4)" strokeWidth={x % 10 === 0 ? 2 : 1} />);
   for (let i = 0; i < 10; i++) stripes.push(<rect key={i} x={sx(v, 10 + i * 10)} y={0} width={sx(v, 15) - sx(v, 10)} height={VH} fill="#2c7337" />);
   for (let x = 20; x <= 100; x += 10) {
@@ -166,7 +167,10 @@ function Turf({ v, offColor, defColor }: { v: View; offColor: string; defColor: 
       {stripes}
       <rect x={sx(v, 0)} y={0} width={sx(v, 10) - sx(v, 0)} height={VH} fill={offColor} opacity={0.5} />
       <rect x={sx(v, 110)} y={0} width={sx(v, 120) - sx(v, 110)} height={VH} fill={defColor} opacity={0.5} />
-      {lines}{nums}
+      {lines}{hashes}{nums}
+      {offName && <text x={(sx(v, 0) + sx(v, 10)) / 2} y={VH / 2} fontSize={30} fill="rgba(255,255,255,0.75)" textAnchor="middle" fontWeight={800} letterSpacing={6} transform={`rotate(-90 ${(sx(v, 0) + sx(v, 10)) / 2} ${VH / 2})`} dominantBaseline="middle">{offName}</text>}
+      {defName && <text x={(sx(v, 110) + sx(v, 120)) / 2} y={VH / 2} fontSize={30} fill="rgba(255,255,255,0.75)" textAnchor="middle" fontWeight={800} letterSpacing={6} transform={`rotate(90 ${(sx(v, 110) + sx(v, 120)) / 2} ${VH / 2})`} dominantBaseline="middle">{defName}</text>}
+      <rect x={0} y={0} width={VW} height={VH} fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth={5} />
     </g>
   );
 }
@@ -178,15 +182,38 @@ function hexDist(a: string, b: string) {
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 
-export function FieldReplay({ lg, play, height }: { lg: League; play: PlayLog | null; height?: number }) {
+/** How long a play's replay runs at a given speed (ms). */
+export const replayMs = (speed = 1) => 2400 / Math.max(0.25, speed);
+
+/** The big-moment banner for a finished play. */
+export function eventFor(p: PlayLog): { art?: string; text: string; tone: 'good' | 'bad' | 'neutral'; small?: boolean } | null {
+  if (p.result === 'td') return { art: 'td', text: 'TOUCHDOWN!', tone: 'good' };
+  if (p.result === 'int') return { art: 'int', text: 'INTERCEPTED!', tone: 'bad' };
+  if (p.result === 'fumble') return { art: 'fumble', text: 'FUMBLE!', tone: 'bad' };
+  if (p.result === 'safety') return { art: 'sack', text: 'SAFETY!', tone: 'bad' };
+  if (p.kind === 'sack') return { art: 'sack', text: 'SACK!', tone: 'bad' };
+  if (p.kind === 'fg' && p.result === 'good') return { art: 'fg', text: "IT'S GOOD!", tone: 'good' };
+  if ((p.kind === 'fg' || p.kind === 'xp') && p.result === 'no good') return { art: 'fgmiss', text: 'NO GOOD!', tone: 'bad' };
+  if (p.result === 'downs') return { text: 'TURNOVER ON DOWNS', tone: 'bad' };
+  if ((p.kind === 'run' || p.kind === 'pass' || p.kind === 'scramble') && p.yards >= 20) return { art: 'big', text: 'BIG PLAY!', tone: 'good' };
+  if (p.result === 'first') return { art: 'first', text: 'FIRST DOWN', tone: 'good', small: true };
+  return null;
+}
+
+const SPRITE = `${import.meta.env.BASE_URL}sprites/player.webp`;
+const EVENT = (n: string) => `${import.meta.env.BASE_URL}events/${n}.webp`;
+const SW = 46, SH = 37; // sprite size on the field (screen units)
+
+export function FieldReplay({ lg, play, height, speed = 1 }: { lg: League; play: PlayLog | null; height?: number; speed?: number }) {
   const [t, setT] = useState(1);
   const [nonce, setNonce] = useState(0);
   const raf = useRef<number>(0);
+  const uid = useId().replace(/:/g, '');
   const key = play ? `${play.q}-${play.clock}-${play.text}` : 'none';
   useEffect(() => {
     if (!play) return;
     const start = performance.now();
-    const dur = 2400;
+    const dur = replayMs(speed);
     const tick = (now: number) => {
       const x = Math.max(0, Math.min(1, (now - start) / dur));
       setT(x);
@@ -207,30 +234,66 @@ export function FieldReplay({ lg, play, height }: { lg: League; play: PlayLog | 
   const scene = useMemo(() => (play ? buildScene(play) : null), [play]);
   const v = useMemo(() => viewFor(scene), [scene]);
   const b = scene ? ballAt(scene, t) : null;
-  const R = 9;
+  // a pass is in the air between the throw and the catch: the ball rises, its shadow stays on the grass
+  const inAir = scene && scene.ball.length >= 4 && t > scene.ballTimes[1] && t < scene.ballTimes[2];
+  const lift = inAir && scene ? Math.sin(((t - scene.ballTimes[1]) / (scene.ballTimes[2] - scene.ballTimes[1])) * Math.PI) : 0;
+  const ballDir = scene && b ? (() => { const n = ballAt(scene, Math.min(1, t + 0.02)); return Math.atan2(sy(n[1]) - sy(b[1]), sx(v, n[0]) - sx(v, b[0])) * 180 / Math.PI; })() : 0;
+  const trail: string = scene ? Array.from({ length: 24 }, (_, i) => ballAt(scene, (t * i) / 23)).map(([x, y]) => `${sx(v, x).toFixed(1)},${sy(y).toFixed(1)}`).join(' ') : '';
+  const ev = play && t >= 1 ? eventFor(play) : null;
+  const mine = play?.off === lg.userTeamId;
+  const tint = (id: string, color: string) => (
+    <filter id={id} colorInterpolationFilters="sRGB">
+      <feFlood floodColor={color} result="c" />
+      <feBlend in="SourceGraphic" in2="c" mode="multiply" result="m" />
+      <feComposite in="m" in2="SourceAlpha" operator="in" />
+    </filter>
+  );
   return (
     <div className="relative rounded-lg overflow-hidden border border-line bg-[#2f7a3b]" style={height ? { height } : { aspectRatio: `${VW} / ${VH}` }}>
       <svg viewBox={`0 0 ${VW} ${VH}`} className="w-full h-full" preserveAspectRatio="xMidYMid meet">
-        <Turf v={v} offColor={oc} defColor={dcol} />
+        <defs>{tint(`o${uid}`, oc)}{tint(`d${uid}`, dcol)}</defs>
+        <Turf v={v} offColor={oc} defColor={dcol} offName={offTeam?.abbr} defName={defTeam?.abbr} />
         {scene && (
           <>
             <line x1={sx(v, scene.los)} x2={sx(v, scene.los)} y1={0} y2={VH} stroke="#60a5fa" strokeWidth={3} />
             {scene.first !== null && <line x1={sx(v, scene.first)} x2={sx(v, scene.first)} y1={0} y2={VH} stroke="#facc15" strokeWidth={3} />}
+            {t > 0.05 && <polyline points={trail} fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth={2.5} strokeDasharray="6 6" />}
             {scene.dots.map(d => {
               const [x, y] = along(d.path, t);
-              const light = d.side === 'd' && hexDist(dcol, '#ffffff') < 150;
+              const [nx, ny] = along(d.path, Math.min(1, t + 0.03));
+              const moving = Math.hypot(nx - x, ny - y) > 0.02;
+              const ang = moving ? Math.atan2(sy(ny) - sy(y), sx(v, nx) - sx(v, x)) * 180 / Math.PI : d.side === 'o' ? 0 : 180;
+              const X = sx(v, x), Y = sy(y);
               return (
                 <g key={d.id}>
-                  <circle cx={sx(v, x)} cy={sy(y)} r={R} fill={d.side === 'o' ? oc : dcol} stroke={d.side === 'o' ? '#fff' : light ? '#334155' : '#0f172a'} strokeWidth={2} />
-                  {d.label && <text x={sx(v, x)} y={sy(y) + 3.5} fontSize={9} textAnchor="middle" fill="#fff" fontWeight={800}>{d.label}</text>}
+                  <ellipse cx={X + 3} cy={Y + 4} rx={SW / 2.3} ry={SH / 2.6} fill="rgba(0,0,0,0.28)" />
+                  <image href={SPRITE} x={X - SW / 2} y={Y - SH / 2} width={SW} height={SH} filter={`url(#${d.side}${uid})`} transform={`rotate(${ang.toFixed(1)} ${X} ${Y})`} />
+                  {d.label && <text x={X} y={Y + SH / 2 + 9} fontSize={10} textAnchor="middle" fill="#fff" fontWeight={800} stroke="rgba(0,0,0,0.6)" strokeWidth={2.5} paintOrder="stroke">{d.label}</text>}
                 </g>
               );
             })}
-            {b && <ellipse cx={sx(v, b[0])} cy={sy(b[1])} rx={6} ry={4} fill="#8b4513" stroke="#fff" strokeWidth={1.5} />}
+            {b && (
+              <g>
+                {lift > 0 && <ellipse cx={sx(v, b[0])} cy={sy(b[1]) + 4} rx={6} ry={3} fill="rgba(0,0,0,0.3)" />}
+                <g transform={`translate(${sx(v, b[0])} ${sy(b[1]) - lift * 26}) rotate(${ballDir.toFixed(1)}) scale(${1 + lift * 0.8})`}>
+                  <ellipse rx={8} ry={5} fill="#8b4513" stroke="#3b1d0a" strokeWidth={1.2} />
+                  <line x1={-3.5} x2={3.5} y1={0} y2={0} stroke="#fff" strokeWidth={1.2} />
+                  {[-2, 0, 2].map(k => <line key={k} x1={k} x2={k} y1={-1.5} y2={1.5} stroke="#fff" strokeWidth={0.9} />)}
+                </g>
+              </g>
+            )}
           </>
         )}
       </svg>
       {scene && <div className="absolute left-2 top-2 text-[11px] bg-black/55 rounded px-2 py-0.5">{scene.label}</div>}
+      {ev && (
+        <div key={key} className={`gd-pop absolute inset-0 grid place-items-center pointer-events-none ${ev.small ? 'items-end pb-3' : ''}`}>
+          <div className={`flex items-center gap-3 rounded-xl px-4 py-2 shadow-2xl ${ev.small ? 'bg-black/75' : 'bg-black/75'}`}>
+            {ev.art && <img src={EVENT(ev.art)} alt="" className={ev.small ? 'h-10 w-10 object-contain' : 'h-16 w-16 md:h-24 md:w-24 object-contain'} />}
+            <span className={`font-display tracking-wide ${ev.small ? 'text-xl' : 'text-3xl md:text-5xl'} ${ev.tone === 'neutral' ? 'text-white' : (ev.tone === 'good') === mine ? 'text-accent' : 'text-red-400'}`}>{ev.text}</span>
+          </div>
+        </div>
+      )}
       {play && t >= 1 && (
         <button className="absolute right-2 top-2 text-[11px] bg-black/55 rounded px-2 py-0.5 hover:bg-black/75" onClick={() => setNonce(n => n + 1)}>
           ↻ Replay

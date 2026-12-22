@@ -30,6 +30,12 @@ export function SettingsScreen() {
           </select>
         </label>
         <p className="text-xs text-slate-500 -mt-1 mb-2">{GAME_MODES[s.gameMode ?? 'key']}</p>
+        <label className="flex items-center justify-between gap-3 py-2 text-sm">
+          <Tip tip="How fast each play runs on the live game screen. You can also change it during a game.">Game speed</Tip>
+          <select className="input w-auto!" value={s.gameSpeed ?? 1} onChange={e => set('gameSpeed', Number(e.target.value))}>
+            <option value={0.5}>Slow (½×)</option><option value={1}>Normal (1×)</option><option value={2}>Fast (2×)</option><option value={4}>Very fast (4×)</option>
+          </select>
+        </label>
         <Slider label="Realism" tip="Left: arcade, more big plays. Right: realistic simulation." value={s.realism} onChange={v => set('realism', v)} left="Arcade" right="Realistic" />
         <Slider label="Injuries" tip="How often and how badly players get hurt. Right end includes season-ending injuries." value={s.injuries} onChange={v => set('injuries', v)} left="Off" right="Realistic" />
         <Toggle label="NIL and collectives" tip="Name, image and likeness money in recruiting and retention." on={s.nil} set={v => set('nil', v)} />
