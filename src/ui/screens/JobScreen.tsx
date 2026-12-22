@@ -1,5 +1,6 @@
 import { COACH, HC_PERKS, JOB } from '../../data/balance';
-import { acceptJob, buyCoachPerk, coachXpNext, goalReward, userCoach } from '../../engine/program';
+import { acceptJob, buyCoachPerk, coachPerkBlocked, coachXpNext, goalReward, userCoach } from '../../engine/program';
+import { MoveUpSection } from './MoveUpSection';
 import { fmtMoney } from '../../engine/team';
 import { COACH_FACES, Face, faceIndex, Logo, PrestigeStars, Section, Stat, Tip } from '../components/common';
 import { useGame, useLeague } from '../store';
@@ -85,16 +86,17 @@ export function JobScreen() {
             <div className="grid gap-1.5">
               {Object.entries(HC_PERKS).map(([id, p]) => {
                 const rank = c.perks?.[id] ?? 0;
-                const can = (c.perkPts ?? 0) > 0 && rank < COACH.maxPerkRank;
+                const why = coachPerkBlocked(lg, id);
+                const can = !why;
                 return (
                   <div key={id} className="flex items-center gap-2 rounded border border-line bg-panel2 px-2 py-1.5">
                     <div className="flex-1"><div className="text-sm font-semibold">{p.name} <span className="text-accent">{'★'.repeat(rank)}<span className="text-slate-600">{'★'.repeat(COACH.maxPerkRank - rank)}</span></span></div><div className="text-xs text-slate-400">{p.desc}</div></div>
-                    <button className="btn text-xs py-0.5!" disabled={!can} onClick={() => touch(l => { if (buyCoachPerk(l, id)) notify(`${p.name} is now rank ${rank + 1}.`); })}>+ Rank</button>
+                    <button className="btn text-xs py-0.5!" disabled={!can} title={why || `Costs ${COACH.rankCost[rank]} point${COACH.rankCost[rank] > 1 ? 's' : ''}`} onClick={() => touch(l => { if (buyCoachPerk(l, id)) notify(`${p.name} is now rank ${rank + 1}.`); })}>{rank >= COACH.maxPerkRank ? 'Max' : `+ Rank (${COACH.rankCost[rank]})`}</button>
                   </div>
                 );
               })}
             </div>
-            <p className="text-xs text-slate-400 mt-1">You earn XP from wins, finished seasons, goals and titles. With Auto-manage staff on (Staff screen) points are spent for you.</p>
+            <p className="text-xs text-slate-400 mt-1">You earn XP from wins, finished seasons, goals and titles. Each level gives {COACH.pointsPerLevel} points and each conference title {COACH.pointsPerTitle} more. Ranks 3, 4 and 5 cost more and need coach levels {COACH.rankLevel[2]}, {COACH.rankLevel[3]} and {COACH.rankLevel[4]}. With Auto-manage staff on (Staff screen) points are spent for you.</p>
           </div>
         </Section>
 
@@ -127,6 +129,7 @@ export function JobScreen() {
           </Section>
         </div>
       </div>
+      <MoveUpSection />
     </div>
   );
 }

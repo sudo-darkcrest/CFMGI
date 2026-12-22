@@ -10,6 +10,7 @@ import { buildSchedule } from './schedule';
 import { playByPlayGame } from './pbp';
 import { emptyLine, SI, simGame, type SimResult } from './sim';
 import { gameXp, practiceWeek, trainingCamp } from './develop';
+import { runMoves } from './divisionMove';
 import { classRank, classScores, earlySigning, generateClass, recruitWeek, signingDay } from './recruiting';
 import { rosterOf, teamRatings } from './team';
 import { academicPrestige, campMult, clearEffectCache, staffWeek } from './staff';
@@ -92,6 +93,7 @@ export function rankOf(lg: League, teamId: number, week = lg.polls.length - 1): 
 export function startSeason(lg: League): void {
   const rng = makeRng(lg.rngState);
   lg.seasonStats = {};
+  runMoves(lg, rng);
   buildSchedule(lg, rng);
   lg.week = 1;
   lg.phase = 'preseason';

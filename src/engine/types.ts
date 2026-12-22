@@ -161,6 +161,12 @@ export interface Team {
   defScheme: string;
   /** roster player ids */
   roster: number[];
+  /** season the school last moved up a division (seasons before it don't count toward the next move) */
+  movedUp?: number;
+  /** the user's school applied to move up into this conference at the next season start */
+  pendingMove?: number;
+  /** the user asked the university not to take surplus cash (saving for a move up) */
+  savingForMove?: boolean;
   /** season a new head coach took over (players may transfer) */
   newCoach?: number;
 }

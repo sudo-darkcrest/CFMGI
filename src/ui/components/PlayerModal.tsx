@@ -28,8 +28,8 @@ export function PlayerModal() {
   const mine = p.teamId === league.userTeamId;
 
   return (
-    <div className="fixed inset-0 z-40 bg-black/70 flex items-start md:items-center justify-center p-2 md:p-6 overflow-y-auto" onClick={() => showPlayer(null)}>
-      <div className="panel w-full max-w-4xl" onClick={e => e.stopPropagation()} role="dialog" aria-label={`${p.first} ${p.last}`}>
+    <div className="fixed inset-0 z-40 bg-black/70 flex p-2 md:p-6 overflow-y-auto" onClick={() => showPlayer(null)}>
+      <div className="panel w-full max-w-4xl m-auto" onClick={e => e.stopPropagation()} role="dialog" aria-label={`${p.first} ${p.last}`}>
         <div className="flex items-center gap-4 p-4 border-b border-line" style={{ background: `linear-gradient(90deg, ${team.colors[0]}55, transparent)` }}>
           <Face kind="player" id={p.id} size={84} className="border-2" />
           <div className="font-display text-5xl w-16 text-center text-slate-200">{p.num}</div>

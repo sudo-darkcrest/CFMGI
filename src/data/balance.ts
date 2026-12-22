@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -438,9 +438,22 @@ export const HC_PERKS: Record<string, { name: string; desc: string }> = {
   motivator: { name: 'Players\' Coach', desc: '+5% XP for every player per rank' },
   tactician: { name: 'Game Planner', desc: '+0.5 offense and defense rating in games per rank' },
   programBuilder: { name: 'Fundraiser', desc: '8% cheaper facility upgrades and +5% donations per rank' },
+  closer: { name: 'Closer', desc: '+4% interest from every recruiting action per rank' },
+  scout: { name: 'Talent Eye', desc: '+3 scouting hours a week per rank' },
+  portalPro: { name: 'Portal Pro', desc: 'Transfers like your school more (+3 appeal per rank)' },
+  culture: { name: 'Culture Builder', desc: '8% less chance your players transfer and +4% retention meetings per rank' },
+  negotiator: { name: 'Negotiator', desc: 'NIL deals cost 6% less per rank' },
+  mentor: { name: 'Mentor', desc: 'Your assistants earn 10% more XP per rank' },
+  media: { name: 'Media Darling', desc: '+1 job security every season per rank' },
 };
 export const HC_BACKGROUND_PERK: Record<string, string> = { Recruiter: 'recruiter', Motivator: 'motivator', 'Play caller': 'tactician', 'Program builder': 'programBuilder' };
-export const COACH = { xpWin: 30, xpLoss: 10, xpSeason: 60, xpGoal: 80, xpTitle: 120, xpBase: 150, xpPerLevel: 50, maxPerkRank: 3 };
+export const COACH = {
+  xpWin: 30, xpLoss: 10, xpSeason: 60, xpGoal: 80, xpTitle: 120, xpBase: 150, xpPerLevel: 50, maxPerkRank: 5,
+  /** perk points for each coach level, and a bonus point for each conference title */
+  pointsPerLevel: 2, pointsPerTitle: 1,
+  /** points it costs to reach each rank (rank 1 first) and the coach level each rank needs */
+  rankCost: [1, 1, 2, 2, 3], rankLevel: [1, 1, 5, 10, 18],
+};
 
 /** Extra money: rewards for meeting the season goal, yearly booster club dues and grants, and random gifts during the season.
  *  All amounts are shares of the school's yearly budget. */
@@ -522,6 +535,27 @@ export const COACH_BOOSTS: Record<string, { name: string; desc: string; cost: nu
   clinic: { name: 'Coaching clinic tour', desc: '+25% coach XP this season', cost: 0.08, xp: 0.25 },
   media: { name: 'Media training', desc: '+3 job security at the end of the season', cost: 0.06, security: 3 },
   dinners: { name: 'Recruiting dinners', desc: '+6% recruiting points this season', cost: 0.12, recruit: 0.06 },
+};
+
+/** Moving up a division. Index = the division you are moving INTO (0 = Division I, 1 = Division II).
+ *  years: seasons in your current division that count; winPct: combined record needed over them;
+ *  titles: conference titles needed in those seasons; prestige / stadium / facilities: minimum school prestige,
+ *  stadium level and average facility level; divisionFee / conferenceFee: share of your CURRENT budget paid up front. */
+export const MOVE_UP = {
+  rules: [
+    { years: 4, winPct: 0.7, titles: 2, prestige: 40, stadium: 6, facilities: 5, divisionFee: 0.5, conferenceFee: 0.25 },
+    { years: 4, winPct: 0.7, titles: 1, prestige: 25, stadium: 4, facilities: 3, divisionFee: 0.5, conferenceFee: 0.25 },
+  ],
+  /** the most teams a conference can grow to */
+  maxConference: 16,
+  /** computer schools: at most this many move up into each division a season, and the chance an eligible one applies */
+  cpuPerSeason: 1, cpuChance: 0.3,
+  /** a newcomer's budget starts at this share of a normal budget for its new division */
+  newcomerBudget: 0.8,
+  /** stadium seats grow to at least this share of a normal stadium for the new division */
+  newcomerStadium: 0.7,
+  /** prestige boost from the buzz of moving up */
+  prestigeBoost: 3,
 };
 
 export const JOB = {

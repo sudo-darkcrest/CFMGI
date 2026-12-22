@@ -1,7 +1,7 @@
 import { CONFERENCE_NAMES, OLD_CONFERENCE_NAMES, confAbbr } from '../data/names';
 // Upgrades saves from older versions of the game so nobody loses a career.
 
-import { SAVE_VERSION } from '../data/balance';
+import { COACH, SAVE_VERSION } from '../data/balance';
 import { startSeason } from './season';
 import { generateClass } from './recruiting';
 import { makeRng } from './rng';
@@ -88,6 +88,13 @@ export function migrate(lg: League): League {
       if (c.abbr === oldAbbr) { taken.delete(c.abbr); c.abbr = confAbbr(name, taken); }
     }
     lg.version = 9;
+  }
+  if (lg.version < 10) {
+    // coach perks now pay 2 points a level and 1 per conference title: give the coach the points he would
+    // have earned so far (everything he already bought stays)
+    const c = lg.coaches.find(x => x.id === lg.userCoachId);
+    if (c) c.perkPts = (c.perkPts ?? 0) + Math.max(0, c.level - 1) * (COACH.pointsPerLevel - 1) + (c.record?.titles ?? 0) * COACH.pointsPerTitle;
+    lg.version = 10;
   }
   lg.version = SAVE_VERSION;
   return lg;

@@ -87,7 +87,7 @@ function Sidebar() {
           );
         })}
       </nav>
-      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 9 · Coach's Life</div>
+      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 10 · Moving up &amp; more perks</div>
     </aside>
   );
 }

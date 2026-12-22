@@ -42,7 +42,8 @@ export function nilChemistry(lg: League): number {
 }
 
 /** NIL price for a recruit or player by star level. */
-export const nilPrice = (lg: League, stars: number) => Math.round(userTeam(lg).budget * NIL.recruitCost[clamp(stars, 1, 5)] / 1000) * 1000;
+const hcPerk = (lg: League, id: string) => lg.coaches.find(c => c.id === lg.userCoachId)?.perks?.[id] ?? 0;
+export const nilPrice = (lg: League, stars: number) => Math.round(userTeam(lg).budget * NIL.recruitCost[clamp(stars, 1, 5)] * (1 - hcPerk(lg, 'negotiator') * 0.06) / 1000) * 1000;
 
 /** A player's star level relative to his division (for NIL prices). */
 export function starsOf(lg: League, p: Player, teamId = p.teamId): number {
@@ -86,6 +87,7 @@ export function portalRisk(lg: League, p: Player, depthRank?: number): number {
   if (p.personality === 'Team player' || p.personality === 'Leader') risk -= 0.015;
   risk += (70 - p.morale) / 400;
   if (met === 'leaving') risk *= 1.3;
+  if (t.id === lg.userTeamId) risk *= 1 - hcPerk(lg, 'culture') * 0.08;
   return clamp(risk, 0, 0.6);
 }
 
@@ -105,7 +107,7 @@ export function retentionMeeting(lg: League, pid: number): string {
   if (!p || p.teamId !== lg.userTeamId) return '';
   if (lg.portal.met[pid]) return 'You already met with him.';
   const coach = lg.coaches.find(c => c.id === lg.userCoachId)!;
-  const chance = PORTAL.retainBase + coach.prestige / 300 + (coach.perks?.motivator ?? 0) * 0.05 + (p.personality === 'Team player' || p.personality === 'Leader' ? 0.1 : 0) - (p.personality === 'Diva' ? 0.1 : 0);
+  const chance = PORTAL.retainBase + coach.prestige / 300 + (coach.perks?.motivator ?? 0) * 0.05 + (coach.perks?.culture ?? 0) * 0.04 + (p.personality === 'Team player' || p.personality === 'Leader' ? 0.1 : 0) - (p.personality === 'Diva' ? 0.1 : 0);
   const ok = seeded(lg, pid) < chance;
   lg.portal.met[pid] = ok ? 'stayed' : 'leaving';
   if (ok) p.morale = Math.min(99, p.morale + 5);
@@ -181,8 +183,9 @@ export function portalAppeal(lg: League, t: Team, p: Player, e: PortalEntry): nu
   const play = clamp(1 - better / ((STARTERS[p.pos] ?? 1) + 1), 0, 1);
   const hc = lg.coaches.find(c => c.teamId === t.id && c.role === 'HC');
   const home = t.state === p.state ? 8 : regionOf(t.state) === regionOf(p.state) ? 4 : 0;
+  const pro = t.id === lg.userTeamId ? hcPerk(lg, 'portalPro') * 3 : 0;
   const nil = t.id === lg.userTeamId ? (e.nil ? 10 + e.nil / Math.max(1, nilPrice(lg, starsOf(lg, p, e.from))) * 6 : 0) : t.prestige / 12;
-  return t.prestige * 0.5 + play * 30 + home + (hc?.prestige ?? 40) * 0.1 + nil;
+  return t.prestige * 0.5 + play * 30 + home + (hc?.prestige ?? 40) * 0.1 + nil + pro;
 }
 
 /** The best computer school after him and how much he likes it. */

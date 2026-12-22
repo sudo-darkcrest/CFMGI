@@ -76,7 +76,8 @@ export function devMultipliers(lg: League, team: Team): Record<string, number> {
 /** Recruiting interest multiplier at a position (position coach, coordinator pitch, recruiting coordinator). */
 export function recruitMult(lg: League, team: Team, pos: string): number {
   const rc = one(lg, team.id, 'RC');
-  let m = 1 + perk(rc, 'closer') * 0.05;
+  const hc = lg.coaches.find(c => c.teamId === team.id && c.role === 'HC');
+  let m = 1 + perk(rc, 'closer') * 0.05 + (hc?.perks?.closer ?? 0) * 0.04;
   for (const role of STAFF_ORDER) {
     const def = STAFF_ROLES[role];
     if (!def.positions?.includes(pos)) continue;
@@ -97,7 +98,8 @@ export function pointsMult(lg: League, team: Team): number {
 export function extraHours(lg: League, team: Team): number {
   const per = one(lg, team.id, 'PER');
   const gas = staffIn(lg, team.id, 'GA');
-  return Math.round((per ? 4 + lift(per, 'scout') * 6 : 0) + perk(per, 'eye') * 3 + gas.reduce((s, g) => s + 2 + lift(g, 'scout') * 2 + perk(g, 'film') * 2, 0));
+  const hc = lg.coaches.find(c => c.teamId === team.id && c.role === 'HC');
+  return Math.round((per ? 4 + lift(per, 'scout') * 6 : 0) + perk(per, 'eye') * 3 + gas.reduce((s, g) => s + 2 + lift(g, 'scout') * 2 + perk(g, 'film') * 2, 0) + (hc?.perks?.scout ?? 0) * 3);
 }
 
 /** Multiplier on training camp gains. */
@@ -163,8 +165,9 @@ export function buyPerk(s: Staff, id: string): boolean {
 
 export const staffXpNext = (level: number) => STAFF.xpBase + level * STAFF.xpPerLevel;
 
-export function staffXp(_lg: League, s: Staff, xp: number, auto: boolean) {
-  s.xp += Math.round(xp);
+export function staffXp(lg: League, s: Staff, xp: number, auto: boolean) {
+  const hc = s.teamId ? lg.coaches.find(c => c.teamId === s.teamId && c.role === 'HC') : undefined;
+  s.xp += Math.round(xp * (1 + (hc?.perks?.mentor ?? 0) * 0.1));
   while (s.xp >= staffXpNext(s.level)) {
     s.xp -= staffXpNext(s.level);
     s.level++;

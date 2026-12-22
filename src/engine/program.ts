@@ -236,26 +236,38 @@ export function coachXp(lg: League, xp: number) {
   while (c.xp >= coachXpNext(c.level)) {
     c.xp -= coachXpNext(c.level);
     c.level++;
-    c.perkPts = (c.perkPts ?? 0) + 1;
+    c.perkPts = (c.perkPts ?? 0) + COACH.pointsPerLevel;
   }
   if (lg.staffAuto) autoCoachPerks(lg);
 }
 
+/** Why the coach can't raise this perk now ('' = he can). */
+export function coachPerkBlocked(lg: League, id: string): string {
+  const c = userCoach(lg);
+  const rank = c.perks?.[id] ?? 0;
+  if (!HC_PERKS[id]) return 'No such perk.';
+  if (rank >= COACH.maxPerkRank) return 'Maxed out.';
+  if (c.level < COACH.rankLevel[rank]) return `Rank ${rank + 1} needs coach level ${COACH.rankLevel[rank]}.`;
+  if ((c.perkPts ?? 0) < COACH.rankCost[rank]) return `Rank ${rank + 1} costs ${COACH.rankCost[rank]} points.`;
+  return '';
+}
+
 export function buyCoachPerk(lg: League, id: string): boolean {
+  if (coachPerkBlocked(lg, id)) return false;
   const c = userCoach(lg);
   c.perks ??= {};
-  if (!HC_PERKS[id] || (c.perkPts ?? 0) <= 0 || (c.perks[id] ?? 0) >= COACH.maxPerkRank) return false;
-  c.perks[id] = (c.perks[id] ?? 0) + 1;
-  c.perkPts = (c.perkPts ?? 0) - 1;
+  const rank = c.perks[id] ?? 0;
+  c.perkPts = (c.perkPts ?? 0) - COACH.rankCost[rank];
+  c.perks[id] = rank + 1;
   return true;
 }
 
 function autoCoachPerks(lg: League) {
   const c = userCoach(lg);
   const bg = c.background ? HC_BACKGROUND_PERK[c.background] : 'tactician';
-  for (let guard = 0; guard < 10 && (c.perkPts ?? 0) > 0; guard++) {
-    const ids = [bg, ...Object.keys(HC_PERKS).filter(k => k !== bg)].filter(k => (c.perks?.[k] ?? 0) < COACH.maxPerkRank);
-    // the background perk first, then the lowest-ranked
+  for (let guard = 0; guard < 60 && (c.perkPts ?? 0) > 0; guard++) {
+    const ids = Object.keys(HC_PERKS).filter(k => !coachPerkBlocked(lg, k));
+    // the background perk first, then the cheapest / lowest-ranked
     const pick = ids.find(k => k === bg) ?? ids.sort((a, b) => (c.perks?.[a] ?? 0) - (c.perks?.[b] ?? 0))[0];
     if (!pick || !buyCoachPerk(lg, pick)) break;
   }
@@ -307,7 +319,8 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
   money.push(`Revenue ${fmtMoney(rev)}, expenses ${fmtMoney(exp)}: ${rev >= exp ? 'a profit' : 'a loss'} of ${fmtMoney(Math.abs(rev - exp))}.`);
   // big surpluses go back to the university (other sports, buildings), so money stays meaningful
   const cap = t.budget * FINANCE.cashCapShare;
-  if (lg.finance.cash > cap) {
+  if (lg.finance.cash > cap && t.savingForMove) money.push('You are saving to move up a division, so the university left your surplus alone.');
+  else if (lg.finance.cash > cap) {
     const take = Math.round((lg.finance.cash - cap) * FINANCE.sweepShare);
     lg.finance.cash -= take;
     money.push(`The university took ${fmtMoney(take)} of your surplus for other sports. You keep ${fmtMoney(lg.finance.cash)}.`);
@@ -323,6 +336,8 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
     lines.push(`Season goal "${job.goal.text}": ${met ? `met (+${JOB.goalMet}).` : `missed (-${JOB.goalMissed}).`}`);
   }
   if (confChamp) { delta += JOB.confTitle; lines.push(`Conference champions (+${JOB.confTitle}).`); }
+  const media = c.perks?.media ?? 0;
+  if (media) { delta += media; lines.push(`Media Darling: the press loves you (+${media}).`); }
   const lifeSec = Math.round(lifeBonus(lg, c, 'security'));
   if (lifeSec) { delta += lifeSec; lines.push(`Your house, wardrobe and media work (+${lifeSec}).`); }
   // money trouble only counts against you if it happened on your watch
@@ -338,7 +353,7 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
 
   // coach growth
   c.record ??= { w: 0, l: 0, titles: 0 };
-  c.record.w += rec.w; c.record.l += rec.l; if (confChamp) c.record.titles++;
+  c.record.w += rec.w; c.record.l += rec.l; if (confChamp) { c.record.titles++; c.perkPts = (c.perkPts ?? 0) + COACH.pointsPerTitle; }
   c.prestige = Math.round(clamp(c.prestige + (rec.w - job.expectedWins) * 1.5 + (confChamp ? 4 : 0) + (met ? 2 : -1) + (rank && rank <= 10 ? 3 : 0), 1, 100));
   coachXp(lg, COACH.xpSeason + (met ? COACH.xpGoal : 0) + (confChamp ? COACH.xpTitle : 0));
   lines.push(`Your coaching prestige is ${c.prestige}. Coach level ${c.level}.`);

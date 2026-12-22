@@ -90,8 +90,8 @@ export function BoxScoreModal() {
   );
 
   return (
-    <div className="fixed inset-0 z-40 bg-black/70 flex items-start md:items-center justify-center p-2 md:p-6 overflow-y-auto" onClick={() => showBox(null)}>
-      <div className="panel w-full max-w-4xl max-h-full overflow-y-auto" onClick={e => e.stopPropagation()} role="dialog" aria-label="Box score">
+    <div className="fixed inset-0 z-40 bg-black/70 flex p-2 md:p-6 overflow-y-auto" onClick={() => showBox(null)}>
+      <div className="panel w-full max-w-4xl m-auto" onClick={e => e.stopPropagation()} role="dialog" aria-label="Box score">
         <div className="flex items-center justify-between p-4 border-b border-line">
           <div className="text-sm text-slate-400">{lg.season} · {weekLabel(g.week)}{g.neutral ? ' · Neutral site' : ` · at ${H.school}`}</div>
           <button className="btn" onClick={() => showBox(null)} aria-label="Close">✕</button>
