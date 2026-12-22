@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { POSITIONS } from '../../data/balance';
 import { STARTERS, depthChart } from '../../engine/team';
 import type { Position } from '../../engine/types';
-import { Ovr, Section } from '../components/common';
+import { Ovr, Section, InjuryTag } from '../components/common';
 import { useGame, useLeague } from '../store';
 
 export function DepthChartScreen() {
@@ -40,7 +40,7 @@ export function DepthChartScreen() {
             {list.map((p, i) => (
               <tr key={p.id} className={i < starters ? 'bg-accent/5' : ''}>
                 <td className={i < starters ? 'text-accent font-semibold' : 'text-slate-400'}>{i < starters ? `Starter ${starters > 1 ? i + 1 : ''}` : `${i + 1}`}</td>
-                <td><button className="font-semibold hover:underline" onClick={() => showPlayer(p.id)}>{p.first} {p.last}</button></td>
+                <td><button className="font-semibold hover:underline" onClick={() => showPlayer(p.id)}>{p.first} {p.last}</button><InjuryTag p={p} /></td>
                 <td>{p.year}{p.redshirt ? ' (RS)' : ''}</td>
                 <td className="text-right"><Ovr v={p.ovr} /></td>
                 <td className="text-right tabular-nums">{lg.seasonStats[p.id]?.[0] ?? 0}</td>

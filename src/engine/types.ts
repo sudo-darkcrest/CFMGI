@@ -58,6 +58,8 @@ export interface Player {
   awards?: string[];
   /** a transfer who joined this season */
   transfer?: { from: number; season: number };
+  /** hurt: what and how many more weeks out */
+  injury?: { type: string; weeks: number };
   /** seasons spent in the player academy (set while he is there) */
   academy?: number;
 }

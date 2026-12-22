@@ -396,7 +396,7 @@ export const FACILITY_INFO: Record<string, { name: string; effect: string }> = {
   stadium: { name: 'Stadium', effect: 'Home-field edge, ticket revenue, recruit appeal' },
   practice: { name: 'Practice facility', effect: 'Practice XP for the whole roster' },
   weightRoom: { name: 'Weight room', effect: 'Training camp gains' },
-  training: { name: 'Training room', effect: 'Player recovery: more XP from practice (injuries arrive in a later milestone)' },
+  training: { name: 'Training room', effect: 'Player recovery: injured players heal faster, and more XP from practice' },
   film: { name: 'Film room', effect: 'Scouting hours each week' },
   locker: { name: 'Locker room', effect: 'Recruit appeal' },
   academic: { name: 'Academic center', effect: 'Program prestige each year (graduation rate)' },
@@ -562,6 +562,16 @@ export const MOVE_UP = {
  *  under winPct over the last `years` seasons in its division and its prestige is under the division's lowest normal
  *  prestige + prestigeMargin. A riser picking its conference takes its place, and it takes the riser's. Your school too. */
 export const MOVE_DOWN = { years: 4, winPct: 0.25, prestigeMargin: 15, prestigeLoss: 3 };
+
+/** Injuries. perGame: expected injuries per team per game with the Settings slider at 100 (it scales down to 0).
+ *  Weeks out are rolled from `lengths` (weight, min, max); the training room facility shortens them. */
+export const INJURY = {
+  perGame: 0.55,
+  lengths: [[55, 1, 2], [27, 3, 5], [13, 6, 9], [5, 20, 20]] as [number, number, number][],
+  types: { short: ['Sprained ankle', 'Hamstring strain', 'Bruised ribs', 'Stinger', 'Hip pointer', 'Turf toe'], mid: ['Concussion', 'High ankle sprain', 'Knee sprain', 'Broken hand', 'Shoulder sprain'], long: ['Broken collarbone', 'Fractured foot', 'Torn meniscus'], season: ['Torn ACL', 'Broken leg', 'Torn Achilles'] },
+  /** each training room level cuts recovery by this share */
+  trainingPerLevel: 0.04,
+};
 
 export const JOB = {
   start: 60, perWin: 4, goalMet: 10, goalMissed: 8, confTitle: 8, deficit: 8,

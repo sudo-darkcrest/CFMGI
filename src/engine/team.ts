@@ -14,7 +14,8 @@ export const rosterOf = (lg: League, t: Team): Player[] => t.roster.map(id => lg
 export function depthByPos(players: Player[]): Map<Position, Player[]> {
   const m = new Map<Position, Player[]>();
   for (const p of players) (m.get(p.pos) ?? m.set(p.pos, []).get(p.pos)!).push(p);
-  for (const list of m.values()) list.sort((a, b) => b.ovr - a.ovr);
+  // injured players drop to the bottom of the depth chart until they heal
+  for (const list of m.values()) list.sort((a, b) => (a.injury ? 1 : 0) - (b.injury ? 1 : 0) || b.ovr - a.ovr);
   return m;
 }
 
@@ -27,7 +28,8 @@ export function depthChart(lg: League, t: Team): Map<Position, Player[]> {
     if (!list || !ids?.length) continue;
     const manual = ids.map(id => lg.players[id]).filter(p => p && p.teamId === t.id && p.pos === pos);
     const rest = list.filter(p => !manual.includes(p));
-    auto.set(pos, [...manual, ...rest]);
+    const all = [...manual, ...rest];
+    auto.set(pos, [...all.filter(p => !p.injury), ...all.filter(p => p.injury)]);
   }
   return auto;
 }

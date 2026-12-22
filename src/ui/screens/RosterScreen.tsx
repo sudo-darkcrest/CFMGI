@@ -4,7 +4,7 @@ import { heightText, potentialGrade, rating } from '../../engine/player';
 import { rosterOf } from '../../engine/team';
 import type { League, Player, Team } from '../../engine/types';
 import { useGame, useLeague } from '../store';
-import { Ovr, Section, SortTable, Stars, type Col } from '../components/common';
+import { Ovr, Section, SortTable, Stars, type Col, InjuryTag } from '../components/common';
 
 const GROUPS: Record<string, string[]> = {
   All: [], Offense: ['QB', 'RB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT'],
@@ -25,7 +25,7 @@ export function RosterTable({ league, team }: { league: League; team: Team }) {
 
   const cols: Col<Player>[] = [
     { key: 'num', label: '#', align: 'right', value: p => p.num },
-    { key: 'name', label: 'Name', value: p => `${p.last} ${p.first}`, render: p => <span className="font-semibold">{p.first} {p.last}</span> },
+    { key: 'name', label: 'Name', value: p => `${p.last} ${p.first}`, render: p => <span className="font-semibold">{p.first} {p.last}<InjuryTag p={p} /></span> },
     { key: 'pos', label: 'Pos', value: p => POS_ORDER[p.pos] ?? 99, render: p => p.pos },
     { key: 'ovr', label: 'OVR', align: 'right', tip: 'Overall rating for this position', value: p => p.ovr, render: p => <Ovr v={p.ovr} /> },
     { key: 'pot', label: 'Pot', tip: mine ? 'Potential: how high this player can grow (A+ best)' : 'Unknown until scouting arrives', value: p => (mine ? p.potential : 0), render: p => (mine ? potentialGrade(p.potential) : '?') },
