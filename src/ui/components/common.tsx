@@ -42,7 +42,7 @@ export const ICONS = [
 export interface LogoSpec { abbr: string; colors: [string, string]; logo: { shape: number; mark: number; icon?: number; mascot?: number } }
 
 /** Drawn mascot pictures (public/mascots/<file>.webp). Add new ones at the END so saved logos keep their picture. */
-export const MASCOTS: { file: string; label: string }[] = [
+export const MASCOTS: { file: string; label: string; family?: string }[] = [
   'Eagle', 'Hawk', 'Falcon', 'Owl', 'Raven', 'Cardinal', 'Rooster', 'Pelican', 'Bulldog', 'Wolf', 'Husky', 'Fox', 'Tiger', 'Lion', 'Panther', 'Bobcat',
   'Bear', 'Bison', 'Bull', 'Ram', 'Mustang', 'Longhorn', 'Boar', 'Gator', 'Shark', 'Snake', 'Hornet', 'Badger', 'Wolverine', 'Beaver', 'Moose', 'Dragon',
   'Knight', 'Viking', 'Pirate', 'Spartan', 'Cowboy', 'Miner', 'Lumberjack', 'Wizard', 'Cyclone', 'Lightning', 'Anchor', 'Rocket', 'Griffin', 'Phoenix', 'Buffalo', 'Thunderbird',
@@ -61,7 +61,53 @@ export const MASCOTS: { file: string; label: string }[] = [
   ['Werewolf', 'werewolf'], ['Troll', 'troll'], ['Ogre', 'ogre'], ['Centaur', 'centaur'], ['Pegasus', 'pegasus'], ['Hydra', 'hydra'], ['Golem', 'golem'], ['Gargoyle', 'gargoyle'],
   ['Corgi', 'corgi'], ['Howling coyote', 'coyote2'], ['Goose', 'goose'], ['Squirrel', 'squirrel'], ['Arrowhead', 'arrowhead'], ['Eagle feathers', 'feathers'], ['Warrior', 'warrior'], ['Feathered shield', 'shield'],
   ['Eagle warrior', 'eaglewarrior'], ['Jaguar warrior', 'jaguarwarrior'], ['Sun stone', 'sunstone'], ['Feathered serpent', 'quetzal'], ['Hedgehog', 'hedgehog'], ['Locomotive', 'locomotive'], ['Lighthouse', 'lighthouse'], ['Flaming football', 'flamingball'],
-] as const).map(([label, file]) => ({ label, file })));
+  ['Rebel', 'rebel'], ['Grizzly', 'grizzly'], ['Wildcat', 'wildcat'], ['Thunder fist', 'thunderfist'], ['Crusader', 'crusader'], ['Defender', 'defender'], ['Guardian', 'guardian'], ['Lancer', 'lancer'],
+  ['Sentinel', 'sentinel'], ['Tornado', 'tornado'], ['Red fox', 'redfox'], ['Golden hawk', 'goldenhawk'], ['Redhawk', 'redhawk'], ['Warhawk', 'warhawk'], ['Marauder', 'marauder'], ['Royal lion', 'royallion'],
+  ['Stallion', 'stallion'], ['Night owl', 'nightowl'], ['Trailblazer', 'trailblazer'], ['Timber wolf', 'timberwolf'], ['Penguin', 'penguin'], ['Kangaroo', 'kangaroo'], ['Elephant', 'elephant'], ['Hippo', 'hippo'],
+  ['Peacock', 'peacock'], ['Lobster', 'lobster'], ['Robot', 'robot'], ['Musk ox', 'muskox'], ['Snow leopard', 'snowleopard'], ['Crane', 'crane'], ['Sea lion', 'sealion'], ['Minotaur', 'minotaur'],
+] as const).map(([label, file]) => ({ label, file })), ([
+  // second and third versions, so every school can have its own drawing (family = the first version's file)
+  ['Bald eagle (2)', 'eagle-2', 'eagle'], ['Hawk (2)', 'hawk-2', 'hawk'], ['Falcon (2)', 'falcon-2', 'falcon'], ['Owl (2)', 'owl-2', 'owl'], ['Raven (2)', 'raven-2', 'raven'], ['Red cardinal bird (2)', 'cardinal-2', 'cardinal'],
+  ['Rooster (2)', 'rooster-2', 'rooster'], ['Pelican (2)', 'pelican-2', 'pelican'], ['Bulldog (2)', 'bulldog-2', 'bulldog'], ['Gray wolf (2)', 'wolf-2', 'wolf'], ['Husky dog (2)', 'husky-2', 'husky'], ['Fox (2)', 'fox-2', 'fox'],
+  ['Tiger (2)', 'tiger-2', 'tiger'], ['Lion (2)', 'lion-2', 'lion'], ['Black panther (2)', 'panther-2', 'panther'], ['Bobcat (2)', 'bobcat-2', 'bobcat'], ['Black bear (2)', 'bear-2', 'bear'], ['Bison (2)', 'bison-2', 'bison'],
+  ['Bull (2)', 'bull-2', 'bull'], ['Bighorn ram (2)', 'ram-2', 'ram'], ['Mustang horse (2)', 'mustang-2', 'mustang'], ['Longhorn steer (2)', 'longhorn-2', 'longhorn'], ['Wild boar (2)', 'boar-2', 'boar'], ['Alligator (2)', 'gator-2', 'gator'],
+  ['Great white shark (2)', 'shark-2', 'shark'], ['Rattlesnake (2)', 'snake-2', 'snake'], ['Hornet (2)', 'hornet-2', 'hornet'], ['Badger (2)', 'badger-2', 'badger'], ['Wolverine (2)', 'wolverine-2', 'wolverine'], ['Beaver (2)', 'beaver-2', 'beaver'],
+  ['Moose (2)', 'moose-2', 'moose'], ['Dragon (2)', 'dragon-2', 'dragon'], ['Armored knight (2)', 'knight-2', 'knight'], ['Viking warrior (2)', 'viking-2', 'viking'], ['Pirate (2)', 'pirate-2', 'pirate'], ['Spartan warrior (2)', 'spartan-2', 'spartan'],
+  ['Cowboy (2)', 'cowboy-2', 'cowboy'], ['Gold miner (2)', 'miner-2', 'miner'], ['Lumberjack (2)', 'lumberjack-2', 'lumberjack'], ['Wizard (2)', 'wizard-2', 'wizard'], ['Cyclone (2)', 'cyclone-2', 'cyclone'], ['Lightning bolt (2)', 'lightning-2', 'lightning'],
+  ['Rocket (2)', 'rocket-2', 'rocket'], ['Griffin (2)', 'griffin-2', 'griffin'], ['Phoenix firebird (2)', 'phoenix-2', 'phoenix'], ['Buffalo (2)', 'buffalo-2', 'buffalo'], ['Thunderbird (2)', 'thunderbird-2', 'thunderbird'], ['Jaguar (2)', 'jaguar-2', 'jaguar'],
+  ['Cougar (2)', 'cougar-2', 'cougar'], ['Saber-toothed cat (2)', 'sabercat-2', 'sabercat'], ['Woolly mammoth (2)', 'mammoth-2', 'mammoth'], ['Javelina (2)', 'javelina-2', 'javelina'], ['Masked raccoon bandit (2)', 'raccoon-2', 'raccoon'], ['Mountain goat (2)', 'goat-2', 'goat'],
+  ['Mule (2)', 'mule-2', 'mule'], ['Gorilla (2)', 'gorilla-2', 'gorilla'], ['Polar bear (2)', 'polarbear-2', 'polarbear'], ['Orca whale (2)', 'orca-2', 'orca'], ['Barracuda (2)', 'barracuda-2', 'barracuda'], ['Scorpion (2)', 'scorpion-2', 'scorpion'],
+  ['Spider (2)', 'spider-2', 'spider'], ['Velociraptor (2)', 'raptor-2', 'raptor'], ['Colonial minuteman (2)', 'minuteman-2', 'minuteman'], ['Frontier pioneer (2)', 'pioneer-2', 'pioneer'], ['Cavalier swordsman (2)', 'cavalier-2', 'cavalier'], ['Army general (2)', 'general-2', 'general'],
+  ['Gladiator (2)', 'gladiator-2', 'gladiator'], ['Giant titan (2)', 'titan-2', 'titan'], ['Bearded king (2)', 'king-2', 'king'], ['Masked outlaw (2)', 'outlaw-2', 'outlaw'], ['Sea captain (2)', 'captain-2', 'captain'], ['Jungle explorer (2)', 'explorer-2', 'explorer'],
+  ['Fighter pilot (2)', 'pilot-2', 'pilot'], ['Astronaut (2)', 'astronaut-2', 'astronaut'], ['Samurai (2)', 'samurai-2', 'samurai'], ['Ninja (2)', 'ninja-2', 'ninja'], ['Scottish highlander (2)', 'highlander-2', 'highlander'], ['Frontier sheriff (2)', 'sheriff-2', 'sheriff'],
+  ['Condor (2)', 'condor-2', 'condor'], ['Osprey (2)', 'osprey-2', 'osprey'], ['Roadrunner (2)', 'roadrunner-2', 'roadrunner'], ['Kraken (2)', 'kraken-2', 'kraken'], ['Yeti (2)', 'yeti-2', 'yeti'], ['Sea serpent (2)', 'serpent-2', 'serpent'],
+  ['Red devil (2)', 'devil-2', 'devil'], ['Cyclops (2)', 'cyclops-2', 'cyclops'], ['Ghost (2)', 'ghost-2', 'ghost'], ['Comet (2)', 'comet-2', 'comet'], ['Blazing fireball (2)', 'fireball-2', 'fireball'], ['Angry storm cloud (2)', 'storm-2', 'storm'],
+  ['Blazing sun (2)', 'sun-2', 'sun'], ['Erupting volcano (2)', 'volcano-2', 'volcano'], ['Armadillo (2)', 'armadillo-2', 'armadillo'], ['Bat (2)', 'bat-2', 'bat'], ['Catfish (2)', 'catfish-2', 'catfish'], ['Bull elk (2)', 'elk-2', 'elk'],
+  ['Hammerhead shark (2)', 'hammerhead-2', 'hammerhead'], ['Jackrabbit (2)', 'jackrabbit-2', 'jackrabbit'], ['Mongoose (2)', 'mongoose-2', 'mongoose'], ['River otter (2)', 'otter-2', 'otter'], ['Piranha (2)', 'piranha-2', 'piranha'], ['Porcupine (2)', 'porcupine-2', 'porcupine'],
+  ['Rhino (2)', 'rhino-2', 'rhino'], ['Stingray (2)', 'stingray-2', 'stingray'], ['Swordfish (2)', 'swordfish-2', 'swordfish'], ['Warthog (2)', 'warthog-2', 'warthog'], ['Walrus (2)', 'walrus-2', 'walrus'], ['Wild turkey (2)', 'turkey-2', 'turkey'],
+  ['Blue jay (2)', 'bluejay-2', 'bluejay'], ['Heron (2)', 'heron-2', 'heron'], ['Vulture (2)', 'vulture-2', 'vulture'], ['Parrot (2)', 'parrot-2', 'parrot'], ['Seagull (2)', 'seagull-2', 'seagull'], ['Dragonfly (2)', 'dragonfly-2', 'dragonfly'],
+  ['Stag beetle (2)', 'beetle-2', 'beetle'], ['Praying mantis (2)', 'mantis-2', 'mantis'], ['Fire ant (2)', 'fireant-2', 'fireant'], ['Komodo dragon (2)', 'komodo-2', 'komodo'], ['Cobra (2)', 'cobra-2', 'cobra'], ['Snapping turtle (2)', 'turtle-2', 'turtle'],
+  ['Bullfrog (2)', 'bullfrog-2', 'bullfrog'], ['Gila monster (2)', 'gila-2', 'gila'], ['Chameleon (2)', 'chameleon-2', 'chameleon'], ['Tarantula (2)', 'tarantula-2', 'tarantula'], ['Roman centurion (2)', 'centurion-2', 'centurion'], ['Musketeer (2)', 'musketeer-2', 'musketeer'],
+  ['Barbarian (2)', 'barbarian-2', 'barbarian'], ['Valkyrie (2)', 'valkyrie-2', 'valkyrie'], ['Firefighter (2)', 'firefighter-2', 'firefighter'], ['Blacksmith (2)', 'blacksmith-2', 'blacksmith'], ['Train engineer (2)', 'engineer-2', 'engineer'], ['Mountain man (2)', 'mountainman-2', 'mountainman'],
+  ['Werewolf (2)', 'werewolf-2', 'werewolf'], ['Troll (2)', 'troll-2', 'troll'], ['Ogre (2)', 'ogre-2', 'ogre'], ['Centaur (2)', 'centaur-2', 'centaur'], ['Pegasus (2)', 'pegasus-2', 'pegasus'], ['Hydra (2)', 'hydra-2', 'hydra'],
+  ['Stone golem (2)', 'golem-2', 'golem'], ['Gargoyle (2)', 'gargoyle-2', 'gargoyle'], ['Corgi (2)', 'corgi-2', 'corgi'], ['Goose (2)', 'goose-2', 'goose'], ['Squirrel (2)', 'squirrel-2', 'squirrel'], ['Hedgehog (2)', 'hedgehog-2', 'hedgehog'],
+  ['Steam locomotive (2)', 'locomotive-2', 'locomotive'], ['Revolutionary rebel (2)', 'rebel-2', 'rebel'], ['Grizzly bear (2)', 'grizzly-2', 'grizzly'], ['Wildcat (2)', 'wildcat-2', 'wildcat'], ['Fist holding a thunderbolt (2)', 'thunderfist-2', 'thunderfist'], ['Crusader knight (2)', 'crusader-2', 'crusader'],
+  ['Hoplite defender with shield (2)', 'defender-2', 'defender'], ['Armored guardian (2)', 'guardian-2', 'guardian'], ['Lancer on horseback (2)', 'lancer-2', 'lancer'], ['Sentinel guard with spear (2)', 'sentinel-2', 'sentinel'], ['Tornado (2)', 'tornado-2', 'tornado'], ['Red fox (2)', 'redfox-2', 'redfox'],
+  ['Golden hawk (2)', 'goldenhawk-2', 'goldenhawk'], ['Red-tailed hawk (2)', 'redhawk-2', 'redhawk'], ['War hawk (2)', 'warhawk-2', 'warhawk'], ['Desert marauder (2)', 'marauder-2', 'marauder'], ['Crowned lion (2)', 'royallion-2', 'royallion'], ['Black stallion (2)', 'stallion-2', 'stallion'],
+  ['Purple night owl (2)', 'nightowl-2', 'nightowl'], ['Trailblazer with a torch (2)', 'trailblazer-2', 'trailblazer'], ['Timber wolf (2)', 'timberwolf-2', 'timberwolf'], ['Penguin (2)', 'penguin-2', 'penguin'], ['Boxing kangaroo (2)', 'kangaroo-2', 'kangaroo'], ['Elephant (2)', 'elephant-2', 'elephant'],
+  ['Hippo (2)', 'hippo-2', 'hippo'], ['Peacock (2)', 'peacock-2', 'peacock'], ['Lobster (2)', 'lobster-2', 'lobster'], ['Robot (2)', 'robot-2', 'robot'], ['Musk ox (2)', 'muskox-2', 'muskox'], ['Snow leopard (2)', 'snowleopard-2', 'snowleopard'],
+  ['Red-crowned crane (2)', 'crane-2', 'crane'], ['Sea lion (2)', 'sealion-2', 'sealion'], ['Minotaur (2)', 'minotaur-2', 'minotaur'], ['Bald eagle (3)', 'eagle-3', 'eagle'], ['Hawk (3)', 'hawk-3', 'hawk'], ['Falcon (3)', 'falcon-3', 'falcon'],
+  ['Owl (3)', 'owl-3', 'owl'], ['Tiger (3)', 'tiger-3', 'tiger'], ['Lion (3)', 'lion-3', 'lion'], ['Black panther (3)', 'panther-3', 'panther'], ['Black bear (3)', 'bear-3', 'bear'], ['Gray wolf (3)', 'wolf-3', 'wolf'],
+  ['Bulldog (3)', 'bulldog-3', 'bulldog'], ['Husky dog (3)', 'husky-3', 'husky'], ['Fox (3)', 'fox-3', 'fox'], ['Bobcat (3)', 'bobcat-3', 'bobcat'], ['Wildcat (3)', 'wildcat-3', 'wildcat'], ['Cougar (3)', 'cougar-3', 'cougar'],
+  ['Jaguar (3)', 'jaguar-3', 'jaguar'], ['Bull (3)', 'bull-3', 'bull'], ['Bighorn ram (3)', 'ram-3', 'ram'], ['Mustang horse (3)', 'mustang-3', 'mustang'], ['Black stallion (3)', 'stallion-3', 'stallion'], ['Longhorn steer (3)', 'longhorn-3', 'longhorn'],
+  ['Alligator (3)', 'gator-3', 'gator'], ['Great white shark (3)', 'shark-3', 'shark'], ['Hornet (3)', 'hornet-3', 'hornet'], ['Armored knight (3)', 'knight-3', 'knight'], ['Viking warrior (3)', 'viking-3', 'viking'], ['Pirate (3)', 'pirate-3', 'pirate'],
+  ['Spartan warrior (3)', 'spartan-3', 'spartan'], ['Cowboy (3)', 'cowboy-3', 'cowboy'], ['Dragon (3)', 'dragon-3', 'dragon'], ['Griffin (3)', 'griffin-3', 'griffin'], ['Phoenix firebird (3)', 'phoenix-3', 'phoenix'], ['Buffalo (3)', 'buffalo-3', 'buffalo'],
+  ['Bison (3)', 'bison-3', 'bison'], ['Coyote (3)', 'coyote-3', 'coyote'], ['Raven (3)', 'raven-3', 'raven'], ['Red cardinal bird (3)', 'cardinal-3', 'cardinal'], ['Grizzly bear (3)', 'grizzly-3', 'grizzly'], ['Badger (3)', 'badger-3', 'badger'],
+  ['Wolverine (3)', 'wolverine-3', 'wolverine'], ['Giant titan (3)', 'titan-3', 'titan'], ['Bearded king (3)', 'king-3', 'king'], ['Gladiator (3)', 'gladiator-3', 'gladiator'], ['War hawk (3)', 'warhawk-3', 'warhawk'], ['Red-tailed hawk (3)', 'redhawk-3', 'redhawk'],
+  ['Timber wolf (3)', 'timberwolf-3', 'timberwolf'], ['Crusader knight (3)', 'crusader-3', 'crusader'],
+] as [string, string, string][]).map(([label, file, family]) => ({ label, file, family })));
+// an earlier drawing that is another version of a first one (indexes never change: saves store them)
+MASCOTS.find(m => m.file === 'coyote2')!.family = 'coyote';
 
 const BASE = import.meta.env.BASE_URL;
 /** Full address, so the picture also shows in downloaded SVG logo sheets. */
@@ -95,18 +141,55 @@ export function mascotFor(name: string): number | undefined {
   const n = name.toLowerCase();
   const alias: Record<string, string> = {
     gators: 'gator', alligators: 'gator', crocodiles: 'gator', rattlers: 'snake', vipers: 'snake', bees: 'hornet', yellowjackets: 'hornet',
-    stallions: 'mustang', broncos: 'mustang', colts: 'mustang', horses: 'mustang', steers: 'longhorn', razorbacks: 'boar', hogs: 'boar', pumas: 'cougar', lynx: 'bobcat',
-    wildcats: 'bobcat', bulldogs: 'bulldog', huskies: 'husky', grizzlies: 'bear', bruins: 'bear', buffaloes: 'buffalo', thunder: 'lightning', tornadoes: 'cyclone',
-    sailors: 'anchor', buccaneers: 'pirate', raiders: 'pirate', warriors: 'spartan', trojans: 'spartan', knights: 'knight', crusaders: 'knight', miners: 'miner', prospectors: 'miner',
-    wolves: 'wolf', timberwolves: 'wolf', redhawks: 'hawk', warhawks: 'hawk', blaze: 'fireball', chargers: 'lightning', bandits: 'raccoon', marauders: 'pirate',
-    navigators: 'captain', mariners: 'captain', voyagers: 'astronaut', patriots: 'minuteman', trailblazers: 'pioneer', rangers: 'sheriff', mavericks: 'cowboy', lancers: 'knight',
-    defenders: 'knight', guardians: 'knight', sentinels: 'knight', monarchs: 'king', royals: 'king', devils: 'devil', storm: 'storm', mammoths: 'mammoth', mountaineers: 'mountainman', frogs: 'bullfrog', toads: 'bullfrog', turtles: 'turtle', terrapins: 'turtle', jays: 'bluejay', bluejays: 'bluejay', ants: 'fireant', firefighters: 'firefighter', engineers: 'engineer', rhinos: 'rhino', turkeys: 'turkey', beetles: 'beetle', corgis: 'corgi', geese: 'goose', squirrels: 'squirrel', aztecs: 'eaglewarrior', hedgehogs: 'hedgehog', locomotives: 'locomotive', express: 'locomotive', keepers: 'lighthouse' };
+    broncos: 'mustang', colts: 'mustang', horses: 'mustang', steers: 'longhorn', razorbacks: 'boar', hogs: 'boar', pumas: 'cougar', lynx: 'bobcat',
+    wildcats: 'wildcat', bulldogs: 'bulldog', huskies: 'husky', grizzlies: 'grizzly', bruins: 'bear', buffaloes: 'buffalo', thunder: 'thunderfist', tornadoes: 'tornado',
+    sailors: 'anchor', buccaneers: 'pirate', raiders: 'pirate', warriors: 'spartan', trojans: 'spartan', knights: 'knight', crusaders: 'crusader', miners: 'miner', prospectors: 'miner',
+    wolves: 'wolf', timberwolves: 'timberwolf', redhawks: 'redhawk', warhawks: 'warhawk', blaze: 'fireball', chargers: 'lightning', bandits: 'raccoon', marauders: 'marauder', rebels: 'rebel', railroaders: 'engineer', cyclops: 'cyclops', pegasus: 'pegasus', mantis: 'mantis', snappers: 'turtle', dragonflies: 'dragonfly', werewolves: 'werewolf',  muskox: 'muskox', oxen: 'muskox',
+    navigators: 'captain', mariners: 'captain', voyagers: 'astronaut', patriots: 'minuteman', trailblazers: 'trailblazer', rangers: 'sheriff', mavericks: 'cowboy', lancers: 'lancer',
+    defenders: 'defender', guardians: 'guardian', sentinels: 'sentinel', monarchs: 'king', royals: 'royallion', stallions: 'stallion', devils: 'devil', storm: 'storm', mammoths: 'mammoth', mountaineers: 'mountainman', frogs: 'bullfrog', toads: 'bullfrog', turtles: 'turtle', terrapins: 'turtle', jays: 'bluejay', bluejays: 'bluejay', ants: 'fireant', firefighters: 'firefighter', engineers: 'engineer', rhinos: 'rhino', turkeys: 'turkey', beetles: 'beetle', corgis: 'corgi', geese: 'goose', squirrels: 'squirrel', aztecs: 'eaglewarrior', hedgehogs: 'hedgehog', locomotives: 'locomotive', express: 'locomotive', keepers: 'lighthouse' };
+  // two-word mascots with their own drawing
+  const pair: Record<string, string> = { 'polar bears': 'polarbear', 'mountain goats': 'goat', 'blue jays': 'bluejay', 'fire ants': 'fireant', 'sea serpents': 'serpent', 'red foxes': 'redfox', 'golden hawks': 'goldenhawk', 'night owls': 'nightowl', 'snow leopards': 'snowleopard', 'sea lions': 'sealion', 'musk oxen': 'muskox', 'timber wolves': 'timberwolf' };
+  for (const [k, f] of Object.entries(pair)) if (n.endsWith(k)) { const i = MASCOTS.findIndex(m => m.file === f); if (i >= 0) return i; }
   for (const w of n.split(/\s+/).reverse()) {
     const key = alias[w] ?? w.replace(/(es|s)$/, '');
     const i = MASCOTS.findIndex(m => m.file === key || m.file === w.replace(/s$/, ''));
     if (i >= 0) return i;
   }
   return undefined;
+}
+
+/** Every drawing of the family this mascot name belongs to (first version first). */
+export function mascotChoices(name: string): number[] {
+  const base = mascotFor(name);
+  if (base == null) return [];
+  const fam = MASCOTS[base].family ?? MASCOTS[base].file;
+  return MASCOTS.map((m, i) => ((m.family ?? m.file) === fam ? i : -1)).filter(i => i >= 0);
+}
+
+/** Give every school its own mascot drawing: its mascot's drawings first, then any drawing nobody's name calls for.
+ *  Uploaded logos are left alone. A school that already has a drawing of its own mascot keeps it.
+ *  Returns how many logos changed. */
+export function assignUniqueMascots(teams: { mascot: string; logo: { shape: number; mark: number; mascot?: number; customDataUrl?: string } }[]): number {
+  const used = new Set<number>();
+  const need: typeof teams = [];
+  for (const t of teams) {
+    if (t.logo.customDataUrl) continue;
+    const m = t.logo.mascot;
+    if (m != null && !used.has(m) && mascotChoices(t.mascot).includes(m)) used.add(m);
+    else need.push(t);
+  }
+  // drawings that no school's mascot name points to: good stand-ins for "another picture of the school"
+  const wanted = new Set(teams.flatMap(t => mascotChoices(t.mascot)));
+  const spare = MASCOTS.map((_, i) => i).filter(i => !wanted.has(i));
+  let changed = 0;
+  for (const t of need) {
+    const pick = mascotChoices(t.mascot).find(i => !used.has(i)) ?? spare.find(i => !used.has(i)) ?? MASCOTS.findIndex((_, i) => !used.has(i));
+    if (pick == null || pick < 0) continue;
+    used.add(pick);
+    t.logo = { shape: 1, mark: 0, mascot: pick };
+    changed++;
+  }
+  return changed;
 }
 
 /** The inside of a generated logo's 100x100 SVG, as markup (also used for the downloadable logo sheet). */

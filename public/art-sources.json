@@ -148,6 +148,70 @@
   {
    "asset_id": "b05d91e9-66f1-439d-8436-97002ab2b3ba",
    "label": "coach life items (public/life)"
+  },
+  {
+   "asset_id": "d4eae9af-7f8a-482a-aad3-d36eee283b53",
+   "label": "mascots: rebel..royal lion (own drawings for shared names)"
+  },
+  {
+   "asset_id": "8e856f8e-c929-4b7a-a166-a7094f9b20b6",
+   "label": "mascots: stallion..minotaur"
+  },
+  {
+   "asset_id": "5974da18-636a-4f2f-8ce6-8e440573bb8e",
+   "label": "mascot versions sheet 1 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "5594b6ee-d154-4cde-92bc-e6393ccf84c7",
+   "label": "mascot versions sheet 2 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "6d71e454-ef74-4b0e-bc54-53b82bf2e6a9",
+   "label": "mascot versions sheet 3 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "c3b18ef2-4f67-4efb-94e9-3ef991878b16",
+   "label": "mascot versions sheet 4 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "91d27c68-716e-493c-b7ba-41f102d6b726",
+   "label": "mascot versions sheet 5 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "341970e8-475f-41a1-b2ea-f60fda869abc",
+   "label": "mascot versions sheet 6 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "17c5bc0c-01f2-49f6-8b96-64e65800e60c",
+   "label": "mascot versions sheet 7 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "484a26d2-ae72-4d1c-b620-89758a23279f",
+   "label": "mascot versions sheet 8 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "7b0d0054-d4b8-49a8-a26e-a5f04aabd70a",
+   "label": "mascot versions sheet 9 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "7bc3c4d9-6932-47dd-a708-972690af29bc",
+   "label": "mascot versions sheet 10 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "fded3e73-f320-44c6-ade0-d1c020f129d4",
+   "label": "mascot versions sheet 11 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "0611b897-25d4-4af8-9594-d67f9d07db1a",
+   "label": "mascot versions sheet 12 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "accd052b-6e68-46c4-9ccf-a6e1f16b5f0c",
+   "label": "mascot versions sheet 13 of 14 (see /tmp sheets.json order)"
+  },
+  {
+   "asset_id": "5f9b9b60-df89-40d1-bec8-da096b2bf2ef",
+   "label": "mascot versions sheet 14 of 14 (see /tmp sheets.json order)"
   }
  ]
 }

@@ -1,21 +1,24 @@
 import { useMemo, useRef, useState } from 'react';
 import type { League, Team } from '../../engine/types';
-import { ICONS, Logo, LogoPreview, logoMarkup, MASCOTS, mascotFor, Section, SHAPES, type LogoSpec } from '../components/common';
+import { assignUniqueMascots, ICONS, Logo, LogoPreview, logoMarkup, MASCOTS, mascotChoices, Section, SHAPES, type LogoSpec } from '../components/common';
 import { useGame, useLeague } from '../store';
 import { STATES } from '../../data/names';
 import { createBlocked, createSchool, prestigeRange, validateSpec, type SchoolSpec } from '../../engine/createSchool';
 
 /** Every generated design for one team's colors: shapes x (letter styles + picture marks). */
-function sheetFor(t: Pick<Team, 'abbr' | 'colors'>): LogoSpec[] {
+function sheetFor(t: Pick<Team, 'abbr' | 'colors'>, taken?: Set<number>): LogoSpec[] {
   const out: LogoSpec[] = [];
-  // drawn mascots first, on a circle and a shield
-  for (const shape of [1, 0]) for (let m = 0; m < MASCOTS.length; m++) out.push({ abbr: t.abbr, colors: t.colors, logo: { shape, mark: 0, mascot: m } });
+  // drawn mascots first, on a circle and a shield (drawings another school uses are left out: every school's drawing is its own)
+  for (const shape of [1, 0]) for (let m = 0; m < MASCOTS.length; m++) if (!taken?.has(m)) out.push({ abbr: t.abbr, colors: t.colors, logo: { shape, mark: 0, mascot: m } });
   for (let shape = 0; shape < SHAPES.length; shape++) {
     for (let mark = 0; mark < 4; mark++) out.push({ abbr: t.abbr, colors: t.colors, logo: { shape, mark } });
     for (let icon = 0; icon < ICONS.length; icon++) out.push({ abbr: t.abbr, colors: t.colors, logo: { shape, mark: 0, icon } });
   }
   return out;
 }
+
+/** Drawings used by other schools. */
+const takenBy = (lg: { teams: Team[] }, except?: number) => new Set(lg.teams.filter(t => t.id !== except && !t.logo.customDataUrl && t.logo.mascot != null).map(t => t.logo.mascot!));
 
 const sameLogo = (a: Team['logo'], b: LogoSpec['logo']) => a.shape === b.shape && (a.icon ?? -1) === (b.icon ?? -1) && (a.mascot ?? -1) === (b.mascot ?? -1)
   && (b.icon != null || b.mascot != null || a.mark === b.mark);
@@ -62,7 +65,7 @@ function TeamEditor({ lg, team, onClose }: { lg: League; team: Team; onClose: ()
   const [draft, setDraft] = useState({ school: team.school, short: team.short, mascot: team.mascot, abbr: team.abbr, city: team.city, c1: team.colors[0], c2: team.colors[1] });
   const fileRef = useRef<HTMLInputElement>(null);
   const preview = { ...team, abbr: draft.abbr || team.abbr, colors: [draft.c1, draft.c2] as [string, string] };
-  const sheet = useMemo(() => sheetFor(preview), [preview.abbr, draft.c1, draft.c2]);
+  const sheet = useMemo(() => sheetFor(preview, takenBy(lg, team.id)), [preview.abbr, draft.c1, draft.c2, lg, team.id]);
   const conf = lg.conferences[team.conferenceId - 1];
   const others = lg.teams.filter(t => t.divisionId === team.divisionId && t.conferenceId !== team.conferenceId).sort((a, b) => a.school.localeCompare(b.school));
   const canMove = lg.phase === 'offseason';
@@ -178,13 +181,14 @@ function CreateSchool({ lg, onDone }: { lg: League; onDone: () => void }) {
   const blocked = createBlocked(lg, mode === 'replace');
   const invalid = validateSpec(lg, spec);
   const preview = { abbr: (f.abbr || '??').toUpperCase(), colors: [f.c1, f.c2] as [string, string], logo };
-  const designs = useMemo(() => sheetFor({ abbr: preview.abbr, colors: preview.colors }).filter((d, i) => d.logo.mascot != null ? d.logo.shape === 1 : i % 3 === 0), [preview.abbr, f.c1, f.c2]);
+  const taken = useMemo(() => takenBy(lg, mode === 'replace' ? replaceId : undefined), [lg, mode, replaceId]);
+  const designs = useMemo(() => sheetFor({ abbr: preview.abbr, colors: preview.colors }, taken).filter((d, i) => d.logo.mascot != null ? d.logo.shape === 1 : i % 3 === 0), [preview.abbr, f.c1, f.c2, taken]);
   const teams = useMemo(() => [...lg.teams].sort((a, b) => a.school.localeCompare(b.school)), [lg]);
   const input = (k: keyof typeof f, label: string, max = 40, ph = '') => (
     <label className="block text-sm"><span className="text-slate-400">{label}</span>
       <input className="input mt-1" value={f[k]} maxLength={max} placeholder={ph} onChange={e => {
         const v = e.target.value; setF(x => ({ ...x, [k]: v }));
-        if (k === 'mascot' && autoLogo) { const m = mascotFor(v); if (m != null) setLogo({ shape: 1, mark: 0, mascot: m }); }
+        if (k === 'mascot' && autoLogo) { const m = mascotChoices(v).find(i => !taken.has(i)); if (m != null) setLogo({ shape: 1, mark: 0, mascot: m }); }
       }} /></label>
   );
   const go = () => {
@@ -273,17 +277,11 @@ export function EditorScreen() {
   const renameConf = (id: number, name: string, abbr: string) => update(l => { const c = l.conferences[id - 1]; c.name = name.trim() || c.name; c.abbr = (abbr.trim() || c.abbr).slice(0, 8); });
   const giveMascots = () => {
     let n = 0;
-    void update(l => {
-      for (const t of l.teams) {
-        if (t.logo.customDataUrl || t.logo.mascot != null) continue;
-        const m = mascotFor(t.mascot);
-        if (m != null) { t.logo = { shape: 1, mark: 0, mascot: m }; n++; }
-      }
-    }).then(() => notify(n ? `${n} schools now use their mascot drawing` : 'No other schools have a matching mascot drawing'));
+    void update(l => { n = assignUniqueMascots(l.teams); }).then(() => notify(n ? `${n} schools got their own mascot drawing` : 'Every school already has its own drawing'));
   };
   return (
     <div className="space-y-5 max-w-7xl">
-      <Section title="League editor" right={<div className="flex flex-wrap gap-2"><button className="btn btn-primary" onClick={() => setCreating(true)}>＋ Create a school</button><button className="btn" title="Every school whose mascot has a drawing (Eagles, Tigers, Bears...) gets it as its logo. Uploaded logos are kept." onClick={giveMascots}>Use mascot drawings</button><button className="btn" onClick={() => downloadSheet(lg, 'league', lg.teams[lg.userTeamId - 1])}>Download every team's logo (print sheet)</button></div>}>
+      <Section title="League editor" right={<div className="flex flex-wrap gap-2"><button className="btn btn-primary" onClick={() => setCreating(true)}>＋ Create a school</button><button className="btn" title="Every school gets a mascot drawing nobody else uses. Uploaded logos are kept." onClick={giveMascots}>Give every school its own drawing</button><button className="btn" onClick={() => downloadSheet(lg, 'league', lg.teams[lg.userTeamId - 1])}>Download every team's logo (print sheet)</button></div>}>
         <p className="text-sm text-slate-400">Rename schools, conferences and divisions, change colors and logos, and swap teams between conferences. The editor never changes ratings or results, except the prestige you pick for a school you create.</p>
         <div className="flex flex-wrap gap-2 mt-3">
           {lg.divisions.map(x => <button key={x.id} className={`btn ${div === x.id ? 'btn-primary' : ''}`} onClick={() => { setDiv(x.id); setEditing(null); }}>{x.name}</button>)}

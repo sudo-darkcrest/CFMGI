@@ -5,7 +5,7 @@ import {
   CPU_ROLES, DEF_SCHEMES, DEFAULT_SETTINGS, STAFF_ORDER, STAFF_ROLES, DIVISIONS, OFF_SCHEMES, POSITIONS, PRESTIGE_RATING_EFFECT, ROSTER_TEMPLATE, SAVE_VERSION,
 } from '../data/balance';
 import {
-  COLOR_PAIRS, CONFERENCE_NAMES, FIRST_NAMES, LAST_NAMES, MASCOTS, PLACES, SCHOOL_PATTERNS_BIG, SCHOOL_PATTERNS_SMALL, STATES, confAbbr } from '../data/names';
+  COLOR_PAIRS, CONFERENCE_NAMES, FIRST_NAMES, LAST_NAMES, MASCOTS, MASCOTS_THIRD, PLACES, SCHOOL_PATTERNS_BIG, SCHOOL_PATTERNS_SMALL, STATES, confAbbr } from '../data/names';
 import { assignNumbers, genPlayer } from '../engine/player';
 import { clamp, makeRng, newSeed, type Rng } from '../engine/rng';
 import { startSeason } from '../engine/season';
@@ -42,6 +42,12 @@ export function generateLeague(opts: NewGameOptions): League {
   const divisions: Division[] = [];
   const conferences: Conference[] = [];
   const teams: Team[] = [];
+  // mascot names are dealt like cards: every name twice, plus the ones with a third drawing, so each school can get its own logo
+  let deck: string[] = [];
+  const nextMascot = () => {
+    if (!deck.length) { deck = [...MASCOTS, ...MASCOTS, ...MASCOTS_THIRD]; for (let i = deck.length - 1; i > 0; i--) { const j = rng.int(0, i); [deck[i], deck[j]] = [deck[j], deck[i]]; } }
+    return deck.pop()!;
+  };
   const players: Record<number, Player> = {};
   const coaches: Coach[] = [];
   let playerId = 1, coachId = 1, teamId = 1, confId = 1;
@@ -98,7 +104,7 @@ export function generateLeague(opts: NewGameOptions): League {
           school,
           short: place,
           abbr: uniqueAbbr(school),
-          mascot: rng.pick(MASCOTS),
+          mascot: nextMascot(),
           city: place,
           state: rng.pick(STATES),
           colors: rng.pick(COLOR_PAIRS),
