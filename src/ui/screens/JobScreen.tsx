@@ -1,6 +1,7 @@
 import { COACH, HC_PERKS, JOB } from '../../data/balance';
 import { acceptJob, buyCoachPerk, coachPerkBlocked, coachXpNext, goalReward, userCoach } from '../../engine/program';
 import { MoveUpSection } from './MoveUpSection';
+import { RetireSection } from './RetireSection';
 import { DropWarning } from '../components/DropWarning';
 import { fmtMoney } from '../../engine/team';
 import { COACH_FACES, Face, faceIndex, Logo, PrestigeStars, Section, Stat, Tip } from '../components/common';
@@ -19,6 +20,7 @@ export function JobScreen() {
   return (
     <div className="space-y-5 max-w-6xl">
       <DropWarning />
+      {job.successors?.length ? <RetireSection /> : null}
       {job.fired && job.offers.length > 0 && (
         <div className="panel border-bad px-4 py-3">
           <div className="font-display text-xl text-bad">You've been fired</div>
@@ -131,6 +133,7 @@ export function JobScreen() {
           </Section>
         </div>
       </div>
+      {!job.successors?.length && <RetireSection />}
       <MoveUpSection />
     </div>
   );

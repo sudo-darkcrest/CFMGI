@@ -463,6 +463,26 @@ export interface Job {
   review?: string[];
   /** fired this offseason: you must take one of the offers before the new season */
   fired?: boolean;
+  /** the player asked to retire at the end of this season */
+  retire?: boolean;
+  /** retiring this offseason: pick one (the first is taken if you don't) */
+  successors?: Successor[];
+  /** every coach who has led your career, oldest first */
+  lineage?: { name: string; from: number; to: number; w: number; l: number; titles: number }[];
+}
+
+export interface Successor {
+  kind: 'coordinator' | 'tree' | 'young';
+  /** where he comes from (staff id or coach id) */
+  staffId?: number;
+  coachId?: number;
+  first: string;
+  last: string;
+  age: number;
+  level: number;
+  background: CoachBackground;
+  /** one-line pitch for the pick list */
+  note: string;
 }
 
 /* ---------------- postseason, awards, draft, portal, plays (milestone 6) ---------------- */

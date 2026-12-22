@@ -84,6 +84,14 @@ function Career({ lg }: { lg: League }) {
           ]} />
         )}
       </Section>
+      {!!lg.job.lineage?.length && (
+        <Section title="Coaching line" right={<span className="text-xs text-slate-400">Every coach of your career, oldest first</span>}>
+          <ul className="text-sm space-y-1">
+            {lg.job.lineage.map((x, i) => <li key={i}><b>{x.name}</b> <span className="text-slate-400">{x.from}-{x.to}</span> · {x.w}-{x.l}{x.titles ? ` · ${x.titles} title${x.titles > 1 ? 's' : ''}` : ''}</li>)}
+            {me && <li><b className="text-accent">{me.first} {me.last}</b> <span className="text-slate-400">{lg.job.lineage[lg.job.lineage.length - 1].to + 1}-now</span></li>}
+          </ul>
+        </Section>
+      )}
       {me && <p className="text-xs text-slate-500">Coach {me.first} {me.last}, age {me.age}, level {me.level}.</p>}
     </div>
   );

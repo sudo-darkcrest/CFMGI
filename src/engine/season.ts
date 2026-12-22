@@ -12,6 +12,7 @@ import { emptyLine, SI, simGame, type SimResult } from './sim';
 import { gameXp, practiceWeek, trainingCamp } from './develop';
 import { runMoves } from './divisionMove';
 import { healAll, healWeek, injuryWeek } from './injuries';
+import { checkRetirement, chooseSuccessor } from './retirement';
 import { classRank, classScores, earlySigning, generateClass, recruitWeek, signingDay } from './recruiting';
 import { rosterOf, teamRatings } from './team';
 import { academicPrestige, campMult, clearEffectCache, staffWeek } from './staff';
@@ -364,6 +365,7 @@ function carousel(lg: League, rng: Rng): WeekReport {
   const scores = classScores(lg);
   const review = seasonReview(lg, rng, rec, !!last?.user.confChamp, last?.user.finalRank ?? null, classRank(lg, me, scores));
   const c = coachingCarousel(lg, rng, recs);
+  const retiring = checkRetirement(lg);
   const built = autoBuildIfOn(lg);
   const job = lg.job;
   const offers = job.offers.map(o => `${lg.teams[o.teamId - 1].school} (${'★'.repeat(Math.max(1, Math.round(lg.teams[o.teamId - 1].prestige / 20)))} prestige)`);
@@ -371,12 +373,13 @@ function carousel(lg: League, rng: Rng): WeekReport {
     { title: lg.settings.careerMode === 'program' ? 'Season review' : 'Season review: the athletic director', lines: review.lines },
     { title: 'Money', lines: [...review.money, ...(built ? [built] : [])] },
     ...(offers.length ? [{ title: review.fired ? 'Job offers (you must pick one on the Job screen)' : 'Other schools want you (see the Job screen)', lines: offers }] : []),
+    ...(retiring.length ? [{ title: 'Retirement', lines: retiring }] : []),
     { title: 'Your staff', lines: c.staff.length ? c.staff : ['No changes.'] },
     ...(c.league.length ? [{ title: 'Around your division', lines: c.league }] : []),
   ];
   return {
     week: 0, title: 'Coaching carousel',
-    headlines: [review.fired ? 'You were fired. Choose a new job on the Job screen.' : `${lg.settings.careerMode === 'program' ? 'Fan confidence' : 'Job security'}: ${job.security}/100. Departures are next.`],
+    headlines: [...(lg.job.successors ? [retiring[0]] : []), review.fired ? 'You were fired. Choose a new job on the Job screen.' : `${lg.settings.careerMode === 'program' ? 'Fan confidence' : 'Job security'}: ${job.security}/100. Departures are next.`],
     sections,
   };
 }
@@ -562,6 +565,8 @@ function beginSeason(lg: League, _rng: Rng): WeekReport {
   const lines: string[] = [];
   // a fired coach who didn't pick a job takes the best offer
   if (lg.job.fired && lg.job.offers.length) lines.push(acceptJob(lg, lg.job.offers[0].teamId));
+  // a retiring coach who didn't pick a successor: the top candidate takes over
+  if (lg.job.successors?.length) lines.push(chooseSuccessor(lg, 0));
   lg.job.offers = [];
   for (const c of lg.coaches) c.age += 1;
   lg.season += 1;

@@ -573,6 +573,17 @@ export const INJURY = {
   trainingPerLevel: 0.04,
 };
 
+/** Coach retirement. The player can retire from minAge; at forcedAge the coach must retire.
+ *  A successor takes over the same school: one of your coordinators, a former assistant now coaching elsewhere, or a young up-and-comer. */
+export const RETIRE = {
+  minAge: 50,
+  forcedAge: 72,
+  /** job security / fan confidence the successor starts with */
+  successorSecurity: 60,
+  /** a coordinator's staff level becomes this many coach levels */
+  staffLevelToCoach: 1.5,
+};
+
 export const JOB = {
   start: 60, perWin: 4, goalMet: 10, goalMissed: 8, confTitle: 8, deficit: 8,
   fireBelow: 20, extendAbove: 80,
