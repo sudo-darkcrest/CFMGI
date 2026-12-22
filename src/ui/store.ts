@@ -265,6 +265,19 @@ export const useGame = create<State>((set, get) => ({
   setUser: user => set({ user, sync: 'idle', syncMsg: '' }),
 }));
 
+// back online: send anything saved while offline to the cloud
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', async () => {
+    const st = useGame.getState();
+    if (!acc.loggedIn()) return;
+    if (st.league) await st.syncNow();
+    for (const s of await listSaves()) {
+      if (s.dirty && s.id !== st.league?.id) { try { await acc.upload(s.id); } catch { /* try again next time */ } }
+    }
+    await useGame.getState().refreshSaves();
+  });
+}
+
 /** Convenience hook: the loaded league (re-renders on every change). */
 export function useLeague(): League {
   const lg = useGame(s => s.league);
