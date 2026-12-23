@@ -546,6 +546,17 @@ export interface Finance {
 
 export interface Goal { id: string; text: string; kind: 'wins' | 'conf' | 'champ' | 'rank' | 'class'; target: number }
 
+export interface ContractTalks {
+  /** the school's current offer */
+  salary: number; years: number;
+  /** the most it will pay (hidden from the player) */
+  max: number;
+  /** counteroffers it will still listen to; at 0 the offer is final */
+  patience: number;
+  /** your contract has run out (walking away means leaving); otherwise it's an extension (walking away keeps the old deal) */
+  expiring: boolean;
+  log: string[];
+}
 export interface Job {
   /** 0-100: how safe your job is */
   security: number;
@@ -566,6 +577,8 @@ export interface Job {
   retire?: boolean;
   /** retiring this offseason: pick one (the first is taken if you don't) */
   successors?: Successor[];
+  /** the school wants to keep you: contract talks this offseason */
+  talks?: ContractTalks;
   /** a pro team wants your coach this offseason */
   proOffer?: { team: number; salary: number };
   /** every coach who has led your career, oldest first */

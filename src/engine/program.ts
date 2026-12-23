@@ -2,7 +2,8 @@
 // expectations, the yearly goal, job security, the head coach's own levels
 // and perks, and the coaching carousel every offseason.
 
-import {
+import { openTalks } from './contract';
+import { TALKS,
   COACH, CPU_ROLES, PARITY, DIVISIONS, FACILITY, FACILITY_INFO, FINANCE, HC_BACKGROUND_PERK, HC_PERKS, JOB, STAFF, STAFF_ORDER, STAFF_ROLES,
   DONATIONS, DONATION_EVENTS,
 } from '../data/balance';
@@ -363,17 +364,21 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
   // contract
   job.contractYears--;
   let fired = false;
+  let talksPending: '' | 'extension' | 'expiring' = '';
+  job.talks = undefined;
   if (!program && job.security < JOB.fireBelow) {
     fired = true;
     lines.push('You have been FIRED. Pick a new school from your job offers before the new season.');
-  } else if (job.security >= JOB.extendAbove && job.contractYears <= 2) {
-    job.contractYears += 3;
-    job.salary = Math.round(job.salary * 1.15 / 10_000) * 10_000;
-    lines.push(`Contract extension! ${job.contractYears} years left at ${fmtMoney(job.salary)} a year.`);
+  } else if (!program && job.security >= JOB.extendAbove && job.contractYears <= 2 && job.contractYears > 0) {
+    talksPending = 'extension';
+    lines.push(`The school wants to extend your contract (${job.contractYears} year${job.contractYears === 1 ? '' : 's'} left). Negotiate on the Job screen.`);
   } else if (job.contractYears <= 0) {
-    if (!program && job.security < 45) {
+    if (!program && job.security < TALKS.keepAbove) {
       fired = true;
       lines.push('Your contract ran out and the school chose not to renew it. Pick a new school from your job offers.');
+    } else if (!program) {
+      talksPending = 'expiring';
+      lines.push('Your contract ran out and the school wants to keep you. Negotiate a new deal on the Job screen (if you do nothing, you sign its offer when the season starts).');
     } else {
       job.contractYears = 3;
       lines.push('Your contract was renewed for 3 more years.');
@@ -383,6 +388,8 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
   job.fired = fired;
   job.review = [...lines, ...money];
   job.offers = program ? [] : jobOffers(lg, rng, fired);
+  // other schools' interest is leverage in the talks
+  if (talksPending) openTalks(lg, talksPending === 'expiring');
   return { lines, money, fired };
 }
 

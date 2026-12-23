@@ -633,6 +633,18 @@ export const JOB = {
   /** CPU schools fire their head coach after a season this bad (wins at most) with this chance */
   cpuFireWins: 3, cpuFireChance: 0.35, cpuRetireAge: 70,
 };
+/** Contract talks when the school wants to keep you (Coach mode). */
+export const TALKS = {
+  /** the school wants to keep you at this job security or better when the contract runs out */
+  keepAbove: 45,
+  /** first offer: a raise of base + (security - 50) x perSecurity */
+  raiseBase: 0.05, raisePerSecurity: 0.002,
+  /** the most it will pay over your salary: maxBase + security x maxPerSecurity + per offer from another school + per title */
+  maxBase: 0.04, maxPerSecurity: 0.0018, maxPerOffer: 0.06, maxPerTitle: 0.04,
+  /** long deals cost the school more risk: it pays this much less a year per year past 4 */
+  longDealCut: 0.03,
+  patience: 3, minYears: 1, maxYears: 6,
+};
 
 /* ---------------- Milestone 6: postseason, awards, draft, abilities, portal, NIL ---------------- */
 

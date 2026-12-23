@@ -1,6 +1,7 @@
 // The season loop: start a season, play one week at a time, crown conference
 // champions, then roll the league over into the next season.
 
+import { acceptTalks } from './contract';
 import {
   DEVELOP, DIVISIONS, POLL, POSITIONS, PRESTIGE, PRESTIGE_RATING_EFFECT, RECRUIT, ROSTER_TEMPLATE, SEASON,
 } from '../data/balance';
@@ -608,6 +609,8 @@ function camp(lg: League, rng: Rng): WeekReport {
 function beginSeason(lg: League, _rng: Rng): WeekReport {
   const lines: string[] = [];
   // a fired coach who didn't pick a job takes the best offer
+  // unanswered contract talks: sign the school's offer
+  if (lg.job.talks) lines.push(acceptTalks(lg));
   if (lg.job.fired && lg.job.offers.length) lines.push(acceptJob(lg, lg.job.offers[0].teamId));
   // a retiring coach who didn't pick a successor: the top candidate takes over
   if (lg.job.successors?.length) lines.push(chooseSuccessor(lg, 0));
