@@ -147,3 +147,35 @@ describe('pro career (Coach mode follows the coach)', () => {
     expect(lg.job.successors!.length).toBeGreaterThan(0);
   });
 });
+
+describe('retiring from the pros (Coach mode)', () => {
+  it('can hand the pro team to a successor, or start fresh at the old school in college', async () => {
+    const { startProCareer, chooseProSuccessor, retireToCollege, ownerReview } = await import('../src/engine/proCareer');
+    for (const way of ['pro', 'college'] as const) {
+      const lg = newLeague(opts(way === 'pro' ? 76 : 77));
+      const school = lg.userTeamId;
+      const me = userCoach(lg);
+      startProCareer(lg, 9, 5_000_000);
+      const caretaker = userCoach(lg);
+      me.age = 75;
+      lg.proCareer!.security = 100;
+      ownerReview(lg, makeRng(1));
+      expect(lg.proCareer!.successors!.length).toBe(3);
+      if (way === 'pro') {
+        chooseProSuccessor(lg, 1);
+        expect(lg.proCareer!.coachId).not.toBe(me.id);
+        expect(proCoach(lg, 9)!.id).toBe(lg.proCareer!.coachId);
+      } else {
+        retireToCollege(lg);
+        expect(lg.proCareer).toBeUndefined();
+        expect(userCoach(lg).id).toBe(caretaker.id);
+        expect(lg.userTeamId).toBe(school);
+        expect(proCoach(lg, 9)).toBeTruthy();
+        expect(proCoach(lg, 9)!.id).not.toBe(me.id);
+      }
+      expect(lg.coaches.some(c => c.id === me.id)).toBe(false);
+      expect(lg.job.lineage!.at(-1)!.pro).toBe(9);
+      expect(lg.coaches.filter(c => c.pro !== undefined).length).toBe(40);
+    }
+  });
+});

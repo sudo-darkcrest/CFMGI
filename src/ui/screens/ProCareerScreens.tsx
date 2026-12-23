@@ -3,7 +3,7 @@ import { PRO, PRO_CAREER as PC, PRO_TEAMS, RETIRE } from '../../data/balance';
 import { proDivOf, proSort } from '../../engine/pro';
 import {
   autoSign, bestPlan, capRoom, chooseProSuccessor, depth, draftProspects, isStarter, payroll, proCareerCoach, releasePlayer,
-  resignAsk, resignPlayer, returnToCollege, rosterRating, SLOTS, SLOT_OF, signFreeAgent, styleStrength, weakSide,
+  resignAsk, resignPlayer, retireToCollege, returnToCollege, rosterRating, SLOTS, SLOT_OF, signFreeAgent, styleStrength, weakSide,
 } from '../../engine/proCareer';
 import { PRO_DIVISIONS } from '../../data/balance';
 import { fmtMoney } from '../../engine/team';
@@ -52,8 +52,8 @@ export function ProOfficeScreen() {
       ) : null}
       {pc.successors?.length ? (
         <Section title="Pick your successor">
-          <p className="text-sm text-slate-300 mb-3">Coach {c.first} {c.last} is retiring. Choose who takes over the {PRO_TEAMS[pc.team]}. Your career goes on with him.</p>
-          <div className="grid md:grid-cols-3 gap-3">
+          <p className="text-sm text-slate-300 mb-3">Coach {c.first} {c.last} is retiring. Choose who takes over the {PRO_TEAMS[pc.team]} and keep your pro career going, or start fresh in college. If you don't pick, {pc.successors[0].first} {pc.successors[0].last} takes over the pro team when the season starts.</p>
+          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3">
             {pc.successors.map((s, i) => (
               <div key={i} className="rounded border border-slate-700 bg-slate-800/50 p-3 flex flex-col gap-1">
                 <div className="font-display text-lg">{s.first} {s.last}</div>
@@ -62,6 +62,14 @@ export function ProOfficeScreen() {
                 <button className="btn btn-primary self-start" onClick={() => touch(l => notify(chooseProSuccessor(l, i)))}>Hand over to {s.first}</button>
               </div>
             ))}
+            {(() => { const cc = lg.coaches.find(x => x.id === lg.userCoachId)!; return (
+              <div className="rounded border border-accent/50 bg-slate-800/50 p-3 flex flex-col gap-1">
+                <div className="font-display text-lg">Start fresh in college</div>
+                <div className="text-xs text-slate-400 flex items-center gap-1"><Logo team={school} size={18} />{school.school} · Coach {cc.first} {cc.last}, age {cc.age}, level {cc.level}</div>
+                <p className="text-sm text-slate-300 flex-1">Leave the pros. Your career goes back to {school.school} with the coach who has been running it. The {PRO_TEAMS[pc.team]} hire someone else.</p>
+                <button className="btn self-start" onClick={() => touch(l => { notify(retireToCollege(l)); go('dashboard'); })}>Go back to college</button>
+              </div>
+            ); })()}
           </div>
         </Section>
       ) : null}

@@ -218,7 +218,7 @@ export function ownerReview(lg: League, rng: Rng) {
   }
   if (!pc.fired && (c.age >= RETIRE.forcedAge || pc.retire)) {
     pc.successors = proSuccessors(lg, rng);
-    say(pc, `Coach ${c.first} ${c.last} is retiring. Pick his successor on the Pro Office screen (otherwise ${pc.successors[0].first} ${pc.successors[0].last} takes over).`);
+    say(pc, `Coach ${c.first} ${c.last} is retiring. Pick his successor on the Pro Office screen, or go back to college with a new coach (otherwise ${pc.successors[0].first} ${pc.successors[0].last} takes over).`);
   }
 }
 function collegeOffers(lg: League, rng: Rng, c: Coach) {
@@ -251,6 +251,29 @@ export function chooseProSuccessor(lg: League, i: number): string {
   pc.coachId = c.id; pc.successors = undefined; pc.retire = false; pc.security = PC.security; pc.since = lg.season + 1;
   const text = `${old.first} ${old.last} retired. ${c.first} ${c.last} is the new head coach of the ${PRO_TEAMS[pc.team]}.`;
   lg.news.push({ season: lg.season, week: lg.week, text, teamIds: [] });
+  return text;
+}
+
+/** Retiring from the pros, the other way: the pro team gets a new coach and your career goes back to your old
+ *  school, led by the coach who has been running it (a fresh start in college). */
+export function retireToCollege(lg: League): string {
+  const pc = lg.proCareer;
+  const old = proCareerCoach(lg);
+  if (!pc || !old) return '';
+  const lineage = lg.job.lineage ?? (lg.job.lineage = []);
+  const startedAt = lineage.length ? lineage[lineage.length - 1].to + 1 : (lg.history[0]?.season ?? lg.season);
+  lineage.push({ name: `${old.first} ${old.last}`, from: startedAt, to: lg.season, w: (old.record?.w ?? 0) + (old.proRecord?.w ?? 0), l: (old.record?.l ?? 0) + (old.proRecord?.l ?? 0), titles: (old.record?.titles ?? 0) + (old.proRecord?.titles ?? 0), pro: pc.team, coachId: old.id });
+  lg.coachNames ??= {};
+  lg.coachNames[old.id] = `${old.first} ${old.last}`;
+  lg.coaches = lg.coaches.filter(c => c !== old);
+  lg.coaches.push(newProCoach(lg, makeRng((lg.rngState ^ old.id) >>> 0), pc.team));
+  const c = userCoach(lg);
+  const t = lg.teams[lg.userTeamId - 1];
+  lg.proCareer = undefined;
+  lg.job = { ...lg.job, security: RETIRE.successorSecurity, retire: false, successors: undefined, fired: false, offers: [], proOffer: undefined };
+  t.newCoach = lg.season;
+  const text = `${old.first} ${old.last} retired from the ${PRO_TEAMS[pc.team]}. Your career starts fresh in college: ${c.first} ${c.last} leads ${t.school}.`;
+  lg.news.push({ season: lg.season, week: lg.week, text, teamIds: [t.id] });
   return text;
 }
 
