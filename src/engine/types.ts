@@ -545,6 +545,8 @@ export interface Finance {
 }
 
 export interface Goal { id: string; text: string; kind: 'wins' | 'conf' | 'champ' | 'rank' | 'class'; target: number }
+/** extra goals each season: a reward when met, nothing lost when missed */
+export interface BonusGoal { id: string; text: string; kind: 'confWins' | 'points' | 'defense' | 'passer' | 'rusher' | 'receiver' | 'sacker' | 'rank' | 'class'; target: number; reward: number; met?: boolean }
 
 export interface ContractTalks {
   /** the school's current offer */
@@ -577,6 +579,8 @@ export interface Job {
   retire?: boolean;
   /** retiring this offseason: pick one (the first is taken if you don't) */
   successors?: Successor[];
+  /** this season's bonus goals */
+  bonusGoals?: BonusGoal[];
   /** the school wants to keep you: contract talks this offseason */
   talks?: ContractTalks;
   /** a pro team wants your coach this offseason */

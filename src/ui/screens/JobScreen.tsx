@@ -1,4 +1,7 @@
 import { COACH, HC_PERKS, JOB } from '../../data/balance';
+import { bonusProgress } from '../../engine/bonusGoals';
+import { records } from '../../engine/season';
+import { BONUS_GOALS } from '../../data/balance';
 import { acceptJob, buyCoachPerk, coachPerkBlocked, coachXpNext, goalReward, userCoach } from '../../engine/program';
 import { MoveUpSection } from './MoveUpSection';
 import { ProOfferSection, RetireSection } from './RetireSection';
@@ -67,6 +70,21 @@ export function JobScreen() {
             </button>
           ))}
         </div>
+        {job.bonusGoals?.length ? (
+          <div className="mt-4">
+            <div className="text-sm font-semibold mb-1">Bonus goals <span className="text-xs font-normal text-slate-400">(all three count; a reward if met, nothing lost if missed)</span></div>
+            <div className="grid sm:grid-cols-3 gap-2">
+              {job.bonusGoals.map(g => { const pr = bonusProgress(lg, g, records(lg).get(lg.userTeamId)); const done = g.met ?? pr.done; return (
+                <div key={g.id} className={`rounded-lg border px-3 py-2 ${done ? 'border-good bg-good/10' : 'border-line bg-panel2'}`}>
+                  <div className="font-semibold text-sm">{done ? '✓ ' : ''}{g.text}</div>
+                  {pr.now !== null && <div className="text-xs text-slate-400">So far: {pr.now.toLocaleString()}{g.kind === 'defense' ? ' allowed' : ` of ${g.target.toLocaleString()}`}</div>}
+                  {g.met === false && <div className="text-xs text-slate-500">Missed (no penalty)</div>}
+                  <div className="text-xs text-good">Pays {fmtMoney(g.reward)}, coach XP and +{BONUS_GOALS.security} {program ? 'confidence' : 'security'}</div>
+                </div>
+              ); })}
+            </div>
+          </div>
+        ) : <p className="text-xs text-slate-500 mt-3">Bonus goals start with the next season.</p>}
         <p className="text-xs text-slate-400 mt-2">Meet it for +{JOB.goalMet} {program ? 'confidence' : 'job security'}, bonus coach XP and staff XP, and the booster club's cash reward at the end of the season. The first option is picked for you if you don't choose.</p>
       </Section>
 

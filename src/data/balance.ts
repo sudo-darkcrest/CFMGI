@@ -633,6 +633,9 @@ export const JOB = {
   /** CPU schools fire their head coach after a season this bad (wins at most) with this chance */
   cpuFireWins: 3, cpuFireChance: 0.35, cpuRetireAge: 70,
 };
+/** Bonus goals: extra targets each season. Met = booster cash (share of budget), coach XP and a little security. Missed = nothing. */
+export const BONUS_GOALS = { perSeason: 3, rewardShare: 0.015, xp: 60, security: 2 };
+
 /** Contract talks when the school wants to keep you (Coach mode). */
 export const TALKS = {
   /** the school wants to keep you at this job security or better when the contract runs out */

@@ -2,8 +2,9 @@
 // expectations, the yearly goal, job security, the head coach's own levels
 // and perks, and the coaching carousel every offseason.
 
+import { judgeBonusGoals, makeBonusGoals } from './bonusGoals';
 import { openTalks } from './contract';
-import { TALKS,
+import { BONUS_GOALS, TALKS,
   COACH, CPU_ROLES, PARITY, DIVISIONS, FACILITY, FACILITY_INFO, FINANCE, HC_BACKGROUND_PERK, HC_PERKS, JOB, STAFF, STAFF_ORDER, STAFF_ROLES,
   DONATIONS, DONATION_EVENTS,
 } from '../data/balance';
@@ -73,6 +74,7 @@ export function seasonStartProgram(lg: League, rng: Rng) {
   job.expectedWins = expectedWins(lg, t);
   job.goalOptions = goalOptions(lg, job.expectedWins);
   job.goal = job.goalOptions[0];
+  job.bonusGoals = makeBonusGoals(lg, job.expectedWins, job.goalOptions);
   job.offers = [];
   job.fired = false;
   lg.finance.rev = {};
@@ -314,6 +316,10 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
     earn(lg, 'Goal reward', reward);
     money.push(`The booster club paid ${fmtMoney(reward)} for meeting your season goal.`);
   }
+  // bonus goals: rewards only, never a penalty
+  const bonusMet = judgeBonusGoals(lg, rec, rank, classRank);
+  for (const g of bonusMet) earn(lg, 'Bonus goals', g.reward);
+  if (bonusMet.length) money.push(`Bonus goals met (${bonusMet.length} of ${job.bonusGoals!.length}): the booster club paid ${fmtMoney(bonusMet.reduce((a, g) => a + g.reward, 0))}.`);
   const rev = Object.values(lg.finance.rev).reduce((a, b) => a + b, 0);
   const exp = Object.values(lg.finance.exp).reduce((a, b) => a + b, 0);
   lg.finance.history.push({ season: lg.season, rev, exp, cash: lg.finance.cash });
@@ -338,6 +344,8 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
     lines.push(`Season goal "${job.goal.text}": ${met ? `met (+${JOB.goalMet}).` : `missed (-${JOB.goalMissed}).`}`);
   }
   if (confChamp) { delta += JOB.confTitle; lines.push(`Conference champions (+${JOB.confTitle}).`); }
+  for (const g of bonusMet) { delta += BONUS_GOALS.security; lines.push(`Bonus goal "${g.text}": met (+${BONUS_GOALS.security}).`); }
+  if (bonusMet.length) coachXp(lg, BONUS_GOALS.xp * bonusMet.length);
   const media = c.perks?.media ?? 0;
   if (media) { delta += media; lines.push(`Media Darling: the press loves you (+${media}).`); }
   const lifeSec = Math.round(lifeBonus(lg, c, 'security'));
