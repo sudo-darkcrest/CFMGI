@@ -129,16 +129,22 @@ export const useGame = create<State>((set, get) => ({
     // let the button show its busy state before the work starts
     await new Promise(r => setTimeout(r, 20));
     try {
+      const hurt0 = injuredIds(lg);
       let report = advanceWeek(lg);
       const headlines = [...report.headlines];
       if (untilEnd) {
         const stopAt = lg.phase; // regular season: stop before championships; postseason/offseason: one step
-        while (untilEnd && lg.phase === 'regular' && stopAt === 'regular') {
+        let pause = simPause(lg, hurt0);
+        while (!pause && untilEnd && lg.phase === 'regular' && stopAt === 'regular') {
+          const hurtBefore = injuredIds(lg);
           report = advanceWeek(lg);
           headlines.push(...report.headlines);
           set({ rev: get().rev + 1 });
+          pause = simPause(lg, hurtBefore);
           await new Promise(r => setTimeout(r, 0));
         }
+        // stop when something needs the coach: a press conference or off-field event, or a starter badly hurt
+        if (pause) { headlines.push(`Sim paused: ${pause}`); if (lg.story?.pending.length) set({ screen: 'dashboard' }); }
       }
       set({ rev: get().rev + 1, report: { ...report, headlines: headlines.slice(-12) }, busy: false });
       await get().save();
@@ -292,6 +298,21 @@ if (typeof window !== 'undefined') {
 }
 
 /** Convenience hook: the loaded league (re-renders on every change). */
+/** your players who are hurt right now */
+function injuredIds(lg: League): Set<number> {
+  const t = lg.teams[lg.userTeamId - 1];
+  return new Set(t.roster.filter(id => lg.players[id]?.injury).map(id => id));
+}
+/** why "Sim to season end" should stop now ('' = keep going) */
+function simPause(lg: League, hurtBefore: Set<number>): string {
+  if (lg.proCareer) return '';
+  if (lg.story?.pending.length) return `${lg.story.pending.length === 1 ? 'an event needs' : `${lg.story.pending.length} events need`} your answer on the Coach's Office screen.`;
+  const t = lg.teams[lg.userTeamId - 1];
+  const starters = new Set(t.roster.map(id => lg.players[id]).filter(Boolean).sort((a, b) => b.ovr - a.ovr).slice(0, 24).map(p => p.id));
+  const hurt = t.roster.map(id => lg.players[id]).find(p => p && starters.has(p.id) && !hurtBefore.has(p.id) && p.injury && p.injury.weeks >= 3);
+  return hurt ? `${hurt.pos} ${hurt.first} ${hurt.last} is out ${hurt.injury!.weeks} weeks (${hurt.injury!.type}). Check your depth chart.` : '';
+}
+
 export function useLeague(): League {
   const lg = useGame(s => s.league);
   useGame(s => s.rev);

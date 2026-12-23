@@ -189,7 +189,7 @@ function TopBar() {
       <button className="btn max-md:hidden!" onClick={() => save()}>Save</button>
       <button className="btn max-md:hidden!" onClick={closeLeague} title="Back to the title screen">Exit</button>
       {(league.phase === 'regular' || league.phase === 'preseason') && (
-        <button className="btn whitespace-nowrap max-md:hidden!" disabled={busy} onClick={() => advance(true)} title="Play every remaining regular-season week">Sim to season end</button>
+        <button className="btn whitespace-nowrap max-md:hidden!" disabled={busy} onClick={() => advance(true)} title="Play every remaining regular-season week (stops when an event needs you or a starter is badly hurt)">Sim to season end</button>
       )}
       <button className="btn btn-primary md:whitespace-nowrap max-md:text-[13px] max-md:leading-tight max-md:max-w-[58%] text-left" disabled={busy} onClick={() => advance()} title="Play this week's games for every team">{busy ? 'Playing...' : `${label} ▸`}</button>
     </header>
