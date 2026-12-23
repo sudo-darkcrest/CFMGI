@@ -57,8 +57,8 @@ describe('pro league', () => {
     expect(fromCollege.length).toBeGreaterThan(0);
   }, 240_000);
 
-  it('your coach can take a pro job: a successor takes your school and he coaches in the pros', () => {
-    const lg = newLeague(opts(72));
+  it('Program mode: your coach takes a pro job, a successor takes your school and he coaches in the pros', () => {
+    const lg = newLeague({ ...opts(72), careerMode: 'program' as const });
     const me = userCoach(lg);
     const school = lg.userTeamId;
     lg.job.proOffer = { team: 7, salary: 5_000_000 };
@@ -76,5 +76,74 @@ describe('pro league', () => {
     expect(pro.teamId).toBe(null);
     expect(lg.coaches.filter(c => c.pro === 7).length).toBe(1);
     expect(lg.job.lineage![0].pro).toBe(7);
+  });
+});
+
+describe('pro career (Coach mode follows the coach)', () => {
+  it('takes the job, runs the pro team for seasons with a real roster and draft, and the old school runs itself', async () => {
+    const { proCareerCoach, rosterRating } = await import('../src/engine/proCareer');
+    const lg = newLeague(opts(73));
+    const me = userCoach(lg);
+    const school = lg.userTeamId;
+    // finish the first season, then take an offer in the offseason
+    for (let guard = 0; guard < 40 && lg.phase !== 'offseason'; guard++) advanceWeek(lg);
+    advanceWeek(lg); // carousel
+    lg.job.proOffer = { team: 12, salary: 6_000_000 };
+    acceptProOffer(lg);
+    const pc = lg.proCareer!;
+    expect(pc).toBeTruthy();
+    expect(proCareerCoach(lg)!.id).toBe(me.id);
+    expect(proCoach(lg, 12)!.id).toBe(me.id);
+    expect(lg.coaches.filter(c => c.pro === 12).length).toBe(1);
+    expect(userCoach(lg).id).not.toBe(me.id); // the caretaker
+    expect(userCoach(lg).teamId).toBe(school);
+    expect(pc.roster.length).toBeGreaterThan(40);
+    const start = lg.season;
+    let reports = 0, sawGame = false, sawPick = false;
+    for (let guard = 0; guard < 160 && lg.season < start + 3 && lg.proCareer; guard++) {
+      const r = advanceWeek(lg);
+      reports++;
+      if (r.headlines.some(h => /^Week \d+: (Won|Lost)/.test(h))) sawGame = true;
+      if (r.sections?.some(s => s.title === 'Your draft picks')) sawPick = true;
+    }
+    expect(reports).toBeGreaterThan(20);
+    if (lg.proCareer) {
+      expect(sawGame).toBe(true);
+      expect(sawPick).toBe(true);
+      expect(lg.proCareer.roster.some(p => p.college)).toBe(true);
+      expect(lg.pro!.teams[12].rating).toBe(rosterRating(lg.proCareer));
+      expect(me.proSeasons!.length).toBeGreaterThanOrEqual(2);
+    } else {
+      // fired and back in college: he runs a school again
+      expect(userCoach(lg).id).toBe(me.id);
+      expect(me.teamId).toBe(lg.userTeamId);
+    }
+    expect(lg.coaches.filter(c => c.pro !== undefined).length).toBe(40);
+    for (const t of lg.teams) expect(lg.coaches.filter(c => c.teamId === t.id && c.role === 'HC').length).toBe(1);
+  }, 400_000);
+
+  it('a fired pro coach takes a college job and the career is back in college', async () => {
+    const { returnToCollege, startProCareer } = await import('../src/engine/proCareer');
+    const lg = newLeague(opts(74));
+    const me = userCoach(lg);
+    startProCareer(lg, 3, 5_000_000);
+    lg.proCareer!.fired = true;
+    const target = lg.teams.find(t => t.id !== lg.userTeamId && t.divisionId === 1)!;
+    lg.proCareer!.offers = [{ teamId: target.id, salary: 2_000_000 }];
+    returnToCollege(lg, target.id);
+    expect(lg.proCareer).toBeUndefined();
+    expect(userCoach(lg).id).toBe(me.id);
+    expect(lg.userTeamId).toBe(target.id);
+    expect(me.pro).toBeUndefined();
+    expect(proCoach(lg, 3)).toBeTruthy();
+    for (const t of lg.teams) expect(lg.coaches.filter(c => c.teamId === t.id && c.role === 'HC').length).toBe(1);
+  });
+
+  it('Program mode keeps the program: a successor takes over', () => {
+    const lg = newLeague({ ...opts(75), careerMode: 'program' as const });
+    lg.job.proOffer = { team: 5, salary: 1 };
+    acceptProOffer(lg);
+    expect(lg.proCareer).toBeUndefined();
+    expect(lg.job.successors!.length).toBeGreaterThan(0);
   });
 });

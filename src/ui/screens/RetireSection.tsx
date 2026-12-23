@@ -20,7 +20,9 @@ export function ProOfferSection() {
         <ProLogo i={o.team} size={64} />
         <div className="flex-1 text-sm text-slate-300 space-y-2">
           <p>The <b>{PRO_TEAMS[o.team]}</b> of the pro league offered Coach {c.first} {c.last} their head coaching job ({fmtMoney(o.salary)} a year).</p>
-          <p>If he takes it, he coaches them from next season (follow him on the Pro League screen) and you pick who takes over {lg.teams[lg.userTeamId - 1].school}, just like when a coach retires. Your career goes on at your school. If you do nothing, he stays.</p>
+          {lg.settings.careerMode === 'coach'
+            ? <p>You play Coach mode, so <b>your career follows him</b>: you run the {PRO_TEAMS[o.team]} (roster, draft, free agents, game plans) and {lg.teams[lg.userTeamId - 1].school} gets a new coach and runs itself. If the owner fires him later, he can go back to college. If you do nothing, he stays.</p>
+            : <p>You play Program mode, so <b>the program stays yours</b>: he coaches them from next season (follow him on the Pro League screen) and you pick who takes over {lg.teams[lg.userTeamId - 1].school}, just like when a coach retires. If you do nothing, he stays.</p>}
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-primary" onClick={() => touch(l => notify(acceptProOffer(l)))}>Take the pro job</button>
             <button className="btn" onClick={() => touch(l => { l.job.proOffer = undefined; notify(`${c.first} ${c.last} turned down the ${PRO_TEAMS[o.team]}.`); })}>Stay in college</button>

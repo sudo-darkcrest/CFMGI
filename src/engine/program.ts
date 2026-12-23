@@ -291,7 +291,8 @@ function goalMet(_lg: League, goal: Goal, rec: TeamRecord, confChamp: boolean, r
 export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: boolean, rank: number | null, classRank: number | null): ReviewResult {
   const t = userTeam(lg), job = lg.job, c = userCoach(lg);
   const lines: string[] = [], money: string[] = [];
-  const program = lg.settings.careerMode === 'program';
+  // while your coach is in the pros the caretaker can't be fired
+  const program = lg.settings.careerMode === 'program' || !!lg.proCareer;
   // donors and postseason bonuses
   const wp = rec.w + rec.l ? rec.w / (rec.w + rec.l) : 0.5;
   const pb = c.perks?.programBuilder ?? 0;

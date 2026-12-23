@@ -3,6 +3,7 @@
 // All-Conference teams) and the pro draft.
 
 import { proDraftBoost, proDraftOrder } from './pro';
+import { addRookie, userPickIndex } from './proCareer';
 import { ALL_TEAM_SLOTS, AWARD_NAMES, DIVISIONS, DRAFT, PRO_TEAMS } from '../data/balance';
 import { clamp, type Rng } from './rng';
 import { SI } from './sim';
@@ -160,8 +161,8 @@ export function draftValue(lg: League, p: Player, rng: Rng): number {
 
 /** Run the draft from this year's departing players. Returns picks of the user's players. */
 export function runDraft(lg: League, rng: Rng, pool: Player[]): { mine: string[]; byTeam: Map<number, number> } {
-  const graded = pool.map(p => ({ p, v: draftValue(lg, p, rng) })).filter(x => x.v >= 66).sort((a, b) => b.v - a.v)
-    .slice(0, DRAFT.rounds * DRAFT.perRound);
+  const graded = pool.map(p => ({ p, v: draftValue(lg, p, rng) })).filter(x => x.v >= 66).sort((a, b) => b.v - a.v);
+  const total = Math.min(graded.length, DRAFT.rounds * DRAFT.perRound);
   // pick order: worst pro record first (a random order if the pro season wasn't played)
   let order = PRO_TEAMS.map((_, i) => i).slice(0, DRAFT.perRound);
   for (let i = order.length - 1; i > 0; i--) { const j = rng.int(0, i); [order[i], order[j]] = [order[j], order[i]]; }
@@ -170,9 +171,14 @@ export function runDraft(lg: League, rng: Rng, pool: Player[]): { mine: string[]
   const mine: string[] = [];
   const byTeam = new Map<number, number>();
   const prestige = new Map<number, number>();
-  graded.forEach((x, i) => {
+  const avail = [...graded];
+  for (let i = 0; i < total && avail.length; i++) {
     const round = Math.floor(i / DRAFT.perRound) + 1, pick = (i % DRAFT.perRound) + 1;
     const pro = order![i % order!.length];
+    // your pro team (Coach mode pro career) picks from your board, or by need
+    const mineNow = lg.proCareer?.team === pro;
+    const x = avail.splice(mineNow ? userPickIndex(lg, avail.map(y => y.p)) : 0, 1)[0];
+    if (mineNow) addRookie(lg, x.p, round, pick);
     picks.push([round, pick, `${x.p.first} ${x.p.last}`, x.p.pos, x.p.teamId, x.p.ovr, pro]);
     byTeam.set(x.p.teamId, (byTeam.get(x.p.teamId) ?? 0) + 1);
     prestige.set(x.p.teamId, (prestige.get(x.p.teamId) ?? 0) + (round === 1 ? DRAFT.prestigeFirstRound : DRAFT.prestigePerPick));
@@ -183,7 +189,7 @@ export function runDraft(lg: League, rng: Rng, pool: Player[]): { mine: string[]
       const al = lg.alumni.find(a => a.id === x.p.id);
       if (al) al.drafted = text;
     }
-  });
+  }
   for (const [id, v] of prestige) {
     const t = lg.teams[id - 1];
     const d = DIVISIONS[t.divisionId - 1];

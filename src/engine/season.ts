@@ -15,6 +15,7 @@ import { healAll, healWeek, injuryWeek } from './injuries';
 import { checkRetirement, chooseSuccessor } from './retirement';
 import { resolvePending, storySeasonStart, storyWeek } from './story';
 import { proCoachMoves, proNewSeason, proWeek } from './pro';
+import { chooseProSuccessor, ownerReview, returnToCollege, rosterOffseason, rosterSeasonStart } from './proCareer';
 import { PRO } from '../data/balance';
 import { classRank, classScores, earlySigning, generateClass, recruitWeek, signingDay } from './recruiting';
 import { rosterOf, teamRatings } from './team';
@@ -159,6 +160,31 @@ export interface WeekReport { week: number; userGame?: Game; headlines: string[]
 
 /** Play every game of the current week (or advance into the next season when the season is over). */
 export function advanceWeek(lg: League): WeekReport {
+  if (!lg.proCareer) return advanceCollegeWeek(lg);
+  lg.proCareer.log = [];
+  const r = advanceCollegeWeek(lg);
+  const pc = lg.proCareer as League['proCareer'];
+  // back in college (fired and took a school): the normal report says so
+  if (!pc) return r;
+  return proReport(lg, r);
+}
+
+/** While your coach is in the pros, the report is about his team (the college world goes on behind it). */
+function proReport(lg: League, r: WeekReport): WeekReport {
+  const pc = lg.proCareer!;
+  const headlines = pc.log.filter(x => !x.section).map(x => x.text);
+  const groups = new Map<string, string[]>();
+  for (const x of pc.log) if (x.section) { const g = groups.get(x.section) ?? []; g.push(x.text); groups.set(x.section, g); }
+  pc.log = [];
+  if (!headlines.length) {
+    const P = lg.pro!;
+    headlines.push(P.playoffs.length ? 'The pro season is over. The draft comes after the college season (the Departures step).' : lg.phase === 'offseason' ? 'Offseason: check your roster, contracts and free agents.' : 'No pro game this week.');
+  }
+  const college = lg.news.filter(n => n.season === lg.season).slice(-3).map(n => n.text);
+  return { week: r.week, title: r.title, headlines, sections: [...[...groups].map(([title, lines]) => ({ title, lines })), ...(college.length ? [{ title: 'Around college football', lines: college }] : [])] };
+}
+
+function advanceCollegeWeek(lg: League): WeekReport {
   if (lg.phase === 'offseason') return offseasonStep(lg);
   const rng = makeRng(lg.rngState);
   const week = lg.week;
@@ -376,6 +402,7 @@ function carousel(lg: League, rng: Rng): WeekReport {
   const last = lg.history[lg.history.length - 1];
   const scores = classScores(lg);
   const review = seasonReview(lg, rng, rec, !!last?.user.confChamp, last?.user.finalRank ?? null, classRank(lg, me, scores));
+  ownerReview(lg, proRng(lg, 49));
   const proMoves = proCoachMoves(lg, proRng(lg, 50), recs);
   const c = coachingCarousel(lg, rng, recs);
   const retiring = checkRetirement(lg);
@@ -447,10 +474,11 @@ function departures(lg: League, rng: Rng): WeekReport {
     t.roster = keep;
     if (t.depth) for (const pos of Object.keys(t.depth) as Position[]) t.depth[pos] = t.depth[pos]!.filter(id => lg.players[id]);
   }
+  rosterOffseason(lg, proRng(lg, 60));
   const draft = runDraft(lg, rng, leaving);
   const hof = endCareers(lg, leaving);
   const finds = academySeasonEnd(lg, rng);
-  const ach = checkAchievements(lg);
+  const ach = lg.proCareer ? [] : checkAchievements(lg);
   const portal = openPortal(lg, rng);
   const sections = [
     ...(left.length ? [{ title: 'Staff departures', lines: left }] : []),
@@ -583,10 +611,14 @@ function beginSeason(lg: League, _rng: Rng): WeekReport {
   if (lg.job.fired && lg.job.offers.length) lines.push(acceptJob(lg, lg.job.offers[0].teamId));
   // a retiring coach who didn't pick a successor: the top candidate takes over
   if (lg.job.successors?.length) lines.push(chooseSuccessor(lg, 0));
+  // pro career: a fired coach takes his best college offer; a retiring one hands over
+  if (lg.proCareer?.fired && lg.proCareer.offers?.length) lines.push(returnToCollege(lg, lg.proCareer.offers[0].teamId));
+  if (lg.proCareer?.successors?.length) lines.push(chooseProSuccessor(lg, 0));
   lg.job.offers = [];
   for (const c of lg.coaches) c.age += 1;
   lg.season += 1;
   startSeason(lg);
+  rosterSeasonStart(lg, proRng(lg, 70));
   return { week: 0, title: `The ${lg.season} season`, headlines: [...lines, `Welcome to the ${lg.season} season. A new recruiting class is out: check the Recruiting board.`, `Season goal: ${lg.job.goal?.text ?? 'none'} (change it on the Job screen before week 1).`] };
 }
 

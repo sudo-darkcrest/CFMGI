@@ -13,7 +13,9 @@ import { LeagueScreen } from './screens/LeagueScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { ScheduleScreen } from './screens/ScheduleScreen';
 import { StandingsScreen } from './screens/StandingsScreen';
-import { ProLeagueScreen } from './screens/ProLeagueScreen';
+import { ProLeagueScreen, ProLogo } from './screens/ProLeagueScreen';
+import { ProMarketScreen, ProOfficeScreen, ProRosterScreen } from './screens/ProCareerScreens';
+import { PRO_TEAMS } from '../data/balance';
 import { RankingsScreen } from './screens/RankingsScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { BoxScoreModal, WeekReportModal } from './components/Games';
@@ -35,6 +37,22 @@ import { EditorScreen } from './screens/EditorScreen';
 import { AcademyScreen } from './screens/AcademyScreen';
 import { TutorialCard } from './components/Tutorial';
 import { useCsvHover } from './components/CsvTool';
+
+/** while your coach is in the pros: his team first, then the college world to look at */
+const PRO_NAV: { screen: Screen; label: string; icon: string }[] = [
+  { screen: 'dashboard', label: 'Pro Office', icon: 'football' },
+  { screen: 'proRoster', label: 'Pro Roster', icon: 'roster' },
+  { screen: 'proMarket', label: 'Draft & Free Agents', icon: 'contract' },
+  { screen: 'pro', label: 'Pro League', icon: 'star' },
+  { screen: 'standings', label: 'College Standings', icon: 'standings' },
+  { screen: 'rankings', label: 'College Top 25', icon: 'top25' },
+  { screen: 'postseason', label: 'Bowls & Playoffs', icon: 'trophy' },
+  { screen: 'awards', label: 'Awards & Draft', icon: 'medal' },
+  { screen: 'history', label: 'History & Records', icon: 'history' },
+  { screen: 'league', label: 'League', icon: 'league' },
+  { screen: 'settings', label: 'Settings', icon: 'settings' },
+];
+const navFor = (lg: { proCareer?: unknown }) => (lg.proCareer ? PRO_NAV : NAV);
 
 const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: 'dashboard', label: "Coach's Office", icon: 'football' },
@@ -73,6 +91,12 @@ function Sidebar() {
         <div className="font-display text-xl text-accent leading-none">GRIDIRON</div>
         <div className="font-display text-sm tracking-[0.3em] text-slate-300">DYNASTY</div>
       </div>
+      {league.proCareer ? (
+        <button className="flex items-center gap-3 px-4 py-3 border-b border-line text-left hover:bg-panel2" onClick={() => go('dashboard')}>
+          <ProLogo i={league.proCareer.team} size={36} />
+          <div className="min-w-0"><div className="font-semibold truncate">{PRO_TEAMS[league.proCareer.team]}</div><div className="text-xs text-slate-400 truncate">Pro league</div></div>
+        </button>
+      ) : (
       <button className="flex items-center gap-3 px-4 py-3 border-b border-line text-left hover:bg-panel2" onClick={() => showTeam(me.id)}>
         <Logo team={me} size={36} />
         <div className="min-w-0">
@@ -80,8 +104,9 @@ function Sidebar() {
           <div className="text-xs text-slate-400 truncate">{me.mascot}</div>
         </div>
       </button>
+      )}
       <nav className="flex-1 py-2">
-        {NAV.map(n => {
+        {navFor(league).map(n => {
           const active = screen === n.screen || (n.screen === 'league' && screen === 'team' && teamView !== me.id);
           return (
             <button key={n.screen} onClick={() => go(n.screen)}
@@ -91,7 +116,7 @@ function Sidebar() {
           );
         })}
       </nav>
-      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 11 · The pro league</div>
+      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 11 · Pro league &amp; pro careers</div>
     </aside>
   );
 }
@@ -109,12 +134,19 @@ function PhoneMenu({ onClose }: { onClose: () => void }) {
           <div><div className="font-display text-lg text-accent leading-none">GRIDIRON</div><div className="font-display text-xs tracking-[0.3em] text-slate-300">DYNASTY</div></div>
           <button className="btn" onClick={onClose} aria-label="Close menu">✕</button>
         </div>
+        {league.proCareer ? (
+          <button className="flex items-center gap-3 px-4 py-3 border-b border-line text-left" onClick={() => pick(() => go('dashboard'))}>
+            <ProLogo i={league.proCareer.team} size={32} />
+            <div className="min-w-0"><div className="font-semibold truncate">{PRO_TEAMS[league.proCareer.team]}</div><div className="text-xs text-slate-400 truncate">Pro league</div></div>
+          </button>
+        ) : (
         <button className="flex items-center gap-3 px-4 py-3 border-b border-line text-left" onClick={() => pick(() => showTeam(me.id))}>
           <Logo team={me} size={32} />
           <div className="min-w-0"><div className="font-semibold truncate">{me.school}</div><div className="text-xs text-slate-400 truncate">{me.mascot}</div></div>
         </button>
+        )}
         <nav className="flex-1 overflow-y-auto py-1">
-          {NAV.map(n => (
+          {navFor(league).map(n => (
             <button key={n.screen} onClick={() => pick(() => go(n.screen))}
               className={`w-full flex items-center gap-3 px-4 py-3 text-[15px] text-left ${screen === n.screen ? 'bg-panel2 text-white border-l-4 border-accent' : 'text-slate-300 border-l-4 border-transparent'}`}>
               <img src={iconUrl(n.icon)} alt="" aria-hidden width={24} height={24} className="shrink-0" />{n.label}
@@ -139,7 +171,8 @@ function TopBar() {
   if (!league) return null;
   const OFF_LABELS = ['Season review & coaching carousel', 'Departures & pro draft', 'Close the transfer portal', 'National Signing Day', 'Training camp', `Start ${league.season + 1} season`];
   const myPost = league.games.find(g => g.week === league.week && !g.played && (g.kind === 'bowl' || g.kind === 'playoff') && (g.home === league.userTeamId || g.away === league.userTeamId));
-  const label = league.live ? 'Back to the game' : league.phase === 'offseason' ? OFF_LABELS[league.offStep] ?? 'Next' : league.week === 14 ? 'Play championships'
+  const label = league.live ? 'Back to the game' : league.phase === 'offseason' ? OFF_LABELS[league.offStep] ?? 'Next' : league.week === 14 && !league.proCareer ? 'Play championships'
+    : league.proCareer ? (league.week <= 14 && league.pro?.games.some(g => g.week === league.week) ? `Play pro week ${league.week}` : 'Next week')
     : league.week >= 15 ? (myPost ? `Play the ${(myPost.name ?? 'game').replace(/^.* · /, '')}` : 'Play bowl week') : `Play week ${league.week}`;
   const syncColor = sync === 'synced' ? 'text-good' : sync === 'conflict' || sync === 'error' ? 'text-bad' : 'text-slate-400';
   return (
@@ -193,7 +226,9 @@ export function App() {
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <TopBar />
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 md:p-6" onMouseOver={csv.onMouseOver} onMouseLeave={csv.onMouseLeave}>
-          {screen === 'dashboard' && <DashboardScreen />}
+          {screen === 'dashboard' && (league.proCareer ? <ProOfficeScreen /> : <DashboardScreen />)}
+          {screen === 'proRoster' && league.proCareer && <ProRosterScreen />}
+          {screen === 'proMarket' && league.proCareer && <ProMarketScreen />}
           {screen === 'roster' && <RosterScreen />}
           {screen === 'schedule' && <ScheduleScreen />}
           {screen === 'standings' && <StandingsScreen />}

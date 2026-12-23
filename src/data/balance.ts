@@ -763,7 +763,7 @@ export const PRO_DIVISIONS: { conf: number; name: string; teams: number[] }[] = 
 ];
 export const PRO = {
   /** team strength (a rating like team OVR): starting spread, where it drifts back to each year, yearly change */
-  ratingMean: 78, ratingSd: 5, regress: 0.25, yearlySd: 2.5, ratingRange: [62, 96] as [number, number],
+  ratingMean: 82, ratingSd: 5, regress: 0.25, yearlySd: 2.5, ratingRange: [62, 96] as [number, number],
   /** each drafted player adds (ovr - 70) x this to his new team */
   draftPerOvr: 0.04,
   /** a head coach's level moves his team (rating points per level above 8) */
@@ -779,6 +779,22 @@ export const PRO = {
   userMinLevel: 8, userMinWinPct: 0.72, userOfferChance: 0.5,
   /** pro head coach salary, as a multiple of a top college salary */
   salary: 1.6,
+};
+/** Running a pro team (Coach mode, after your coach takes a pro job). Money in dollars. */
+export const PRO_CAREER = {
+  cap: 200_000_000, rosterMax: 53,
+  /** starters at each spot, and how much each counts toward team strength */
+  slots: { QB: 1, RB: 1, WR: 3, TE: 1, OL: 5, DL: 4, LB: 3, CB: 3, S: 2, K: 1, P: 1 } as Record<string, number>,
+  weight: { QB: 3, K: 0.4, P: 0.4 } as Record<string, number>,
+  /** salary = minSalary + (ovr - 68)^1.8 x salaryPerPoint (dollars) */
+  minSalary: 750_000, salaryPerPoint: 90_000,
+  /** game plan: rating points for attacking the opponent's weak side, and per point your run/pass strength differs */
+  weakEdge: 2.5, styleEdge: 0.33,
+  /** owner: start, fired below, first-season floor, points per win above expectations, playoffs, title */
+  security: 60, fireBelow: 25, firstSeasonFloor: 35, perWin: 5, playoffs: 5, missPlayoffs: -3, title: 15,
+  /** college stars start a few points lower against grown men */
+  rookieStep: 4,
+  freeAgents: 50, startAgeMin: 23, startAgeMax: 32, retireFrom: 33, forcedRetire: 38,
 };
 export const DRAFT = { rounds: 7, perRound: 40, prestigePerPick: 0.1, prestigeFirstRound: 0.35, prestigeCap: 2.5 };
 

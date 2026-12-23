@@ -18,7 +18,7 @@ import { assignUniqueMascots } from './components/common';
 /** Every school gets its own mascot drawing (uploaded logos are kept). */
 function applyMascotArt(lg: League) { assignUniqueMascots(lg.teams); }
 
-export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal' | 'history' | 'editor' | 'academy' | 'lifestyle' | 'pro';
+export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal' | 'history' | 'editor' | 'academy' | 'lifestyle' | 'pro' | 'proRoster' | 'proMarket';
 
 interface State {
   screen: Screen;
@@ -114,7 +114,8 @@ export const useGame = create<State>((set, get) => ({
       delete lg.live;
     }
     const mode = lg.settings.gameMode ?? 'key';
-    const mine = pendingUserGame(lg);
+    // while your coach is in the pros, your old school's games are simulated
+    const mine = lg.proCareer ? undefined : pendingUserGame(lg);
     if (!untilEnd && mine && mode !== 'instant') {
       const live = startLive(lg, mine, (lg.rngState ^ Math.imul(mine.id, 2654435761)) >>> 0);
       lg.live = live;

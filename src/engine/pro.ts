@@ -6,6 +6,7 @@ import { DRAFT, PRO, PRO_CONFERENCES, PRO_DIVISIONS, PRO_TEAMS } from '../data/b
 import { FIRST_NAMES, LAST_NAMES, PLACES } from '../data/names';
 import { makeRng, type Rng } from './rng';
 import { successorCandidates } from './retirement';
+import { planEdge, startProCareer, userGamePlayed } from './proCareer';
 import { hcSalary } from './program';
 import type { Coach, League, ProGame, TeamRecord } from './types';
 
@@ -15,7 +16,7 @@ export const proConfOf = (i: number) => PRO_DIVISIONS[proDivOf(i)].conf;
 export const proCoach = (lg: League, i: number) => lg.coaches.find(c => c.pro === i);
 export const proPct = (t: { w: number; l: number }) => (t.w + t.l ? t.w / (t.w + t.l) : 0);
 
-function newProCoach(lg: League, rng: Rng, team: number): Coach {
+export function newProCoach(lg: League, rng: Rng, team: number): Coach {
   return { id: lg.nextIds.coach++, teamId: null, pro: team, first: rng.pick(FIRST_NAMES), last: rng.pick(LAST_NAMES), age: rng.int(40, 60), hometown: rng.pick(PLACES),
     role: 'HC', level: rng.int(6, 12), xp: 0, prestige: 70, isUser: false, proRecord: { w: 0, l: 0, titles: 0 } };
 }
@@ -76,7 +77,7 @@ function playGame(lg: League, rng: Rng, g: ProGame) {
   const P = lg.pro!;
   const H = P.teams[g.h], A = P.teams[g.a];
   const coachEdge = (i: number) => ((proCoach(lg, i)?.level ?? 8) - 8) * PRO.coachPerLevel;
-  const margin = (H.rating + coachEdge(g.h)) - (A.rating + coachEdge(g.a)) + PRO.homeEdge + rng.normal(0, PRO.gameSd);
+  const margin = (H.rating + coachEdge(g.h) + planEdge(lg, g.h, g.a)) - (A.rating + coachEdge(g.a) + planEdge(lg, g.a, g.h)) + PRO.homeEdge + rng.normal(0, PRO.gameSd);
   const total = Math.max(10, rng.normal(PRO.avgTotal, 9));
   let hs = Math.max(0, Math.round((total + margin) / 2)), as = Math.max(0, Math.round((total - margin) / 2));
   if (hs === as) { if (margin >= 0) hs += 3; else as += 3; } // overtime field goal
@@ -99,7 +100,7 @@ function record(lg: League, win: number, lose: number, ws: number, ls: number, c
 export function proWeek(lg: League, rng: Rng, week: number): string[] {
   const P = lg.pro;
   if (!P || week > PRO.weeks) return [];
-  for (const g of P.games) if (g.week === week && g.hs === undefined) { const r = playGame(lg, rng, g); record(lg, r.win, r.lose, r.ws, r.ls); }
+  for (const g of P.games) if (g.week === week && g.hs === undefined) { const r = playGame(lg, rng, g); record(lg, r.win, r.lose, r.ws, r.ls); userGamePlayed(lg, rng, week, g.h, g.a, g.hs!, g.as!); }
   return week === PRO.weeks ? proPlayoffs(lg, rng) : [];
 }
 
@@ -118,6 +119,7 @@ export function proPlayoffs(lg: League, rng: Rng): string[] {
     const r = playGame(lg, rng, g);
     record(lg, r.win, r.lose, r.ws, r.ls, false);
     P.playoffs.push({ round, w: r.win, l: r.lose, ws: r.ws, ls: r.ls });
+    userGamePlayed(lg, rng, PRO.weeks + 1, g.h, g.a, g.hs!, g.as!, round);
     return r.win;
   };
   const finalists = [0, 1].map(conf => {
@@ -141,7 +143,11 @@ export function proPlayoffs(lg: League, rng: Rng): string[] {
 /** Draft picks make their new teams better. */
 export function proDraftBoost(lg: League, picks: { ovr: number; pro: number }[]) {
   if (!lg.pro) return;
-  for (const p of picks) lg.pro.teams[p.pro].rating += Math.max(-0.5, (p.ovr - 70) * PRO.draftPerOvr);
+  // the draft moves teams against each other (a good class beats an average one), it doesn't inflate the league
+  const gain = new Map<number, number>();
+  for (const p of picks) gain.set(p.pro, (gain.get(p.pro) ?? 0) + Math.max(-0.5, (p.ovr - 70) * PRO.draftPerOvr));
+  const mean = [...gain.values()].reduce((a, b) => a + b, 0) / Math.max(1, gain.size);
+  for (const [t, g] of gain) if (t !== lg.proCareer?.team) lg.pro.teams[t].rating += g - mean;
 }
 
 /** Draft order: worst record first, the champion last. */
@@ -177,6 +183,7 @@ export function proCoachMoves(lg: League, rng: Rng, recs: Map<number, TeamRecord
   for (let i = 0; i < PRO_TEAMS.length; i++) {
     const c = proCoach(lg, i);
     if (!c) { open.push(i); continue; }
+    if (c.id === lg.proCareer?.coachId) continue; // your coach answers to the owner (proCareer.ts)
     if (c.age >= PRO.retireAge) { out.push(`The ${PRO_TEAMS[i]}' ${c.first} ${c.last} retired.`); lg.coaches = lg.coaches.filter(x => x !== c); open.push(i); }
     else if (P.teams[i].w <= PRO.fireWins && rng.chance(PRO.fireChance)) {
       out.push(`The ${PRO_TEAMS[i]} fired ${c.first} ${c.last} after a ${P.teams[i].w}-${P.teams[i].l} season.`);
@@ -188,7 +195,7 @@ export function proCoachMoves(lg: League, rng: Rng, recs: Map<number, TeamRecord
   const user = lg.coaches.find(c => c.id === lg.userCoachId);
   for (const i of open) {
     // your coach first, if he has earned it (Coach mode only)
-    if (user && lg.settings.careerMode === 'coach' && !lg.job.proOffer && !lg.job.fired && user.level >= PRO.userMinLevel && rng.chance(PRO.userOfferChance)) {
+    if (user && !lg.proCareer && !lg.job.proOffer && !lg.job.fired && user.level >= PRO.userMinLevel && rng.chance(PRO.userOfferChance)) {
       // this season (not archived yet) plus the two before it
       const rows = (lg.teamSeasons[me] ?? []).filter(r => r[0] < lg.season).slice(-2);
       const now = recs.get(me);
@@ -217,7 +224,7 @@ export function proCoachMoves(lg: League, rng: Rng, recs: Map<number, TeamRecord
       out.push(`The ${PRO_TEAMS[i]} hired ${c.first} ${c.last} as head coach.`);
     }
   }
-  for (const c of lg.coaches) if (c.pro !== undefined && !c.isUser) c.level = Math.min(30, c.level + (rng.chance(0.3) ? 1 : 0));
+  for (const c of lg.coaches) if (c.pro !== undefined && !c.isUser && c.id !== lg.proCareer?.coachId) c.level = Math.min(30, c.level + (rng.chance(0.3) ? 1 : 0));
   return out;
 }
 
@@ -225,6 +232,8 @@ export function proCoachMoves(lg: League, rng: Rng, recs: Map<number, TeamRecord
 export function acceptProOffer(lg: League): string {
   const o = lg.job.proOffer;
   if (!o) return 'That offer is gone.';
+  // Coach mode: your career follows the coach. Program mode: the program stays yours and a successor takes over.
+  if (lg.settings.careerMode === 'coach') return startProCareer(lg, o.team, o.salary);
   const me = lg.coaches.find(c => c.id === lg.userCoachId)!;
   const interim = proCoach(lg, o.team);
   if (interim) lg.coaches = lg.coaches.filter(c => c !== interim);

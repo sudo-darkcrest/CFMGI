@@ -211,6 +211,8 @@ export interface Coach {
   pro?: number;
   /** record as a pro head coach */
   proRecord?: { w: number; l: number; titles: number; from?: string };
+  /** each pro season he coached (your coach's pro career) */
+  proSeasons?: { season: number; team: number; w: number; l: number; result: string }[];
 }
 
 export type CareerMode = 'coach' | 'program';
@@ -220,6 +222,40 @@ export interface ProTeamState {
   w: number; l: number; pf: number; pa: number;
   /** all-time */
   allW: number; allL: number; titles: number;
+}
+export type ProSlot = 'QB' | 'RB' | 'WR' | 'TE' | 'OL' | 'DL' | 'LB' | 'CB' | 'S' | 'K' | 'P';
+export interface ProPlayer {
+  id: number; first: string; last: string; pos: ProSlot;
+  ovr: number; pot: number; age: number;
+  /** dollars a year, and years left (0 = contract ran out: re-sign before the season or he leaves) */
+  salary: number; years: number;
+  college?: string; drafted?: string;
+}
+export type ProPlan = 'auto' | 'run' | 'balanced' | 'pass';
+export interface ProCareer {
+  team: number;
+  /** your coach (not lg.userCoachId, which is the caretaker running your old school) */
+  coachId: number;
+  since: number;
+  roster: ProPlayer[];
+  /** free agents you can sign (offseason) */
+  fa: ProPlayer[];
+  nextId: number;
+  plan: ProPlan;
+  /** the helper re-signs, drafts and signs free agents for you */
+  auto: boolean;
+  /** college players you want in the draft (player ids) */
+  board: number[];
+  /** owner's confidence 0-100 */
+  security: number;
+  salary: number;
+  /** lines for the next report */
+  log: { text: string; section?: string }[];
+  last?: { week: number; opp: number; home: boolean; us: number; them: number; lines: string[]; round?: string };
+  fired?: boolean;
+  offers?: { teamId: number; salary: number }[];
+  retire?: boolean;
+  successors?: { first: string; last: string; age: number; level: number; note: string }[];
 }
 export interface ProGame { week: number; h: number; a: number; hs?: number; as?: number }
 export interface ProState {
@@ -295,6 +331,8 @@ export interface League {
   story?: StoryState;
   /** the professional league */
   pro?: ProState;
+  /** Coach mode: your coach is running a pro team (your old school runs itself meanwhile) */
+  proCareer?: ProCareer;
   settings: LeagueSettings;
   divisions: Division[];
   conferences: Conference[];
