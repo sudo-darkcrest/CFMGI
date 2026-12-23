@@ -229,10 +229,21 @@ export function LogoPreview({ spec, size = 40 }: { spec: LogoSpec; size?: number
 
 /* ---------- small bits ---------- */
 
+const STAR_PATH = 'M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z';
+/** Rating stars drawn as SVG (half-star text symbols are missing from some phone fonts and show as boxes). */
 export function Stars({ value, max = 5 }: { value: number; max?: number }) {
   return (
-    <span className="text-accent tracking-tight" title={`${value} of ${max} stars`}>
-      {Array.from({ length: max }, (_, i) => (value >= i + 1 ? '★' : value >= i + 0.5 ? '⯪' : '☆')).join('')}
+    <span className="inline-flex items-center gap-px text-accent align-[-2px]" title={`${value} of ${max} stars`} role="img" aria-label={`${value} of ${max} stars`}>
+      {Array.from({ length: max }, (_, i) => {
+        const fill = value >= i + 1 ? 1 : value >= i + 0.5 ? 0.5 : 0;
+        return (
+          <svg key={i} width="1em" height="1em" viewBox="0 0 20 20" aria-hidden>
+            <defs><clipPath id={`gd-half-${i}`}><rect x="0" y="0" width="10" height="20" /></clipPath></defs>
+            <path d={STAR_PATH} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+            {fill > 0 && <path d={STAR_PATH} fill="currentColor" clipPath={fill < 1 ? `url(#gd-half-${i})` : undefined} />}
+          </svg>
+        );
+      })}
     </span>
   );
 }
