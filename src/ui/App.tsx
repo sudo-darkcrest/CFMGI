@@ -180,7 +180,7 @@ function TopBar() {
       <button className="btn md:hidden! px-3! text-lg leading-none" onClick={() => setMenu(true)} aria-label="Open menu">☰</button>
       {menu && createPortal(<PhoneMenu onClose={() => setMenu(false)} />, document.body)}
       <div className="font-display text-sm md:text-lg leading-tight min-w-0">
-        {league.season} <span className="text-slate-400">·</span> {league.phase === 'preseason' ? 'Preseason' : league.phase === 'offseason' ? `Offseason (${league.offStep + 1} of 6)` : league.week === 14 ? 'Championship week' : league.week >= 15 ? `Bowl season, week ${league.week - 14}` : `Week ${league.week}`}
+        {league.season} <span className="text-slate-400">·</span> {league.live ? 'Game day' : league.phase === 'preseason' ? 'Preseason' : league.phase === 'offseason' ? <>Offseason<span className="max-md:hidden"> ({league.offStep + 1} of 6)</span><span className="md:hidden"> {league.offStep + 1}/6</span></> : league.week === 14 ? 'Championship week' : league.week >= 15 ? `Bowl season, week ${league.week - 14}` : `Week ${league.week}`}
       </div>
       <div className={`text-xs ${syncColor} hidden sm:block`} title={user ? `Logged in as ${user}` : 'Not logged in: saves stay on this device'}>
         {user ? syncMsg || `Cloud: ${user}` : 'Saved on this device'}
@@ -208,6 +208,9 @@ export function App() {
   const hideCsv = csv.hide;
   useEffect(() => { hideCsv(); }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void refreshSaves(); }, [refreshSaves]);
+  // a new screen (or a career just picked from a long school list) starts at the top
+  const inCareer = !!league;
+  useEffect(() => { window.scrollTo(0, 0); }, [screen, inCareer]);
   // menu music: on menus when the setting is on, off on the live game screen
   const musicOn = league ? league.settings.music !== false : musicPref();
   useEffect(() => { setMusic(musicOn && screen !== 'live'); if (league) saveMusicPref(musicOn); }, [musicOn, screen, league]);

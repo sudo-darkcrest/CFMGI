@@ -60,19 +60,7 @@ function Career({ lg }: { lg: League }) {
           </div>
         )}
       </Section>
-      <Section title="Achievements" right={<span className="text-xs text-slate-400">Each one gives your coach bonus XP</span>}>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          {ACHIEVEMENTS.map(a => {
-            const s = got.get(a.id);
-            return (
-              <div key={a.id} className={`rounded-md border px-3 py-2 ${s ? 'border-accent/60 bg-accent/10' : 'border-slate-800 opacity-60'}`}>
-                <div className="font-semibold">{s ? '★' : '☆'} {a.name}</div>
-                <div className="text-xs text-slate-400">{a.desc} · +{a.xp} XP{s ? ` · earned ${s}` : ''}</div>
-              </div>
-            );
-          })}
-        </div>
-      </Section>
+      <AchievementsSection got={got} />
       <Section title="Season by season">
         {!seasons.length ? <p className="text-slate-400 text-sm">Your first season will show up here when it ends.</p> : (
           <SortTable rows={[...seasons].reverse()} rowKey={h => h.season} cols={[
@@ -348,5 +336,28 @@ export function HistoryScreen() {
       {tab === 'hof' && <HallOfFame lg={lg} />}
       {tab === 'coaches' && <Coaches lg={lg} />}
     </div>
+  );
+}
+
+/** Earned achievements first; the rest fold away on small screens until you ask for them. */
+function AchievementsSection({ got }: { got: Map<string, number | string> }) {
+  const [all, setAll] = useState(false);
+  const list = [...ACHIEVEMENTS].sort((a, b) => (got.has(b.id) ? 1 : 0) - (got.has(a.id) ? 1 : 0));
+  const shown = all ? list : list.slice(0, Math.max(6, got.size + 3));
+  return (
+    <Section title="Achievements" right={<span className="text-xs text-slate-400">Each one gives your coach bonus XP</span>}>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        {shown.map(a => {
+          const s = got.get(a.id);
+          return (
+            <div key={a.id} className={`rounded-md border px-3 py-2 ${s ? 'border-accent/60 bg-accent/10' : 'border-slate-800 opacity-60'}`}>
+              <div className="font-semibold">{s ? '★' : '☆'} {a.name}</div>
+              <div className="text-xs text-slate-400">{a.desc} · +{a.xp} XP{s ? ` · earned ${s}` : ''}</div>
+            </div>
+          );
+        })}
+      </div>
+      {shown.length < list.length || all ? <button className="btn mt-3" onClick={() => setAll(v => !v)}>{all ? 'Show fewer' : `Show all ${list.length}`}</button> : null}
+    </Section>
   );
 }

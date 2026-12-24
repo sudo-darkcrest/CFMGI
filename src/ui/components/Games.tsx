@@ -190,7 +190,10 @@ export function WeekReportModal() {
             {sec.lines.length ? <ul className="text-sm space-y-0.5 max-h-48 overflow-y-auto">{sec.lines.map((l, i) => <li key={i} className="text-slate-300">• {l}</li>)}</ul> : <div className="text-sm text-slate-500">None</div>}
           </div>
         ))}
-        <button className="btn btn-primary w-full justify-center" onClick={closeReport}>Continue</button>
+        {/* stays in view on long reports (phones) */}
+        <div className="sticky -bottom-5 -mx-5 -mb-5 px-5 pb-5 pt-3 bg-panel">
+          <button className="btn btn-primary w-full justify-center" onClick={closeReport}>Continue</button>
+        </div>
       </div>
     </div>
   );

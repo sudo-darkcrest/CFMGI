@@ -42,7 +42,13 @@ export function RosterTable({ league, team }: { league: League; team: Team }) {
 
   return (
     <>
-      <div className="flex flex-wrap gap-1.5 mb-3">
+      {/* phones: one dropdown instead of four rows of buttons */}
+      <label className="md:hidden flex items-center gap-2 mb-3 text-sm text-slate-400">Show
+        <select className="input flex-1" value={filter} onChange={e => setFilter(e.target.value)}>
+          {[...Object.keys(GROUPS), ...POSITIONS].map(f => <option key={f} value={f}>{f === 'All' ? 'All players' : f}</option>)}
+        </select>
+      </label>
+      <div className="max-md:hidden! flex flex-wrap gap-1.5 mb-3">
         {[...Object.keys(GROUPS), ...POSITIONS].map(f => (
           <button key={f} className={`px-2.5 py-1 rounded text-xs font-semibold ${filter === f ? 'bg-accent text-slate-900' : 'bg-panel2 text-slate-300 hover:bg-line'}`} onClick={() => setFilter(f)}>{f}</button>
         ))}

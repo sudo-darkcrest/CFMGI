@@ -31,6 +31,8 @@ export function useCsvHover() {
     return () => { window.removeEventListener('scroll', hide, true); window.removeEventListener('resize', hide); };
   }, []);
   const onMouseOver = (e: MouseEvent) => {
+    // touch screens fake a hover on every tap, which left the button covering the header on phones
+    if (!window.matchMedia('(hover: hover)').matches) return;
     const target = e.target as HTMLElement;
     if (target.closest('[data-csv-button]')) { clearTimeout(timer.current); return; }
     const el = target.closest('table') as HTMLTableElement | null;

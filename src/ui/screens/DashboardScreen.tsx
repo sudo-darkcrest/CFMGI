@@ -30,10 +30,11 @@ export function DashboardScreen() {
   const news = lg.news.filter(n => n.season === lg.season).slice(-8).reverse();
 
   return (
-    <div className="space-y-5 max-w-6xl">
-      <DropWarning />
-      <StoryCard />
-      <div className="panel p-5 flex flex-wrap items-center gap-5" style={{ background: `linear-gradient(110deg, ${team.colors[0]}66 0%, var(--color-panel) 55%)` }}>
+    // on phones the next game comes right after the school banner, so it is on the first screen
+    <div className="flex flex-col gap-5 max-w-6xl">
+      <div className="empty:hidden max-md:-order-3"><DropWarning /></div>
+      <div className="empty:hidden max-md:-order-3"><StoryCard /></div>
+      <div className="max-md:-order-2 panel p-5 flex flex-wrap items-center gap-5" style={{ background: `linear-gradient(110deg, ${team.colors[0]}66 0%, var(--color-panel) 55%)` }}>
         <Logo team={team} size={72} />
         <div className="flex-1 min-w-0">
           <div className="font-display text-2xl md:text-4xl leading-tight">{team.school}</div>
@@ -77,7 +78,7 @@ export function DashboardScreen() {
         </button>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-5">
+      <div className="max-md:-order-1 grid md:grid-cols-2 gap-5">
         <Section title={next ? `Next game · ${weekLabel(next.week)}` : 'Season'}>
           {next ? (() => {
             const opp = next.home === team.id ? next.away : next.home;

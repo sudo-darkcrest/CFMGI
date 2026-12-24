@@ -59,6 +59,7 @@ export function RetireSection() {
   const left = yearsToForced(lg);
   return (
     <Section title="Retirement">
+      {!canRetire(lg) && left > RETIRE.forcedAge - RETIRE.minAge ? <p className="text-sm text-slate-400">Coach {c.first} {c.last} is {c.age}. You can choose to retire from age {RETIRE.minAge}, and must by {RETIRE.forcedAge}. When he does, you pick a successor and keep playing.</p> : <>
       <p className="text-sm text-slate-300">
         Coach {c.first} {c.last} is {c.age}. {left > 0 ? <>He must retire at {RETIRE.forcedAge} ({left} more season{left > 1 ? 's' : ''}).</> : <>This is his last season.</>}{' '}
         When he retires, you pick a successor (one of your coordinators, a former assistant, or a young coach) and keep playing at the same school.
@@ -69,6 +70,7 @@ export function RetireSection() {
           Retire at the end of this season
         </label>
       ) : <p className="text-xs text-slate-500 mt-2">You can choose to retire from age {RETIRE.minAge}.</p>}
+      </>}
     </Section>
   );
 }

@@ -129,9 +129,20 @@ function PickSchool({ league, div, setDiv, onBack, onPick }: { league: League; d
           <button key={d.id} className={`btn ${div === d.id ? 'btn-primary' : ''}`} onClick={() => setDiv(d.id)}>{d.name}</button>
         ))}
       </div>
-      <p className="text-sm text-slate-400 mb-3">Click a school to take the job. Sort by any column.</p>
+      <div className="rounded-lg border border-line bg-panel2 p-3 mb-3 text-sm">
+        <div className="font-semibold">New to the game?</div>
+        <p className="text-slate-400 mt-1">A school with 3 or 4 stars is a good first job: good enough to win, with room to build. 5 stars means you are expected to win it all right away. Fewer stars means a rebuild.</p>
+        <button className="btn btn-primary mt-2" onClick={() => {
+          const good = rows.filter(x => x.t.prestige >= 55 && x.t.prestige <= 84);
+          const pool = good.length ? good : rows;
+          onPick(pool[Math.floor(Math.random() * pool.length)].t.id);
+        }}>Pick a good first job for me</button>
+      </div>
+      <p className="text-sm text-slate-400 mb-3"><span className="max-md:hidden">Click a school to take the job. Sort by any column.</span><span className="md:hidden">Tap a school to take the job. Swipe the table sideways for more columns.</span></p>
       <SortTable rowKey={x => x.t.id} rows={rows} initial={{ key: 'pres', desc: true }} onRow={x => onPick(x.t.id)} cols={[
-        { key: 'school', label: 'School', value: x => x.t.school, render: x => <span className="flex items-center gap-2"><Logo team={x.t} size={24} /> {x.t.school} <span className="text-slate-500">{x.t.mascot}</span></span> },
+        { key: 'school', label: 'School', value: x => x.t.school, render: x => <span className="flex items-center gap-2"><Logo team={x.t} size={24} /> <span>{x.t.school} <span className="text-slate-500">{x.t.mascot}</span>
+          {/* phones can't see the other columns without swiping, so the key facts go under the name */}
+          <span className="md:hidden flex items-center gap-2 text-xs text-slate-400 mt-0.5"><PrestigeStars prestige={x.t.prestige} /> OVR {x.r.ovr}</span></span></span> },
         { key: 'conf', label: 'Conference', value: x => conf(x.t.conferenceId).name },
         { key: 'pres', label: 'Prestige', tip: 'Program prestige drives recruiting, budget and expectations.', value: x => x.t.prestige, render: x => <PrestigeStars prestige={x.t.prestige} /> },
         { key: 'ovr', label: 'Team OVR', align: 'right', value: x => x.r.ovr, render: x => <Ovr v={x.r.ovr} /> },

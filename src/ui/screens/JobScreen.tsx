@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { COACH, HC_PERKS, JOB } from '../../data/balance';
 import { bonusProgress } from '../../engine/bonusGoals';
 import { records } from '../../engine/season';
@@ -20,6 +21,9 @@ export function JobScreen() {
   const program = lg.settings.careerMode === 'program';
   const canPickGoal = lg.phase === 'preseason';
   const sec = job.security;
+  // the perk list is long: it opens by itself only when there are points to spend by hand
+  const [showPerks, setShowPerks] = useState<boolean | null>(null);
+  const perksOpen = showPerks ?? (!!c.perkPts && !lg.staffAuto);
   const secColor = sec >= 70 ? 'bg-emerald-400' : sec >= 45 ? 'bg-yellow-300' : sec >= JOB.fireBelow + 5 ? 'bg-orange-400' : 'bg-red-500';
   return (
     <div className="space-y-5 max-w-6xl">
@@ -107,7 +111,11 @@ export function JobScreen() {
             <div>Career record: <b>{c.record?.w ?? 0}-{c.record?.l ?? 0}</b>, {c.record?.titles ?? 0} conference title{c.record?.titles === 1 ? '' : 's'}</div>
           </div>
           <div className="mt-3">
-            <div className="text-xs uppercase tracking-wider text-slate-400 mb-1">Perks {c.perkPts ? <span className="text-accent">· {c.perkPts} point{c.perkPts > 1 ? 's' : ''} to spend</span> : null}</div>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="text-xs uppercase tracking-wider text-slate-400 flex-1">Perks {c.perkPts ? <span className="text-accent">· {c.perkPts} point{c.perkPts > 1 ? 's' : ''} to spend</span> : <span className="normal-case tracking-normal">· {(n => `${n} rank${n === 1 ? "" : "s"} bought`)(Object.values(c.perks ?? {}).reduce((a, b) => a + b, 0))}</span>}</div>
+              <button className="btn text-xs py-0.5!" onClick={() => setShowPerks(v => !v)}>{perksOpen ? 'Hide perks' : 'Show perks'}</button>
+            </div>
+            {perksOpen && <>
             <div className="grid gap-1.5">
               {Object.entries(HC_PERKS).map(([id, p]) => {
                 const rank = c.perks?.[id] ?? 0;
@@ -122,6 +130,7 @@ export function JobScreen() {
               })}
             </div>
             <p className="text-xs text-slate-400 mt-1">You earn XP from wins, finished seasons, goals and titles. Each level gives {COACH.pointsPerLevel} points and each conference title {COACH.pointsPerTitle} more. Ranks 3, 4 and 5 cost more and need coach levels {COACH.rankLevel[2]}, {COACH.rankLevel[3]} and {COACH.rankLevel[4]}. With Auto-manage staff on (Staff screen) points are spent for you.</p>
+            </>}
           </div>
         </Section>
 
