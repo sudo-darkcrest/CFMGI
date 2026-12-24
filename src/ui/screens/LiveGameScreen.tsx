@@ -9,6 +9,8 @@ import type { League, LiveGame, PlayLog, Game, LeagueSettings } from '../../engi
 import { Logo, sceneUrl } from '../components/common';
 import { FieldReplay, replayMs } from '../components/Field';
 import { useGame, useLeague } from '../store';
+import { proGameLeague } from '../../engine/proLive';
+import { proLogoUrl } from './ProLeagueScreen';
 
 const clockText = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 const quarterText = (q: number) => (q <= 4 ? `Q${q}` : q === 5 ? 'OT' : `${q - 4}OT`);
@@ -179,7 +181,10 @@ function LogRow({ p, lg, onClick, active }: { p: PlayLog; lg: League; onClick: (
 }
 
 export function LiveGameScreen() {
-  const lg = useLeague();
+  const real = useLeague();
+  // a pro game runs in its own stand-in league (both teams built for the game engine)
+  const lg = real.proCareer?.live ? proGameLeague(real, proLogoUrl) ?? real : real;
+  const isPro = lg !== real;
   const { autoPlay, finishLive, replayIndex, showReplay, go, playOne, touch } = useGame();
   const live = lg.live;
   const [paused, setPaused] = useState(false);
@@ -232,7 +237,7 @@ export function LiveGameScreen() {
             {live.phase === 'over' ? (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="font-display text-xl">Final: {margin(lg, live, lg.userTeamId) > 0 ? 'You win!' : 'You lose.'}</div>
-                <button className="btn btn-primary" onClick={() => finishLive()}>Finish game and play the rest of the week ▸</button>
+                <button className="btn btn-primary" onClick={() => finishLive()}>{isPro && real.proCareer?.live?.round ? 'Finish game ▸' : 'Finish game and play the rest of the week ▸'}</button>
               </div>
             ) : who === 'offense' ? (
               <><div className="font-display text-lg mb-2">Your call: offense</div><OffensePanel lg={lg} live={live} /></>

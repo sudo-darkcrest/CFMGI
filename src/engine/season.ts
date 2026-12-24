@@ -15,7 +15,7 @@ import { runMoves } from './divisionMove';
 import { healAll, healWeek, injuryWeek } from './injuries';
 import { checkRetirement, chooseSuccessor } from './retirement';
 import { resolvePending, storySeasonStart, storyWeek } from './story';
-import { proCoachMoves, proNewSeason, proWeek } from './pro';
+import { proCoachMoves, proNewSeason, proPlayoffs, proSeasonOver, proWeek } from './pro';
 import { chooseProSuccessor, ownerReview, returnToCollege, rosterOffseason, rosterSeasonStart } from './proCareer';
 import { PRO } from '../data/balance';
 import { classRank, classScores, earlySigning, generateClass, recruitWeek, signingDay } from './recruiting';
@@ -171,15 +171,14 @@ export function advanceWeek(lg: League): WeekReport {
 }
 
 /** While your coach is in the pros, the report is about his team (the college world goes on behind it). */
-function proReport(lg: League, r: WeekReport): WeekReport {
+export function proReport(lg: League, r: WeekReport): WeekReport {
   const pc = lg.proCareer!;
   const headlines = pc.log.filter(x => !x.section).map(x => x.text);
   const groups = new Map<string, string[]>();
   for (const x of pc.log) if (x.section) { const g = groups.get(x.section) ?? []; g.push(x.text); groups.set(x.section, g); }
   pc.log = [];
   if (!headlines.length) {
-    const P = lg.pro!;
-    headlines.push(P.playoffs.length ? 'The pro season is over. The draft comes after the college season (the Departures step).' : lg.phase === 'offseason' ? 'Offseason: check your roster, contracts and free agents.' : 'No pro game this week.');
+    headlines.push(proSeasonOver(lg) ? 'The pro season is over. The draft comes after the college season (the Departures step).' : lg.phase === 'offseason' ? 'Offseason: check your roster, contracts and free agents.' : 'No pro game this week.');
   }
   const college = lg.news.filter(n => n.season === lg.season).slice(-3).map(n => n.text);
   return { week: r.week, title: r.title, headlines, sections: [...[...groups].map(([title, lines]) => ({ title, lines })), ...(college.length ? [{ title: 'Around college football', lines: college }] : [])] };
@@ -434,7 +433,13 @@ function departures(lg: League, rng: Rng): WeekReport {
   const season = lg.season;
   const left = resolveStaffOffers(lg);
   // the pro season must be finished before its draft
-  if (lg.pro && !lg.pro.playoffs.length) for (let w = 1; w <= PRO.weeks; w++) proWeek(lg, proRng(lg, w), w);
+  if (lg.pro && !proSeasonOver(lg)) {
+    // anything left of the pro season is simulated now (a live pro game still open is played out by the coordinators)
+    const pc = lg.proCareer;
+    if (pc) { delete pc.live; delete pc.pending; delete pc.forced; pc.callGames = false; }
+    for (let w = 1; w <= PRO.weeks; w++) proWeek(lg, proRng(lg, w), w);
+    proPlayoffs(lg, proRng(lg, 48));
+  }
   // one last week of recruiting before the dead period
   recruitWeek(lg, rng, 16);
   seasonRecords(lg);

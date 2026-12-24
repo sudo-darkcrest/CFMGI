@@ -171,7 +171,8 @@ function TopBar() {
   if (!league) return null;
   const OFF_LABELS = ['Season review & coaching carousel', 'Departures & pro draft', 'Close the transfer portal', 'National Signing Day', 'Training camp', `Start ${league.season + 1} season`];
   const myPost = league.games.find(g => g.week === league.week && !g.played && (g.kind === 'bowl' || g.kind === 'playoff') && (g.home === league.userTeamId || g.away === league.userTeamId));
-  const label = league.live ? 'Back to the game' : league.phase === 'offseason' ? OFF_LABELS[league.offStep] ?? 'Next' : league.week === 14 && !league.proCareer ? 'Play championships'
+  const inGame = !!(league.live || league.proCareer?.live);
+  const label = inGame ? 'Back to the game' : league.proCareer?.pending ? `Play the ${league.proCareer.pending.round.replace(/^(Vanguard|Crown) Conference /, '')}` : league.phase === 'offseason' ? OFF_LABELS[league.offStep] ?? 'Next' : league.week === 14 && !league.proCareer ? 'Play championships'
     : league.proCareer ? (league.week <= 14 && league.pro?.games.some(g => g.week === league.week) ? `Play pro week ${league.week}` : 'Next week')
     : league.week >= 15 ? (myPost ? `Play the ${(myPost.name ?? 'game').replace(/^.* · /, '')}` : 'Play bowl week') : `Play week ${league.week}`;
   const syncColor = sync === 'synced' ? 'text-good' : sync === 'conflict' || sync === 'error' ? 'text-bad' : 'text-slate-400';
@@ -180,7 +181,7 @@ function TopBar() {
       <button className="btn md:hidden! px-3! text-lg leading-none" onClick={() => setMenu(true)} aria-label="Open menu">☰</button>
       {menu && createPortal(<PhoneMenu onClose={() => setMenu(false)} />, document.body)}
       <div className="font-display text-sm md:text-lg leading-tight min-w-0">
-        {league.season} <span className="text-slate-400">·</span> {league.live ? 'Game day' : league.phase === 'preseason' ? 'Preseason' : league.phase === 'offseason' ? <>Offseason<span className="max-md:hidden"> ({league.offStep + 1} of 6)</span><span className="md:hidden"> {league.offStep + 1}/6</span></> : league.week === 14 ? 'Championship week' : league.week >= 15 ? `Bowl season, week ${league.week - 14}` : `Week ${league.week}`}
+        {league.season} <span className="text-slate-400">·</span> {inGame ? 'Game day' : league.phase === 'preseason' ? 'Preseason' : league.phase === 'offseason' ? <>Offseason<span className="max-md:hidden"> ({league.offStep + 1} of 6)</span><span className="md:hidden"> {league.offStep + 1}/6</span></> : league.week === 14 ? 'Championship week' : league.week >= 15 ? `Bowl season, week ${league.week - 14}` : `Week ${league.week}`}
       </div>
       <div className={`text-xs ${syncColor} hidden sm:block`} title={user ? `Logged in as ${user}` : 'Not logged in: saves stay on this device'}>
         {user ? syncMsg || `Cloud: ${user}` : 'Saved on this device'}

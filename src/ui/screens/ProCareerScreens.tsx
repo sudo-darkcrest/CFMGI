@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PRO, PRO_CAREER as PC, PRO_TEAMS, RETIRE } from '../../data/balance';
-import { proDivOf, proSort } from '../../engine/pro';
+import { proDivOf, proSeasonOver, proSort } from '../../engine/pro';
 import {
   autoSign, bestPlan, capRoom, chooseProSuccessor, depth, draftProspects, isStarter, payroll, proCareerCoach, releasePlayer,
   resignAsk, resignPlayer, retireToCollege, returnToCollege, rosterRating, SLOTS, SLOT_OF, signFreeAgent, styleStrength, weakSide,
@@ -119,9 +119,12 @@ export function ProOfficeScreen() {
                     <button key={p} className={`btn ${pc.plan === p ? 'btn-primary' : ''}`} onClick={() => touch(l => { l.proCareer!.plan = p; })}>{PLAN_LABEL[p]}</button>
                   ))}
                 </div>
+                <p className="text-xs text-slate-400 mt-2">{lg.settings.gameMode === 'instant'
+                  ? 'Game day is set to instant, so your games are simulated with this plan. Change Game-day mode in Settings to coach them live.'
+                  : 'You coach this game live on the game screen (playoffs too). The plan is used only if you set Game-day mode to instant in Settings.'}</p>
               </div>
             </div>
-          ) : <p className="text-sm text-slate-400">{P.playoffs.length ? 'The pro season is over. Next up: the draft (Departures step), then free agency.' : `The regular season is ${PRO.weeks} weeks long.`}</p>}
+          ) : <p className="text-sm text-slate-400">{proSeasonOver(lg) ? 'The pro season is over. Next up: the draft (Departures step), then free agency.' : `The regular season is ${PRO.weeks} weeks long.`}</p>}
         </Section>
         <Section title="Last game">
           {pc.last ? (

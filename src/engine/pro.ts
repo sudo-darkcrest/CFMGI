@@ -73,8 +73,15 @@ export function initPro(lg: League, rng = makeRng((lg.seed ^ 0x9e3779b9) >>> 0))
   else if (lg.phase !== 'preseason') { for (let w = 1; w <= PRO.weeks; w++) proWeek(lg, rng, w); }
 }
 
-function playGame(lg: League, rng: Rng, g: ProGame) {
+function playGame(lg: League, rng: Rng, g: ProGame, key?: string) {
   const P = lg.pro!;
+  // your game was played on the live game screen: use that score
+  const f = lg.proCareer?.forced;
+  if (f && key && f.key === key && f.h === g.h && f.a === g.a) {
+    g.hs = f.hs; g.as = f.as;
+    const win = f.hs > f.as ? g.h : g.a, lose = f.hs > f.as ? g.a : g.h;
+    return { win, lose, ws: Math.max(f.hs, f.as), ls: Math.min(f.hs, f.as) };
+  }
   const H = P.teams[g.h], A = P.teams[g.a];
   const coachEdge = (i: number) => ((proCoach(lg, i)?.level ?? 8) - 8) * PRO.coachPerLevel;
   const margin = (H.rating + coachEdge(g.h) + planEdge(lg, g.h, g.a)) - (A.rating + coachEdge(g.a) + planEdge(lg, g.a, g.h)) + PRO.homeEdge + rng.normal(0, PRO.gameSd);
@@ -100,8 +107,19 @@ function record(lg: League, win: number, lose: number, ws: number, ls: number, c
 export function proWeek(lg: League, rng: Rng, week: number): string[] {
   const P = lg.pro;
   if (!P || week > PRO.weeks) return [];
-  for (const g of P.games) if (g.week === week && g.hs === undefined) { const r = playGame(lg, rng, g); record(lg, r.win, r.lose, r.ws, r.ls); userGamePlayed(lg, rng, week, g.h, g.a, g.hs!, g.as!); }
+  for (const g of P.games) if (g.week === week && g.hs === undefined) { const r = playGame(lg, rng, g, `w${week}`); record(lg, r.win, r.lose, r.ws, r.ls); userGamePlayed(lg, rng, week, g.h, g.a, g.hs!, g.as!, undefined, forcedLines(lg, `w${week}`, g)); }
   return week === PRO.weeks ? proPlayoffs(lg, rng) : [];
+}
+
+/** The pro season is finished once this season's champion is crowned. */
+export const proSeasonOver = (lg: League) => lg.pro?.champions.at(-1)?.season === lg.season;
+
+/** Star lines from your live game, used once with its score. */
+function forcedLines(lg: League, key: string, g: ProGame): string[] | undefined {
+  const f = lg.proCareer?.forced;
+  if (!f || f.key !== key || f.h !== g.h || f.a !== g.a) return undefined;
+  delete lg.proCareer!.forced;
+  return f.lines;
 }
 
 /** Standings order inside a group: win share, then point difference. */
@@ -113,13 +131,26 @@ export const proSort = (lg: League, ids: number[]) => [...ids].sort((a, b) => {
 /** Division winners make the playoffs: semifinals (1 v 4, 2 v 3) and a final in each conference, then the championship. */
 export function proPlayoffs(lg: League, rng: Rng): string[] {
   const P = lg.pro!;
-  if (P.playoffs.length) return [];
-  const game = (round: string, a: number, b: number) => {
+  if (proSeasonOver(lg)) return [];
+  const pc = lg.proCareer;
+  // the bracket can stop at your game (to play it live) and pick up again: rounds already played are skipped
+  let paused = false;
+  const game = (round: string, a: number | null, b: number | null): number | null => {
+    if (paused || a === null || b === null) return null;
+    const done = P.playoffs.find(g => g.round === round && ((g.w === a && g.l === b) || (g.w === b && g.l === a)));
+    if (done) return done.w;
+    const mine = !!pc && (a === pc.team || b === pc.team);
+    if (mine && pc!.callGames && !(pc!.forced?.key === round && pc!.forced.h === a && pc!.forced.a === b)) {
+      pc!.pending = { round, h: a, a: b };
+      pc!.log.push({ text: `${round}: you play the ${PRO_TEAMS[a === pc!.team ? b : a]}. Press the yellow button to coach it.` });
+      paused = true;
+      return null;
+    }
     const g: ProGame = { week: 99, h: a, a: b };
-    const r = playGame(lg, rng, g);
+    const r = playGame(lg, rng, g, round);
     record(lg, r.win, r.lose, r.ws, r.ls, false);
     P.playoffs.push({ round, w: r.win, l: r.lose, ws: r.ws, ls: r.ls });
-    userGamePlayed(lg, rng, PRO.weeks + 1, g.h, g.a, g.hs!, g.as!, round);
+    userGamePlayed(lg, rng, PRO.weeks + 1, g.h, g.a, g.hs!, g.as!, round, forcedLines(lg, round, g));
     return r.win;
   };
   const finalists = [0, 1].map(conf => {
@@ -129,6 +160,7 @@ export function proPlayoffs(lg: League, rng: Rng): string[] {
     return game(`${PRO_CONFERENCES[conf]} final`, s1, s2);
   });
   const champ = game('Pro Championship', finalists[0], finalists[1]);
+  if (champ === null) return [];
   const last = P.playoffs[P.playoffs.length - 1];
   P.teams[champ].titles++;
   const c = proCoach(lg, champ);

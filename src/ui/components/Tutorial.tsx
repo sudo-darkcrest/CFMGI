@@ -13,7 +13,7 @@ export const TUTORIAL: { screen: Screen; title: string; text: string }[] = [
   { screen: 'job', title: 'Job, goals and contract', text: 'Your boss sets a goal every season; hit it to keep your job and earn bonuses. Bonus goals pay extra and never count against you. When your contract runs low, the school may offer talks for a raise. Bigger schools call if you win.' },
   { screen: 'staff', title: 'Staff and coach perks', text: 'Your assistants coach, recruit and develop players. Your coach levels up and earns perks (on the Job screen). Leave Auto-manage staff on and both are handled for you.' },
   { screen: 'lifestyle', title: "Coach's Life", text: 'Part of your salary is yours to spend on a home, cars and boosts that help your program. Leave it on auto if you like.' },
-  { screen: 'pro', title: 'The pro league', text: 'Win big and pro teams may offer you a job. In Coach mode your career follows you to the pros; in Program mode you stay with your school and a successor takes the pro job.' },
+  { screen: 'pro', title: 'The pro league', text: 'Win big and pro teams may offer you a job. In Coach mode your career follows you to the pros; in Program mode you stay with your school and a successor takes the pro job. Pro games, playoffs included, are played on the same game screen as college.' },
   { screen: 'history', title: 'History', text: 'Every season is saved: records, team histories, coaches, the Hall of Fame and your achievements. Good luck, Coach!' },
 ];
 

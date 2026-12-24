@@ -8,12 +8,30 @@ import * as acc from '../data/account';
 import { deleteSave, listSaves, loadLeague, saveLeague, type SaveSummary } from '../data/db';
 import { newLeague, setUserTeam } from '../gen/league';
 import { packLeague, unpackLeague } from '../engine/saveCodec';
-import { advanceWeek, pendingUserGame, recordResult, type WeekReport } from '../engine/season';
+import { advanceWeek, pendingUserGame, proReport, recordResult, type WeekReport } from '../engine/season';
+import { finishProLive, nextProGame, proGameLeague, startProLive } from '../engine/proLive';
+import { proPlayoffs } from '../engine/pro';
+import { makeRng } from '../engine/rng';
 import { gameOf, liveResult, needsUserCall, simLive, startLive, step, type Calls } from '../engine/pbp';
 import type { League, NewGameOptions } from '../engine/types';
 import { registerCustomPlays } from '../engine/customPlays';
 import { registerCustomDefense } from '../engine/customDefense';
 import { assignUniqueMascots } from './components/common';
+
+/** The league a live game runs in: your own, or the stand-in league for a pro game. */
+export function liveLeague(lg: League): League {
+  return (lg.proCareer?.live && proGameLeague(lg)) || lg;
+}
+
+/** Finish your live pro game (the coordinators play out what's left). Returns the report for a playoff game; for a regular week, null (play the week next). */
+function endProLive(lg: League): WeekReport | null {
+  const pc = lg.proCareer!;
+  const L = proGameLeague(lg)!;
+  if (pc.live!.game.phase !== 'over') simLive(L, pc.live!.game);
+  pc.log = [];
+  const playoff = finishProLive(lg, makeRng((lg.rngState ^ 0x9e3779b9) >>> 0));
+  return playoff ? proReport(lg, { week: lg.week, headlines: [], title: 'Pro playoffs' }) : null;
+}
 
 /** Every school gets its own mascot drawing (uploaded logos are kept). */
 function applyMascotArt(lg: League) { assignUniqueMascots(lg.teams); }
@@ -114,7 +132,33 @@ export const useGame = create<State>((set, get) => ({
       delete lg.live;
     }
     const mode = lg.settings.gameMode ?? 'key';
-    // while your coach is in the pros, your old school's games are simulated
+    // your pro team: its games can be played live too (your old school's games are simulated)
+    const pc = lg.proCareer;
+    if (pc) {
+      pc.callGames = mode !== 'instant';
+      if (pc.live) {
+        if (!untilEnd) { set({ screen: 'live' }); return; }
+        const r = endProLive(lg);
+        if (r) { set({ rev: get().rev + 1, report: r, screen: 'dashboard' }); await get().save(); return; }
+      }
+      if (pc.pending && (untilEnd || mode === 'instant')) {
+        // play the rest of the bracket without stopping
+        pc.callGames = false; pc.log = [];
+        delete pc.pending;
+        proPlayoffs(lg, makeRng((lg.rngState ^ 0x85ebca6b) >>> 0));
+        set({ rev: get().rev + 1, report: proReport(lg, { week: lg.week, headlines: [], title: 'Pro playoffs' }) });
+        await get().save();
+        return;
+      }
+      const next = !untilEnd && mode !== 'instant' ? nextProGame(lg) : null;
+      if (next) {
+        const live = startProLive(lg, (lg.rngState ^ Math.imul(next.week * 64 + next.h, 2654435761)) >>> 0)!;
+        simLive(liveLeague(lg), live.game, mode === 'quick' ? undefined : mode);
+        set({ screen: 'live', rev: get().rev + 1, replayIndex: null });
+        await get().save();
+        return;
+      }
+    }
     const mine = lg.proCareer ? undefined : pendingUserGame(lg);
     if (!untilEnd && mine && mode !== 'instant') {
       const live = startLive(lg, mine, (lg.rngState ^ Math.imul(mine.id, 2654435761)) >>> 0);
@@ -153,14 +197,18 @@ export const useGame = create<State>((set, get) => ({
     }
   },
   callPlay: calls => {
-    const lg = get().league;
-    if (!lg?.live) return;
+    const real = get().league;
+    if (!real) return;
+    const lg = liveLeague(real);
+    if (!lg.live) return;
     step(lg, lg.live, calls);
     set({ rev: get().rev + 1, replayIndex: null });
   },
   autoPlay: (toEnd = false) => {
-    const lg = get().league;
-    if (!lg?.live) return;
+    const real = get().league;
+    if (!real) return;
+    const lg = liveLeague(real);
+    if (!lg.live) return;
     const mode = lg.settings.gameMode ?? 'key';
     if (toEnd) simLive(lg, lg.live);
     else {
@@ -174,6 +222,12 @@ export const useGame = create<State>((set, get) => ({
   },
   finishLive: async () => {
     const lg = get().league;
+    if (lg?.proCareer?.live) {
+      const report = endProLive(lg) ?? advanceWeek(lg);
+      set({ screen: 'dashboard', rev: get().rev + 1, report, replayIndex: null });
+      await get().save();
+      return;
+    }
     if (!lg?.live) return;
     if (lg.live.phase !== 'over') simLive(lg, lg.live);
     recordResult(lg, gameOf(lg, lg.live), liveResult(lg.live));
@@ -183,8 +237,10 @@ export const useGame = create<State>((set, get) => ({
     await get().save();
   },
   playOne: () => {
-    const lg = get().league;
-    if (!lg?.live || lg.live.phase === 'over') return;
+    const real = get().league;
+    if (!real) return;
+    const lg = liveLeague(real);
+    if (!lg.live || lg.live.phase === 'over') return;
     const live = lg.live;
     step(lg, live);
     set({ rev: get().rev + 1, replayIndex: null });

@@ -67,17 +67,17 @@ export function planEdge(lg: League, team: number, opp: number): number {
 }
 
 /** After your team's game: the result and a few star lines for the report. */
-export function userGamePlayed(lg: League, rng: Rng, week: number, home: number, away: number, hs: number, as: number, round?: string) {
+export function userGamePlayed(lg: League, rng: Rng, week: number, home: number, away: number, hs: number, as: number, round?: string, liveLines?: string[]) {
   const pc = lg.proCareer;
   if (!pc || (home !== pc.team && away !== pc.team)) return;
   const isHome = home === pc.team, opp = isHome ? away : home, us = isHome ? hs : as, them = isHome ? as : hs;
   const d = depth(pc);
-  const lines: string[] = [];
-  const qb = d.QB[0], rb = d.RB[0], wr = d.WR[0], dl = d.DL[0], lb = d.LB[0];
+  const lines: string[] = liveLines ? [...liveLines] : [];
+  const qb = liveLines ? undefined : d.QB[0], rb = liveLines ? undefined : d.RB[0], wr = liveLines ? undefined : d.WR[0], dl = d.DL[0], lb = d.LB[0];
   if (qb) lines.push(`QB ${qb.first} ${qb.last}: ${Math.max(60, Math.round(rng.normal(215 + (qb.ovr - 75) * 6 + (us - them) * 2, 45)))} passing yards, ${clamp(Math.round(us / 10 + rng.normal(0, 0.8)), 0, 6)} TD`);
   if (rb) lines.push(`RB ${rb.first} ${rb.last}: ${Math.max(10, Math.round(rng.normal(75 + (rb.ovr - 75) * 3, 30)))} rushing yards`);
   if (wr && rng.chance(0.6)) lines.push(`WR ${wr.first} ${wr.last}: ${rng.int(3, 10)} catches, ${Math.max(20, Math.round(rng.normal(70 + (wr.ovr - 75) * 3, 28)))} yards`);
-  const def = rng.chance(0.5) ? dl : lb;
+  const def = liveLines ? undefined : rng.chance(0.5) ? dl : lb;
   const sacks = rng.chance(0.45) ? rng.int(1, 2) : 0;
   if (def) lines.push(`${def.pos} ${def.first} ${def.last}: ${rng.int(3, 11)} tackles${sacks ? `, ${sacks} sack${sacks > 1 ? 's' : ''}` : ''}`);
   pc.last = { week, opp, home: isHome, us, them, lines, round };

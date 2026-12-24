@@ -256,6 +256,14 @@ export interface ProCareer {
   offers?: { teamId: number; salary: number }[];
   retire?: boolean;
   successors?: { first: string; last: string; age: number; level: number; note: string }[];
+  /** call your games on the live game screen (set from the game-day mode before each week) */
+  callGames?: boolean;
+  /** your pro game in progress on the live game screen (h/a are pro team indexes) */
+  live?: { week: number; round?: string; h: number; a: number; game: LiveGame };
+  /** a playoff game of yours waiting to be played live */
+  pending?: { round: string; h: number; a: number };
+  /** the score of your game, played live, for the week sim to use */
+  forced?: { key: string; h: number; a: number; hs: number; as: number; lines: string[] };
 }
 export interface ProGame { week: number; h: number; a: number; hs?: number; as?: number }
 export interface ProState {

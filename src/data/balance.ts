@@ -804,6 +804,10 @@ export const PRO = {
   salary: 1.6,
 };
 /** Running a pro team (Coach mode, after your coach takes a pro job). Money in dollars. */
+/** Live pro games: each player's pro rating becomes center + (rating - league mean) x spread on the game engine's college scale.
+ *  Defenders get a boost so scores look like the pros (about 44 points a game) instead of college shootouts. */
+export const PRO_LIVE = { center: 78, spread: 0.7, defense: 10 };
+
 export const PRO_CAREER = {
   cap: 200_000_000, rosterMax: 53,
   /** starters at each spot, and how much each counts toward team strength */
