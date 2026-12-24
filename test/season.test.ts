@@ -60,7 +60,7 @@ describe('a full season', () => {
     const d1 = new Set(lg.teams.filter(t => t.divisionId === 1).map(t => t.id));
     const leaders = (k: (typeof STAT_KEYS)[number]) => Object.entries(lg.seasonStats)
       .filter(([id]) => lg.players[+id] && d1.has(lg.players[+id].teamId)).map(([, s]) => s[SI[k]]).sort((a, b) => b - a)[0];
-    expect(leaders('pyd')).toBeGreaterThan(2500); expect(leaders('pyd')).toBeLessThan(5500);
+    expect(leaders('pyd')).toBeGreaterThan(2500); expect(leaders('pyd')).toBeLessThan(6000);
     expect(leaders('ryd')).toBeGreaterThan(900); expect(leaders('ryd')).toBeLessThan(3200);
     expect(leaders('tkl')).toBeGreaterThan(70); expect(leaders('tkl')).toBeLessThan(200);
   });

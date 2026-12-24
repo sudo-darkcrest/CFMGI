@@ -3,7 +3,7 @@
 // season and National Signing Day in the offseason. Scouting reveals a
 // prospect's true ratings to the user a few hours at a time.
 
-import { DIVISIONS, MOTIVES, POSITIONS, RECRUIT, REGIONS, ROSTER_TEMPLATE } from '../data/balance';
+import { DIVISIONS, MOTIVES, PARITY, POSITIONS, RECRUIT, REGIONS, ROSTER_TEMPLATE } from '../data/balance';
 import { storyRecruit } from './story';
 import { autoNilRecruits } from './portal';
 import { calcOvr, genPlayer, potentialGrade } from './player';
@@ -103,7 +103,7 @@ function pickIndex(rng: Rng, weights: number[]) {
 
 /* ---------------- how well a school fits a recruit ---------------- */
 
-interface WeekCache { rank: Map<number, number>; teamOvr: Map<number, number>; depth: Map<string, number[]>; need: Map<number, number>; commits: Map<number, number>; stars: Map<number, number> }
+interface WeekCache { rank: Map<number, number>; teamOvr: Map<number, number>; depth: Map<string, number[]>; need: Map<number, number>; commits: Map<number, number>; stars: Map<number, number>; five: Map<number, number> }
 
 function buildCache(lg: League, only?: Team): WeekCache {
   const rank = new Map<number, number>();
@@ -112,9 +112,11 @@ function buildCache(lg: League, only?: Team): WeekCache {
   const teamOvr = new Map<number, number>();
   const depth = new Map<string, number[]>();
   const need = new Map<number, number>();
+  const five = new Map<number, number>();
   for (const t of only ? [only] : lg.teams) {
     const roster = rosterOf(lg, t);
     teamOvr.set(t.id, teamRatings(lg, t).ovr);
+    five.set(t.id, roster.filter(p => p.stars === 5 && p.year !== 'SR').length);
     for (const p of roster) {
       if (p.year === 'SR') continue; // seniors are leaving
       const key = `${t.id}:${p.pos}`;
@@ -130,7 +132,7 @@ function buildCache(lg: League, only?: Team): WeekCache {
     commits.set(pr.committed, (commits.get(pr.committed) ?? 0) + 1);
     if (pr.p.stars >= 4) stars.set(pr.committed, (stars.get(pr.committed) ?? 0) + (pr.p.stars - 3));
   }
-  return { rank, teamOvr, depth, need, commits, stars };
+  return { rank, teamOvr, depth, need, commits, stars, five };
 }
 
 /** How a school grades on each thing a recruit cares about (0-1, MOTIVES order). */
@@ -212,7 +214,10 @@ export function spotlight(lg: League, teamId: number, pr: Prospect, cache?: Week
   if (pr.p.stars < 4 || pr.committed === teamId) return 1;
   let n = cache ? cache.stars.get(teamId) ?? 0 : undefined;
   if (n === undefined) { n = 0; for (const x of Object.values(lg.recruiting.prospects)) if (x.committed === teamId && x.p.stars >= 4) n += x.p.stars - 3; }
-  return 1 / (1 + RECRUIT.spotlight * n);
+  // a 5-star also looks at the 5-stars already on the roster (long-run checkup: stops one school hoarding them)
+  let five = 0;
+  if (pr.p.stars === 5) five = cache?.five.get(teamId) ?? rosterOf(lg, lg.teams[teamId - 1]).filter(p => p.stars === 5 && p.year !== 'SR').length;
+  return 1 / (1 + RECRUIT.spotlight * n + RECRUIT.spotlightFive * five);
 }
 
 /* ---------------- the weekly recruiting cycle ---------------- */
@@ -235,6 +240,14 @@ export function recruitWeek(lg: League, rng: Rng, week: number): number {
     pr.visit = undefined;
   }
   if (r.auto) { autoRecruit(lg, cache); for (const x of autoNilRecruits(lg)) r.log.push({ week, text: `Your staff: ${x}` }); }
+  // computer staffs have recruiters and perks too, and stand-in position coaches (computer schools don't hire them); cached: the lookup is slow
+  const staffMult = new Map<string, number>();
+  const cpuMult = (t: Team, pos: string) => {
+    const k = `${t.id}:${pos}`;
+    let m = staffMult.get(k);
+    if (m === undefined) { m = recruitMult(lg, t, pos) * (1 + PARITY.cpuPositionStaff * t.prestige / 100); staffMult.set(k, m); }
+    return m;
+  };
   for (const pr of Object.values(r.prospects)) {
     if (pr.signed) continue;
     // computer schools keep working their targets
@@ -245,7 +258,7 @@ export function recruitWeek(lg: League, rng: Rng, week: number): number {
       // class is full: still chase blue-chip recruits for a few extra spots (they push out the weakest at Signing Day)
       const have = cache.commits.get(id) ?? 0, need = cache.need.get(id) ?? 20;
       if (have >= need && pr.committed !== id && (pr.p.stars < 4 || have >= need + RECRUIT.cpuOversign)) continue;
-      const effort = (RECRUIT.cpuBase + t.prestige * RECRUIT.cpuPerPrestige) * fitOf(lg, t, pr, cache) * spotlight(lg, id, pr, cache) * (0.6 + rng.next() * 0.8);
+      const effort = (RECRUIT.cpuBase + t.prestige * RECRUIT.cpuPerPrestige) * fitOf(lg, t, pr, cache) * spotlight(lg, id, pr, cache) * cpuMult(t, pr.p.pos) * (0.6 + rng.next() * 0.8);
       pr.interest[id] = Math.min(100, pr.interest[id] + effort);
       if (!pr.offers.includes(id) && pr.interest[id] >= 25 && rng.chance(0.4)) pr.offers.push(id);
     }

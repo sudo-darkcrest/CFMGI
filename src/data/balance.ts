@@ -282,7 +282,9 @@ export const RECRUIT = {
   /** interest points per point of fit when comparing schools (breaks ties at the 100 cap) */
   fitTiebreak: 6,
   /** each blue-chip commit (4-star 1, 5-star 2) slows interest from the next blue-chip by this share */
-  spotlight: 0.1,
+  spotlight: 0.2,
+  /** each 5-star already on the roster slows interest from a new 5-star by this share */
+  spotlightFive: 0.08,
   /** the staff auto-recruiter is solid but not as sharp as doing it yourself: it saves this share of points (balance pass) */
   autoReserve: 0.25,
   /** a recruit commits once a school that offered him leads with this much interest */
@@ -384,7 +386,11 @@ export const PARITY = {
   cpuTacticianPerLevel: 3, cpuTacticianMax: 3,
   /** everyone's best shot: opponents play harder against the defending national champion and the No. 1 team,
    *  shown as this many rating points off the target team */
-  targetDefending: 1, targetNo1: 0.5,
+  targetDefending: 2, targetNo1: 1.5,
+  /** computer schools have no position coaches, so their recruiting gets this stand-in boost at 100 prestige (long-run checkup: your full staff recruits about 1.7x, theirs about 1.2x) */
+  cpuPositionStaff: 0.6,
+  /** computer head coaches earn this share of the season XP a user coach would (they level up and buy perks; long-run checkup) */
+  cpuCoachXp: 1,
 };
 
 export const STAFF = {
@@ -647,6 +653,8 @@ export const TALKS = {
   /** long deals cost the school more risk: it pays this much less a year per year past 4 */
   longDealCut: 0.03,
   patience: 3, minYears: 1, maxYears: 6,
+  /** no school pays more than this times the going rate for its job (stops raises snowballing over decades) */
+  marketCap: 1.6,
 };
 
 /* ---------------- Milestone 6: postseason, awards, draft, abilities, portal, NIL ---------------- */
@@ -804,7 +812,7 @@ export const PRO_CAREER = {
   /** salary = minSalary + (ovr - 68)^1.8 x salaryPerPoint (dollars) */
   minSalary: 750_000, salaryPerPoint: 90_000,
   /** game plan: rating points for attacking the opponent's weak side, and per point your run/pass strength differs */
-  weakEdge: 2.5, styleEdge: 0.33,
+  weakEdge: 2, styleEdge: 0.3,
   /** owner: start, fired below, first-season floor, points per win above expectations, playoffs, title */
   security: 60, fireBelow: 25, firstSeasonFloor: 35, perWin: 5, playoffs: 5, missPlayoffs: -3, title: 15,
   /** college stars start a few points lower against grown men */

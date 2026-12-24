@@ -246,7 +246,10 @@ export function coachXp(lg: League, xp: number) {
 
 /** Why the coach can't raise this perk now ('' = he can). */
 export function coachPerkBlocked(lg: League, id: string): string {
-  const c = userCoach(lg);
+  return perkBlockedFor(userCoach(lg), id);
+}
+
+function perkBlockedFor(c: Coach, id: string): string {
   const rank = c.perks?.[id] ?? 0;
   if (!HC_PERKS[id]) return 'No such perk.';
   if (rank >= COACH.maxPerkRank) return 'Maxed out.';
@@ -275,6 +278,25 @@ function autoCoachPerks(lg: League) {
     if (!pick || !buyCoachPerk(lg, pick)) break;
   }
 }
+
+/** A computer head coach earns XP, levels up and spends perk points (game-day and recruiting perks first). */
+export function cpuCoachGrow(c: Coach, xp: number) {
+  c.xp = (c.xp ?? 0) + xp;
+  while (c.xp >= coachXpNext(c.level)) {
+    c.xp -= coachXpNext(c.level);
+    c.level++;
+    c.perkPts = (c.perkPts ?? 0) + COACH.pointsPerLevel;
+  }
+  for (let guard = 0; guard < 60 && (c.perkPts ?? 0) > 0; guard++) {
+    const pick = CPU_PERK_ORDER.filter(k => !perkBlockedFor(c, k)).sort((a, b) => (c.perks?.[a] ?? 0) - (c.perks?.[b] ?? 0))[0];
+    if (!pick) break;
+    c.perks ??= {};
+    const rank = c.perks[pick] ?? 0;
+    c.perkPts = (c.perkPts ?? 0) - COACH.rankCost[rank];
+    c.perks[pick] = rank + 1;
+  }
+}
+const CPU_PERK_ORDER = ['tactician', 'recruiter', 'closer', 'motivator', 'culture', 'portalPro', 'mentor', 'scout', 'programBuilder', 'negotiator', 'media'];
 
 /* ---------------- end of season: the review ---------------- */
 
@@ -536,6 +558,13 @@ export function coachingCarousel(lg: League, rng: Rng, recs: Map<number, TeamRec
     const r = recs.get(s.teamId);
     if (!r) continue;
     staffXp(lg, s, Math.round((STAFF.xpWeek * 13 + r.w * STAFF.xpWin + r.l * STAFF.xpLoss) * PARITY.cpuStaffXp), true);
+  }
+  // computer head coaches grow too: XP from the season, then perks (yours level up game by game)
+  for (const c of lg.coaches) {
+    if (c.isUser || c.role !== 'HC' || c.teamId === null || c.pro !== undefined) continue;
+    const r = recs.get(c.teamId);
+    if (!r) continue;
+    cpuCoachGrow(c, Math.round((COACH.xpSeason + r.w * COACH.xpWin + r.l * COACH.xpLoss) * PARITY.cpuCoachXp));
   }
   // age, retirements and contracts
   for (const s of [...lg.staff]) {

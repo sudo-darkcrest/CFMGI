@@ -645,8 +645,7 @@ class Engine {
     const team = live.poss;
     if (ok) {
       this.add(s.k, 'fgm');
-      const line = (live.lines[s.k!.id] ??= emptyLine());
-      line[SI.fglng] = Math.max(line[SI.fglng], dist);
+      if (s.k) { const line = (live.lines[s.k.id] ??= emptyLine()); line[SI.fglng] = Math.max(line[SI.fglng], dist); }
       this.points(team, 3);
       const late = live.q >= 4 && Math.abs(margin(this.lg, live, team)) <= 3;
       if (live.q >= 5) this.endOtPossession(); else { live.phase = 'kickoff'; this.checkPeriod(); }

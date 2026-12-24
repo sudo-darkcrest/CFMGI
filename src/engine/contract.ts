@@ -3,7 +3,7 @@
 
 import { TALKS } from '../data/balance';
 import { fmtMoney } from './team';
-import { jobOffers, userCoach } from './program';
+import { hcSalary, jobOffers, userCoach } from './program';
 import { makeRng } from './rng';
 import type { League } from './types';
 
@@ -14,8 +14,11 @@ const round = (v: number) => Math.round(v / 10_000) * 10_000;
 export function openTalks(lg: League, expiring: boolean) {
   const job = lg.job, c = userCoach(lg);
   const s = job.security;
-  const salary = round(job.salary * (1 + TALKS.raiseBase + (s - 50) * TALKS.raisePerSecurity));
-  const max = round(job.salary * (1 + TALKS.maxBase + s * TALKS.maxPerSecurity + job.offers.length * TALKS.maxPerOffer + (c.record?.titles ?? 0) * TALKS.maxPerTitle));
+  // raises are a share of what you make, but never past what the job is worth on the market
+  const market = round(hcSalary(lg.teams[lg.userTeamId - 1]) * TALKS.marketCap);
+  const top = Math.max(job.salary, market);
+  const salary = Math.min(top, round(job.salary * (1 + TALKS.raiseBase + (s - 50) * TALKS.raisePerSecurity)));
+  const max = Math.min(top, round(job.salary * (1 + TALKS.maxBase + s * TALKS.maxPerSecurity + job.offers.length * TALKS.maxPerOffer + Math.min(10, c.record?.titles ?? 0) * TALKS.maxPerTitle)));
   const years = clamp(Math.round(2 + s / 30), 2, 5);
   job.talks = { salary: Math.max(salary, job.salary), years, max: Math.max(max, salary), patience: TALKS.patience, expiring, log: [`The athletic director opens with ${fmtMoney(salary)} a year for ${years} years.`] };
 }

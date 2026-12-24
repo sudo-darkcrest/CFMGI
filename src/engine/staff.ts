@@ -40,7 +40,7 @@ const lift = (s: Staff | undefined, k: keyof Staff['r']) => ((s ? s.r[k] : 50) -
 export function staffEdge(lg: League, team: Team): { off: number; def: number; st: number } {
   const oc = one(lg, team.id, 'OC'), dc = one(lg, team.id, 'DC'), stc = one(lg, team.id, 'STC'), vid = one(lg, team.id, 'VID');
   const hc = lg.coaches.find(c => c.teamId === team.id && c.role === 'HC');
-  const tact = (hc?.isUser ? (hc.perks?.tactician ?? 0) : (hc?.perks?.tactician ?? Math.min(PARITY.cpuTacticianMax, Math.round((hc?.level ?? 0) / PARITY.cpuTacticianPerLevel)))) * 0.5;
+  const tact = (hc?.isUser ? (hc.perks?.tactician ?? 0) : Math.max(hc?.perks?.tactician ?? 0, Math.min(PARITY.cpuTacticianMax, Math.round((hc?.level ?? 0) / PARITY.cpuTacticianPerLevel)))) * 0.5;
   const v = lift(vid, 'scout') * 1 + perk(vid, 'tendency') * 0.4;
   // NIL overspending hurts team chemistry (your team only)
   const chem = team.id === lg.userTeamId && lg.settings.nil !== false && lg.nil?.budget ? Math.max(0, (lg.nil.spent / lg.nil.budget - 1) * 10 * NIL.chemistryPer10) : 0;

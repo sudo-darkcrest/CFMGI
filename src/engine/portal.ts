@@ -177,9 +177,28 @@ function wantAt(_lg: League, t: Team, pos: string) {
   return Math.max(1, Math.round((ROSTER_TEMPLATE as Record<string, number>)[pos] * DIVISIONS[t.divisionId - 1].rosterScale));
 }
 
+/** Per team and position: how many players and the best rating (built once when the portal closes; it's the slow part). */
+type PosIndex = Map<string, { n: number; best: number; ovrs: number[] }>;
+function posIndex(lg: League): PosIndex {
+  const m: PosIndex = new Map();
+  for (const t of lg.teams) for (const id of t.roster) {
+    const x = lg.players[id];
+    if (!x) continue;
+    const k = `${t.id}:${x.pos}`, v = m.get(k);
+    if (v) { v.n++; v.best = Math.max(v.best, x.ovr); v.ovrs.push(x.ovr); } else m.set(k, { n: 1, best: x.ovr, ovrs: [x.ovr] });
+  }
+  return m;
+}
+function posInfo(lg: League, t: Team, pos: string, idx?: PosIndex) {
+  if (idx) return idx.get(`${t.id}:${pos}`) ?? { n: 0, best: 0 };
+  const at = t.roster.map(id => lg.players[id]).filter(x => x && x.pos === pos);
+  return { n: at.length, best: Math.max(0, ...at.map(x => x.ovr)) };
+}
+
 /** How much a school appeals to a portal player (no luck involved). */
-export function portalAppeal(lg: League, t: Team, p: Player, e: PortalEntry): number {
-  const better = t.roster.filter(id => { const x = lg.players[id]; return x && x.pos === p.pos && x.ovr >= p.ovr; }).length;
+export function portalAppeal(lg: League, t: Team, p: Player, e: PortalEntry, idx?: PosIndex): number {
+  const at = idx?.get(`${t.id}:${p.pos}`);
+  const better = idx ? (at ? at.ovrs.filter(o => o >= p.ovr).length : 0) : t.roster.filter(id => { const x = lg.players[id]; return x && x.pos === p.pos && x.ovr >= p.ovr; }).length;
   const play = clamp(1 - better / ((STARTERS[p.pos] ?? 1) + 1), 0, 1);
   const hc = lg.coaches.find(c => c.teamId === t.id && c.role === 'HC');
   const home = t.state === p.state ? 8 : regionOf(t.state) === regionOf(p.state) ? 4 : 0;
@@ -189,17 +208,19 @@ export function portalAppeal(lg: League, t: Team, p: Player, e: PortalEntry): nu
 }
 
 /** The best computer school after him and how much he likes it. */
-function bestCpu(lg: League, e: PortalEntry, p: Player, rng?: Rng): { team: Team | null; v: number } {
+function bestCpu(lg: League, e: PortalEntry, p: Player, rng?: Rng, idx?: PosIndex): { team: Team | null; v: number } {
   const from = lg.teams[e.from - 1];
   let best: Team | null = null, bv = -1;
   for (const t of lg.teams) {
     if (t.id === lg.userTeamId || t.id === e.from) continue;
-    if (Math.abs(t.prestige - from.prestige) > 20 && t.prestige > from.prestige) continue; // the big programs want proven players only
     const d = DIVISIONS[t.divisionId - 1];
     if (p.ovr < d.ratingMean - 4) continue;
-    const have = t.roster.filter(id => lg.players[id]?.pos === p.pos).length;
-    if (have >= wantAt(lg, t, p.pos) + 1 || t.roster.length >= RECRUIT.rosterMax) continue;
-    const v = portalAppeal(lg, t, p, e) + (rng ? rng.normal(0, 6) : 0);
+    // big programs only chase transfers who would start for them (the same bar your helper uses)
+    if (t.roster.length >= RECRUIT.rosterMax) continue;
+    const at = posInfo(lg, t, p.pos, idx);
+    if (t.prestige > from.prestige + 20 && p.ovr <= at.best) continue;
+    if (at.n >= wantAt(lg, t, p.pos) + 1) continue;
+    const v = portalAppeal(lg, t, p, e, idx) + (rng ? rng.normal(0, 6) : 0);
     if (v > bv) { bv = v; best = t; }
   }
   return { team: best, v: bv };
@@ -298,10 +319,11 @@ export function closePortal(lg: League, rng: Rng): { mine: string[]; lost: strin
   const mine: string[] = [], lost: string[] = [];
   const taken = new Map<number, number>();
   let signed = 0;
+  const idx = posIndex(lg);
   for (const e of lg.portal.entries) {
     const p = lg.players[e.pid];
     if (!p) continue;
-    const cpu = bestCpu(lg, e, p, rng);
+    const cpu = bestCpu(lg, e, p, rng, idx);
     const cpuOk = cpu.team && (taken.get(cpu.team.id) ?? 0) < PORTAL.cpuPerTeam;
     const myV = e.offered && t.roster.length < RECRUIT.rosterMax ? portalAppeal(lg, t, p, e) + 6 + rng.normal(0, 6) : -1;
     const dest = myV > 0 && (!cpuOk || myV >= cpu.v) ? t : cpuOk ? cpu.team! : null;
@@ -315,6 +337,8 @@ export function closePortal(lg: League, rng: Rng): { mine: string[]; lost: strin
     e.to = dest.id;
     taken.set(dest.id, (taken.get(dest.id) ?? 0) + 1);
     dest.roster.push(p.id);
+    const k = `${dest.id}:${p.pos}`, v = idx.get(k);
+    if (v) { v.n++; v.best = Math.max(v.best, p.ovr); v.ovrs.push(p.ovr); } else idx.set(k, { n: 1, best: p.ovr, ovrs: [p.ovr] });
     p.transfer = { from: e.from, season: lg.season };
     p.teamId = dest.id;
     p.num = 0;
