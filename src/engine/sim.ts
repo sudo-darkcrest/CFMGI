@@ -4,7 +4,7 @@
 // to the players on the field. The play-by-play engine (milestone 3) will
 // replace the drive model but keep the same box score and stat outputs.
 
-import { PASS_RATE, SIM, STAT_KEYS, type StatKey } from '../data/balance';
+import { BLOWOUT, PASS_RATE, SIM, STAT_KEYS, type StatKey } from '../data/balance';
 import { rating } from './player';
 import { clamp, type Rng } from './rng';
 import { depthChart } from './team';
@@ -19,6 +19,9 @@ export const emptyLine = () => STAT_KEYS.map(() => 0);
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 40);
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 const logit = (p: number) => Math.log(p / (1 - p));
+
+/** Rating points a team gives up once its lead gets out of hand (negative when it is the one far behind). */
+export const blowoutEase = (lead: number) => Math.sign(lead) * Math.min(BLOWOUT.max, Math.max(0, Math.abs(lead) - BLOWOUT.from) * BLOWOUT.perPoint);
 
 interface Unit {
   team: Team;
@@ -107,7 +110,9 @@ export function simGame(lg: League, game: Game, rng: Rng): SimResult {
   const mH = edgeFor(H, A, true, swing.h - swing.a / 2) * wx.calm;
   const mA = edgeFor(A, H, false, swing.a - swing.h / 2) * wx.calm;
 
-  const driveSim = (o: Unit, d: Unit, ob: TeamBox, m: number, quarter: number, mustScore = false) => {
+  const driveSim = (o: Unit, d: Unit, ob: TeamBox, edge: number, quarter: number, mustScore = false) => {
+    const lead = ob.pts - (ob === hb ? ab : hb).pts;
+    const m = edge - (blowoutEase(lead) / 10) * SIM.edge;
     const pTD = clamp(sigmoid(logit(SIM.tdRate + tdBoost) + m + wx.td), 0.05, 0.85);
     const pTO = clamp(sigmoid(logit(SIM.toRate) - 0.6 * m + wx.to), 0.02, 0.35);
     const pFG = clamp(SIM.fgTryRate * (1 + 0.25 * m), 0.05, 0.3);

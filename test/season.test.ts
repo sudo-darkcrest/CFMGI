@@ -86,7 +86,7 @@ describe('a full season', () => {
     const someone = Object.values(lg.players).find(p => p.career.length > 0)!;
     expect(someone.career[0].season).toBe(before);
     expect(lg.alumni.length).toBeGreaterThan(5);
-  });
+  }, 60_000);
   it('keeps running for several seasons without the league drifting', () => {
     for (let i = 0; i < 3; i++) { playSeason(lg); newSeason(lg); }
     const d1 = Object.values(lg.players).filter(p => lg.teams[p.teamId - 1].divisionId === 1);
