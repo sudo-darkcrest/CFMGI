@@ -1,3 +1,4 @@
+import { RivalryCard } from '../components/RivalryCard';
 import { fmtMoney, teamRatings } from '../../engine/team';
 import type { Facilities } from '../../engine/types';
 import { useGame, useLeague } from '../store';
@@ -74,6 +75,8 @@ export function TeamScreen() {
           </dl>
         </Section>
       </div>
+
+      {team.rivals.length > 0 && <Section title={team.rivals.length > 1 ? 'Rivalries' : 'Rivalry'}><div className="grid md:grid-cols-2 gap-3">{team.rivals.map(id => <RivalryCard key={id} lg={lg} team={team.id} rival={id} />)}</div></Section>}
 
       <Section title={`${lg.season} schedule · ${recText(records(lg).get(team.id)!)}${rankOf(lg, team.id) ? ` · No. ${rankOf(lg, team.id)}` : ''}`}>
         <ScheduleTable teamId={team.id} />

@@ -5,6 +5,8 @@ import { GameLine, resultFor, TeamName, weekLabel } from '../components/Games';
 import { useGame, useLeague } from '../store';
 import { Face, Logo, Ovr, PrestigeStars, Section, Stat } from '../components/common';
 import { DropWarning } from '../components/DropWarning';
+import { RivalryCard } from '../components/RivalryCard';
+import { trophyGame } from '../../engine/rivalry';
 import { StoryCard } from '../components/StoryCard';
 import { currentPlan } from '../../engine/gamePlan';
 import { PLAN_LABEL } from './GamePlanScreen';
@@ -91,7 +93,7 @@ export function DashboardScreen() {
               <button className="w-full flex items-center gap-4 text-left" onClick={() => showTeam(opp)}>
                 <Logo team={ot} size={56} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-slate-400 text-sm">{next.neutral ? 'Neutral site vs' : next.home === team.id ? 'Home vs' : 'Away at'}{next.kind === 'confChamp' ? ' · Conference championship' : next.name ? ` · ${next.name}` : next.rivalry ? ' · Rivalry game' : ''}</div>
+                  <div className="text-slate-400 text-sm">{next.neutral ? 'Neutral site vs' : next.home === team.id ? 'Home vs' : 'Away at'}{next.kind === 'confChamp' ? ' · Conference championship' : next.name ? ` · ${next.name}` : next.rivalry ? ` · Rivalry game for ${trophyGame(lg, next)?.name ?? 'bragging rights'}` : ''}</div>
                   <div className="font-display text-2xl truncate"><TeamName lg={lg} id={opp} /></div>
                   <div className="text-sm text-slate-400">{recText(orc)} · Team OVR {teamRatings(lg, ot).ovr} · {ot.offScheme} / {ot.defScheme}</div>
                   <div className="text-sm text-slate-300 mt-0.5" title="Rain, snow and wind mean fewer points, more fumbles, shakier kicks and more upsets">Forecast: {weatherText(lg, next)}</div>
@@ -148,9 +150,7 @@ export function DashboardScreen() {
           </Section>
           <Section title="Rivals">
             {rivals.length === 0 ? <div className="text-sm text-slate-500">None yet</div> : rivals.map(t => (
-              <button key={t.id} className="flex items-center gap-2 text-sm hover:text-accent" onClick={() => showTeam(t.id)}>
-                <Logo team={t} size={24} /> {t.school} {t.mascot}
-              </button>
+              <RivalryCard key={t.id} lg={lg} team={team.id} rival={t.id} />
             ))}
           </Section>
         </div>

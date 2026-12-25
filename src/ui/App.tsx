@@ -118,7 +118,7 @@ function Sidebar() {
           );
         })}
       </nav>
-      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 11 · Pro league &amp; pro careers</div>
+      <div className="px-4 py-3 text-xs text-slate-500 border-t border-line">Version 13 · Game plans &amp; rivalry trophies</div>
     </aside>
   );
 }

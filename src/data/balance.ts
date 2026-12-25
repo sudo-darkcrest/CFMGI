@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 import type { GamePlan } from '../engine/types';
 
@@ -233,6 +233,9 @@ export const PBP = {
   /** points a team must trail by (or less) before it starts hurrying late */
   hurryInside: 1200,
 };
+
+/** Rivalry games: fan base change now, job security change at the end of the season. */
+export const RIVALRY = { fans: 1, securityWin: 3, securityLoss: 2 };
 
 /* ---------------- weekly game plan ---------------- */
 

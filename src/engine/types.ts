@@ -121,6 +121,17 @@ export interface Game {
   plan?: GamePlan;
 }
 
+/** The trophy two rivals play for. */
+export interface Rivalry {
+  name: string;
+  /** picture in public/rivalry */
+  art: string;
+  /** school that has it (0 = never won), since which season, and its wins in a row */
+  holder: number; since: number; streak: number;
+  /** series wins: [lower team id, higher team id] */
+  w: [number, number];
+}
+
 /** What a team prepares for one game. */
 export interface GamePlan {
   attack: 'run' | 'balanced' | 'pass';
@@ -405,6 +416,10 @@ export interface League {
   teamSeasons: Record<number, TeamSeasonRow[]>;
   /** head-to-head between two teams, key "lowId-highId" */
   h2h: Record<string, H2H>;
+  /** rivalry trophies, same keys as h2h */
+  rivalries?: Record<string, Rivalry>;
+  /** your own rivalry games, oldest first */
+  rivalryLog?: { season: number; teamId: number; opp: number; won: boolean; score: string; name: string; art: string }[];
   records: { league: RecordBook; teams: Record<number, RecordBook> };
   /** Hall of Fame (whole league) */
   legends: Legend[];

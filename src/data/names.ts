@@ -58,3 +58,12 @@ export const ARCHETYPES: Record<string, string[]> = {
   CB: ['Man to man', 'Zone', 'Slot corner'], FS: ['Center fielder', 'Hybrid'], SS: ['Box safety', 'Hybrid', 'Zone'],
   K: ['Accurate', 'Power'], P: ['Accurate', 'Power'],
 };
+
+/** Rivalry trophies: "The <word> <object>". Made up, and none may match a real college trophy. */
+export const RIVALRY_WORDS = ["Founders'", "Settlers'", "Miners'", "Shepherds'", 'Harvest', 'Midnight', 'Frontier', 'Thunder', 'Timber', 'Ridge', 'Old Mill', 'Stone Bridge', 'Lost Creek', 'Autumn', 'Border', 'Forgotten', 'First Frost', 'Hilltop'];
+export const RIVALRY_OBJECTS: { name: string; art: string }[] = [
+  { name: 'Lantern', art: 'lantern' }, { name: 'Anchor', art: 'anchor' }, { name: 'Kettle', art: 'kettle' }, { name: 'Plow', art: 'plow' },
+  { name: 'Horseshoe', art: 'horseshoe' }, { name: 'Hammer', art: 'hammer' }, { name: 'Compass', art: 'compass' }, { name: 'Drum', art: 'drum' },
+  { name: 'Crown', art: 'crown' }, { name: 'Oar', art: 'oars' }, { name: 'Lighthouse', art: 'lighthouse' }, { name: 'Locomotive', art: 'locomotive' },
+  { name: 'Rooster', art: 'rooster' }, { name: 'Barrel', art: 'barrel' }, { name: 'Antler', art: 'antlers' }, { name: 'Saw', art: 'saw' },
+];

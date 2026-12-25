@@ -4,11 +4,12 @@ import { PRO_TEAMS } from '../../data/balance';
 import { ACHIEVEMENTS, AWARD_NAMES, RECORD_STATS, STAT_NAMES, type StatKey } from '../../data/balance';
 import { allTime, coachCareers, opponents, type CoachCareer } from '../../engine/history';
 import type { League, RecEntry } from '../../engine/types';
-import { Logo, Section, SortTable, Stat, Tip, trophyUrl } from '../components/common';
+import { rivalrySeries, streakText } from '../../engine/rivalry';
+import { Logo, rivalryUrl, Section, SortTable, Stat, Tip, trophyUrl } from '../components/common';
 import { useGame, useLeague } from '../store';
 
-type Tab = 'career' | 'team' | 'records' | 'league' | 'hof' | 'coaches';
-const TABS: [Tab, string][] = [['career', 'My career'], ['team', 'Team history'], ['records', 'Record book'], ['league', 'League history'], ['hof', 'Hall of Fame'], ['coaches', 'Coaches']];
+type Tab = 'career' | 'team' | 'records' | 'league' | 'hof' | 'coaches' | 'rivalries';
+const TABS: [Tab, string][] = [['career', 'My career'], ['team', 'Team history'], ['records', 'Record book'], ['league', 'League history'], ['hof', 'Hall of Fame'], ['coaches', 'Coaches'], ['rivalries', 'Rivalries']];
 
 function TeamName({ lg, id, size = 18 }: { lg: League; id: number; size?: number }) {
   const { showTeam } = useGame();
@@ -40,6 +41,10 @@ function Career({ lg }: { lg: League }) {
   const natl = seasons.filter(h => h.user.post === 'National champions').length;
   const conf = seasons.filter(h => h.user.confChamp).length;
   const bowls = seasons.filter(h => h.user.post?.startsWith('Won the')).length;
+  // one entry per trophy, with every year you won it
+  const byName = new Map<string, { name: string; art: string; years: number[] }>();
+  for (const x of lg.rivalryLog ?? []) if (x.won) (byName.get(x.name) ?? byName.set(x.name, { name: x.name, art: x.art, years: [] }).get(x.name)!).years.push(x.season);
+  const rivalryWins = [...byName.values()];
   const got = new Map(lg.achievements.map(a => [a.id, a.season]));
   return (
     <div className="space-y-5">
@@ -52,11 +57,12 @@ function Career({ lg }: { lg: League }) {
         <Stat label="Achievements" value={`${got.size} / ${ACHIEVEMENTS.length}`} />
       </div>
       <Section title="Trophy case">
-        {natl + conf + bowls === 0 ? <p className="text-slate-400 text-sm">No trophies yet. Win a bowl game or a conference title to start the collection.</p> : (
+        {natl + conf + bowls + rivalryWins.length === 0 ? <p className="text-slate-400 text-sm">No trophies yet. Win a rivalry game, a bowl game or a conference title to start the collection.</p> : (
           <div className="flex flex-wrap gap-2">
             {seasons.filter(h => h.user.post === 'National champions').map(h => <span key={`n${h.season}`} className="rounded-md bg-accent/20 text-accent px-3 py-1.5 text-sm font-semibold inline-flex items-center gap-2"><img src={trophyUrl('national')} alt="" width={40} height={40} />{h.season} National champions</span>)}
             {seasons.filter(h => h.user.confChamp).map(h => <span key={`c${h.season}`} className="rounded-md bg-slate-800 px-3 py-1.5 text-sm inline-flex items-center gap-2"><img src={trophyUrl('conference')} alt="" width={32} height={32} />{h.season} {lg.conferences[lg.teams[h.user.teamId - 1].conferenceId - 1].abbr} champions</span>)}
             {seasons.filter(h => h.user.post?.startsWith('Won the')).map(h => <span key={`b${h.season}`} className="rounded-md bg-slate-800 px-3 py-1.5 text-sm inline-flex items-center gap-2"><img src={trophyUrl('bowl')} alt="" width={32} height={32} />{h.season} {h.user.post!.replace('Won the ', '')}</span>)}
+            {rivalryWins.map(x => <span key={x.name} className="rounded-md bg-slate-800 px-3 py-1.5 text-sm inline-flex items-center gap-2"><img src={rivalryUrl(x.art)} alt="" width={32} height={32} />{x.name} <span className="text-slate-400">{x.years.length > 3 ? `won ${x.years.length} times, last in ${x.years[x.years.length - 1]}` : x.years.join(', ')}</span></span>)}
           </div>
         )}
       </Section>
@@ -320,6 +326,31 @@ function Coaches({ lg }: { lg: League }) {
   );
 }
 
+/* ---------------- rivalries ---------------- */
+
+function Rivalries({ lg }: { lg: League }) {
+  const [div, setDiv] = useState(lg.teams[lg.userTeamId - 1].divisionId);
+  const rows = Object.entries(lg.rivalries ?? {}).map(([k, r]) => {
+    const [a, b] = k.split('-').map(Number);
+    // the school with more wins goes first
+    const [x, y] = r.w[1] > r.w[0] ? [b, a] : [a, b];
+    return { k, r, a: x, b: y, s: rivalrySeries(lg, x, y)! };
+  }).filter(x => lg.teams[x.a - 1].divisionId === div || lg.teams[x.b - 1].divisionId === div);
+  return (
+    <Section title={`Rivalry trophies (${rows.length})`} right={
+      <div className="flex flex-wrap gap-1">{lg.divisions.map(d => <button key={d.id} className={`btn ${div === d.id ? 'btn-primary' : ''}`} onClick={() => setDiv(d.id)}>{d.name}</button>)}</div>
+    }>
+      <p className="text-sm text-slate-400 mb-3">Rivals meet in the last week of the regular season. The winner keeps the trophy until it loses it.</p>
+      <SortTable rows={rows} rowKey={x => x.k} initial={{ key: 'streak', desc: true }} cols={[
+        { key: 'name', label: 'Trophy', value: x => x.r.name, render: x => <span className="flex items-center gap-2 font-semibold max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:w-24 whitespace-normal leading-tight"><img src={rivalryUrl(x.r.art)} alt="" width={32} height={32} loading="lazy" />{x.r.name}</span> },
+        { key: 'teams', label: 'Rivals', value: x => lg.teams[x.a - 1].short, render: x => <span className="flex items-center gap-2 max-md:flex-col max-md:items-start max-md:gap-1"><TeamName lg={lg} id={x.a} /> <span className="text-slate-500 max-md:hidden">vs</span> <TeamName lg={lg} id={x.b} /></span> },
+        { key: 'series', label: 'Series', value: x => x.s.w - x.s.l, render: x => `${x.s.w}-${x.s.l}` },
+        { key: 'streak', label: 'Who has it', value: x => x.r.streak, render: x => <span className="block whitespace-normal max-md:min-w-24">{streakText(lg, x.r)}</span> },
+      ]} />
+    </Section>
+  );
+}
+
 export function HistoryScreen() {
   const lg = useLeague();
   const { historyFor } = useGame();
@@ -335,6 +366,7 @@ export function HistoryScreen() {
       {tab === 'league' && <LeagueHistory lg={lg} />}
       {tab === 'hof' && <HallOfFame lg={lg} />}
       {tab === 'coaches' && <Coaches lg={lg} />}
+      {tab === 'rivalries' && <Rivalries lg={lg} />}
     </div>
   );
 }

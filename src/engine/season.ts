@@ -29,6 +29,7 @@ import { checkAbilities } from './abilities';
 import { closePortal, openPortal, resetNil } from './portal';
 import { academyAuto, academyCamp, academyOverflow, academyPractice, academySeasonEnd } from './academy';
 import { archiveSeason, checkAchievements, endCareers, recordGame, seasonRecords } from './history';
+import { ensureRivalries, trophyGame } from './rivalry';
 import { planReview } from './gamePlan';
 import type { ClassYear, Game, GamePlan, League, Player, PlayLog, Position, TeamRecord } from './types';
 
@@ -104,6 +105,7 @@ export function startSeason(lg: League): void {
   healAll(lg);
   storySeasonStart(lg);
   runMoves(lg, rng);
+  ensureRivalries(lg);
   buildSchedule(lg, rng);
   proNewSeason(lg, proRng(lg, 0));
   lg.week = 1;
@@ -252,6 +254,8 @@ function advanceCollegeWeek(lg: League): WeekReport {
     lg.news.push({ season: lg.season, week, text, teamIds: [me, opp] });
     const review = planReview(userGame, me);
     if (review) headlines.unshift(review);
+    const trophy = trophyGame(lg, userGame);
+    if (trophy) headlines.unshift(my > their ? `${trophy.name} is yours! ${trophy.streak > 1 ? `That's ${trophy.streak} in a row over` : 'You won it from'} ${name(opp)}.` : `${name(opp)} takes home ${trophy.name}.`);
   }
 
   if (week < SEASON.regularWeeks) {

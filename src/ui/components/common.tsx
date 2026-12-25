@@ -113,6 +113,7 @@ const BASE = import.meta.env.BASE_URL;
 /** Full address, so the picture also shows in downloaded SVG logo sheets. */
 export const mascotUrl = (i: number) => `${typeof location !== 'undefined' ? location.origin : ''}${BASE}mascots/${MASCOTS[i % MASCOTS.length].file}.webp`;
 export const iconUrl = (name: string) => `${BASE}icons/${name}.webp`;
+export const rivalryUrl = (art: string) => `${BASE}rivalry/${art}.webp`;
 export const trophyUrl = (name: string) => `${BASE}trophies/${name}.webp`;
 /** Picture of a coach's personal item (car-0..3, house-0..3, watch-0..2, wardrobe, club, charity, plane, library). */
 export const lifeUrl = (cat: string, tier: number) => `${BASE}life/${cat}${['car', 'house', 'watch'].includes(cat) ? `-${tier}` : ''}.webp`;

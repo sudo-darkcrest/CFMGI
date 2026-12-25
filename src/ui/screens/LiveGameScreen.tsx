@@ -6,7 +6,8 @@ import { teamBook } from '../../engine/customPlays';
 import { aiDefense, aiOffense, downText, gameOf, margin, needsUserCall, spotText } from '../../engine/pbp';
 import { makeRng } from '../../engine/rng';
 import type { League, LiveGame, PlayLog, Game, LeagueSettings } from '../../engine/types';
-import { Logo, sceneUrl } from '../components/common';
+import { trophyGame } from '../../engine/rivalry';
+import { Logo, rivalryUrl, sceneUrl } from '../components/common';
 import { FieldReplay, replayMs } from '../components/Field';
 import { useGame, useLeague } from '../store';
 import { proGameLeague } from '../../engine/proLive';
@@ -36,6 +37,7 @@ function Scoreboard({ lg, live }: { lg: League; live: LiveGame }) {
       </div>
     );
   };
+  const trophy = trophyGame(lg, g);
   const situation = live.phase === 'over' ? 'FINAL' + (live.q > 4 ? ` (${quarterText(live.q)})` : '')
     : live.phase === 'kickoff' ? 'Kickoff' : live.phase === 'pat' ? (live.q >= 7 ? 'Two-point shootout' : 'Extra point') : `${downText(live.down, live.dist, live.yl)} at ${spotText(lg, g, live.poss, live.yl)}`;
   return (
@@ -46,6 +48,7 @@ function Scoreboard({ lg, live }: { lg: League; live: LiveGame }) {
         <div className="font-display text-2xl">{live.phase === 'over' ? 'FINAL' : `${quarterText(live.q)} ${live.q <= 4 ? clockText(live.clock) : ''}`}</div>
         <div className="text-sm text-accent whitespace-nowrap">{live.phase === 'over' ? (live.q > 4 ? quarterText(live.q) : '') : situation}</div>
         <div className="text-xs text-slate-300 mt-0.5">{weatherText(lg, g)}</div>
+        {trophy && <div className="text-xs text-slate-200 mt-1 flex items-center justify-center gap-1.5"><img src={rivalryUrl(trophy.art)} alt="" width={28} height={28} />For {trophy.name}</div>}
       </div>
       {side(g.home, live.home_box.pts, live.timeouts[0])}
     </div>
