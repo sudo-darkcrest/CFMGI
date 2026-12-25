@@ -4,6 +4,7 @@
 
 import { judgeBonusGoals, makeBonusGoals } from './bonusGoals';
 import { openTalks } from './contract';
+import { acceptStaffTalk, autoStaffTalks, closeStaffTalk, openPoachTalk, openStaffTalk, resolveStaffTalks, staffPayCap, staffTalk } from './staffTalks';
 import { BONUS_GOALS, TALKS,
   COACH, CPU_ROLES, PARITY, DIVISIONS, FACILITY, FACILITY_INFO, FINANCE, HC_BACKGROUND_PERK, HC_PERKS, JOB, STAFF, STAFF_ORDER, STAFF_ROLES,
   DONATIONS, DONATION_EVENTS,
@@ -457,6 +458,7 @@ export function acceptJob(lg: League, teamId: number): string {
   lg.finance = emptyFinance(t);
   lg.build = undefined;
   lg.staffOffers = [];
+  lg.staffTalks = [];
   // the recruiting board starts over at the new school
   lg.recruiting.board = [];
   if (lg.staffAuto) autoFillStaff(lg);
@@ -503,21 +505,18 @@ export function answerStaffOffer(lg: League, staffId: number, match: boolean): s
   if (i < 0) return '';
   const o = lg.staffOffers[i];
   const s = lg.staff.find(x => x.id === staffId);
+  // nobody turns down a head coaching job; any other offer can be matched
+  if (s && match && !o.hc) return acceptStaffTalk(lg, staffId);
   lg.staffOffers.splice(i, 1);
+  closeStaffTalk(lg, staffId);
   if (!s) return '';
-  if (match) {
-    const t = userTeam(lg);
-    if (o.hc) return leave(lg, s, o);
-    if (staffPayroll(lg, t.id) - s.salary + o.salary > staffPool(lg, t)) { lg.staffOffers.splice(i, 0, o); return 'Not enough room in your staff salary pool to match.'; }
-    s.salary = o.salary; s.years = Math.max(s.years, 3);
-    return `${s.first} ${s.last} stays for ${fmtMoney(s.salary)} a year.`;
-  }
   return leave(lg, s, o);
 }
 
 function leave(lg: League, s: import('./types').Staff, o: League['staffOffers'][number], prefix = ''): string {
   const to = lg.teams[o.teamId - 1];
   const from = s.teamId;
+  closeStaffTalk(lg, s.id);
   if (o.hc) {
     // a former assistant becomes a head coach: he joins your coaching tree
     const prev = hcOf(lg, to.id);
@@ -539,7 +538,7 @@ function leave(lg: League, s: import('./types').Staff, o: League['staffOffers'][
 
 /** Offers you didn't answer by the next offseason step: the staffer takes the job. */
 export function resolveStaffOffers(lg: League): string[] {
-  const out: string[] = [];
+  const out = resolveStaffTalks(lg);
   for (const o of [...lg.staffOffers]) { const s = lg.staff.find(x => x.id === o.staffId); if (s) out.push(leave(lg, s, o)); }
   lg.staffOffers = [];
   return out;
@@ -551,6 +550,7 @@ export function coachingCarousel(lg: League, rng: Rng, recs: Map<number, TeamRec
   const me = lg.userTeamId;
   const staffLines: string[] = [], leagueLines: string[] = [];
   staffLines.push(...resolveStaffOffers(lg));
+  lg.staffTalks = []; // early talks end with the season
 
   // computer staffs learn on the job too (yours earns XP week by week)
   for (const s of lg.staff) {
@@ -578,20 +578,14 @@ export function coachingCarousel(lg: League, rng: Rng, recs: Map<number, TeamRec
     s.years--;
     if (s.years > 0) continue;
     if (s.teamId === me) {
-      const t = lg.teams[me - 1];
-      // a raise, but not all the way to market price in one go
-      const ask = Math.max(s.salary, Math.min(askingSalary(s, t.divisionId), Math.round(s.salary * 1.15 / 5000) * 5000));
-      if (lg.staffAuto && staffPayroll(lg, me) - s.salary + ask <= staffPool(lg, t)) {
-        s.salary = ask; s.years = 3;
-        staffLines.push(`Re-signed ${s.first} ${s.last} (${STAFF_ROLES[s.role].name.toLowerCase()}) for ${fmtMoney(ask)} a year.`);
-      } else {
-        s.teamId = null;
-        staffLines.push(`${s.first} ${s.last}'s contract ran out and he left${lg.staffAuto ? ' (no room in the salary pool)' : ''}.`);
-      }
+      s.years = 0;
+      openStaffTalk(lg, s, 'expiring');
     } else if (rng.chance(0.6)) s.years = rng.int(2, 4);
     else s.teamId = null;
   }
   invalidateStaff();
+  // the auto helper re-signs your people before other schools start calling
+  if (lg.staffAuto) staffLines.push(...autoStaffTalks(lg));
 
   // computer-run schools fire and hire head coaches
   let hcOfferMade = false;
@@ -617,6 +611,7 @@ export function coachingCarousel(lg: League, rng: Rng, recs: Map<number, TeamRec
     if (mine.length && t.prestige <= lg.teams[me - 1].prestige + 10 && rng.chance(0.25)) {
       hcOfferMade = true;
       const s = rng.pick(mine);
+      closeStaffTalk(lg, s.id);
       lg.staffOffers.push({ staffId: s.id, teamId: t.id, salary: hcSalary(t), hc: true });
       // until he answers, an interim coach runs the program
       lg.coaches.push(newCoach(lg, t.id, t.prestige * 0.8));
@@ -645,12 +640,19 @@ export function coachingCarousel(lg: League, rng: Rng, recs: Map<number, TeamRec
     const better = lg.teams.filter(x => x.id !== me && x.prestige > lg.teams[me - 1].prestige);
     if (!better.length) continue;
     const to = rng.pick(better);
-    const o = { staffId: s.id, teamId: to.id, salary: Math.round(s.salary * (1.2 + rng.next() * 0.3) / 5000) * 5000, hc: false };
-    lg.staffOffers.push(o);
+    // no school pays far over the going rate, and someone who just signed with you (or is still talking) stays put
+    const offer = Math.round(Math.min(s.salary * (1.2 + rng.next() * 0.3), staffPayCap(s, lg.teams[me - 1].divisionId)) / 5000) * 5000;
+    if (offer <= s.salary || s.signed === lg.season || staffTalk(lg, s.id)) continue;
+    lg.staffOffers.push({ staffId: s.id, teamId: to.id, salary: offer, hc: false });
+    openPoachTalk(lg, s, to.id, offer);
   }
-  // the auto helper answers offers: match when it can afford to
-  if (lg.staffAuto) for (const o of [...lg.staffOffers]) staffLines.push(answerStaffOffer(lg, o.staffId, true));
-  else if (lg.staffOffers.length) staffLines.push(`${lg.staffOffers.length} of your assistants have offers from other schools. Answer them on the Staff screen before the next step, or they leave.`);
+  // the auto helper answers offers: keep people when it can afford to, wish new head coaches luck
+  if (lg.staffAuto) staffLines.push(...resolveStaffOffers(lg));
+  else {
+    const expiring = lg.staffTalks.filter(t => t.kind === 'expiring').length;
+    if (expiring) staffLines.push(`${expiring} of your assistants' contracts ran out. Talk to them on the Staff screen before the next step, or they sign for what they ask (if it fits your salary pool).`);
+    if (lg.staffOffers.length) staffLines.push(`${lg.staffOffers.length} of your assistants have offers from other schools. Answer them on the Staff screen before the next step, or they leave.`);
+  }
 
   // computer-run schools keep their coordinators filled
   for (const t of lg.teams) {

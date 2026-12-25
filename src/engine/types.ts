@@ -369,6 +369,8 @@ export interface League {
   staffAuto: boolean;
   /** offers from other schools for your staff, decided at the next offseason step */
   staffOffers: { staffId: number; teamId: number; salary: number; hc: boolean }[];
+  /** open contract talks with your assistants */
+  staffTalks: StaffTalk[];
   finance: Finance;
   /** facility upgrade under construction */
   build?: { fac: string; toLevel: number; weeksLeft: number; cost: number };
@@ -537,6 +539,24 @@ export interface Staff {
   years: number;
   /** where he has worked */
   history: { season: number; teamId: number; role: string }[];
+  /** seasons when he last signed with you, last had early contract talks, and last left you over money */
+  signed?: number; talked?: number; left?: number;
+}
+
+/** Contract talks with one of your assistants. */
+export interface StaffTalk {
+  staffId: number;
+  /** his contract ran out, you want to extend it early, or another school made an offer (also in staffOffers) */
+  kind: 'expiring' | 'extension' | 'poach';
+  /** what he asks for now */
+  salary: number; years: number;
+  /** the contract length he likes best */
+  want: number;
+  /** the least he takes for that length (hidden from the player) */
+  floor: number;
+  /** counteroffers he will still listen to; at 0 his ask is final */
+  patience: number;
+  log: string[];
 }
 
 export interface Finance {

@@ -190,7 +190,7 @@ export function generateLeague(opts: NewGameOptions): League {
     created: Date.now(),
     games: [], seasonStats: {}, polls: [], history: [], alumni: [], news: [],
     recruiting: emptyRecruiting(2028), practice: { focus: 'balanced', auto: true, autoSkill: true }, offStep: 0,
-    staff: [], staffAuto: true, staffOffers: [],
+    staff: [], staffAuto: true, staffOffers: [], staffTalks: [],
     post: null, awards: [], drafts: [], portal: { entries: [], met: {}, log: [] }, nil: { budget: 0, spent: 0 }, customPlays: [],
     teamSeasons: {}, h2h: {}, records: { league: { g: {}, s: {}, c: {} }, teams: {} }, legends: [], coachNames: {}, achievements: [], tutorial: 0,
     academy: { teamId: userTeamId, level: 1, players: [], auto: true, log: [] },
@@ -207,6 +207,7 @@ export function setupProgram(lg: League, rng: Rng) {
   lg.nextIds.staff ??= 1;
   lg.staffAuto ??= true;
   lg.staffOffers ??= [];
+  lg.staffTalks ??= [];
   lg.finance = emptyFinance(lg.teams[lg.userTeamId - 1]);
   lg.finance.auto = true;
   lg.job = emptyJob(lg);

@@ -226,6 +226,7 @@ export function staffPool(_lg: League, team: Team) {
 export function canHire(lg: League, s: Staff): string {
   const me = lg.userTeamId, t = lg.teams[me - 1];
   if (s.teamId !== null) return 'Not available.';
+  if (s.left === lg.season) return 'He just left you over his contract and won\'t come back this year.';
   const have = staffIn(lg, me, s.role).length;
   if (have >= STAFF_ROLES[s.role].count) return `You already have ${STAFF_ROLES[s.role].count === 1 ? 'a' : 'enough'} ${STAFF_ROLES[s.role].name.toLowerCase()}. Let one go first.`;
   const salary = askingSalary(s, t.divisionId);
@@ -253,6 +254,8 @@ export function fire(lg: League, staffId: number): number {
   lg.finance.cash -= buyout;
   lg.finance.exp.buyouts = (lg.finance.exp.buyouts ?? 0) + buyout;
   s.teamId = null; s.years = 0;
+  lg.staffTalks = lg.staffTalks.filter(t => t.staffId !== s.id);
+  lg.staffOffers = lg.staffOffers.filter(o => o.staffId !== s.id);
   invalidateStaff();
   return buyout;
 }

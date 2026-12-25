@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
@@ -655,6 +655,27 @@ export const TALKS = {
   patience: 3, minYears: 1, maxYears: 6,
   /** no school pays more than this times the going rate for its job (stops raises snowballing over decades) */
   marketCap: 1.6,
+};
+
+/** Contract talks with your assistants. */
+export const STAFF_TALKS = {
+  /** nobody is paid more than this times the going rate for his job, level and ratings (stops raises snowballing) */
+  marketCap: 1.25,
+  /** an underpaid assistant wants a raise of up to this share per deal, until he reaches the going rate */
+  maxRaise: 0.15,
+  /** he opens this much above what's fair, plus up to `ambition` more for the most ambitious */
+  markup: 0.04, ambition: 0.1,
+  /** he'd take this much less if fully loyal / your job is fully safe (and the same amount more at the other end) */
+  loyalty: 0.08, security: 0.05,
+  /** discount for signing before the contract runs out */
+  early: 0.03,
+  /** the most a loyal assistant gives up to turn down another school */
+  poachDiscount: 0.15,
+  /** each year longer or shorter than he wants costs this much more a year */
+  yearCost: 0.02,
+  /** an offer under this share of what he needs is an insult (costs 2 counters) */
+  lowball: 0.85,
+  patience: 3, minYears: 1, maxYears: 5,
 };
 
 /* ---------------- Milestone 6: postseason, awards, draft, abilities, portal, NIL ---------------- */

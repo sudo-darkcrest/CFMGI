@@ -42,7 +42,8 @@ export function useCsvHover() {
     const r = el.getBoundingClientRect();
     setHit({ el, top: Math.max(4, r.top - 30), right: Math.max(4, window.innerWidth - r.right) });
   };
-  const button = hit ? (
+  // gone once its table is (switching tabs from a button inside the table)
+  const button = hit?.el.isConnected ? (
     <button data-csv-button onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={hideSoon} className="fixed z-30 btn text-xs! py-1! px-2! shadow-lg" style={{ top: hit.top, right: hit.right }}
       title="Download this table as a spreadsheet file (CSV)" onClick={() => downloadCsv(hit.el)}>⬇ Export CSV</button>
   ) : null;

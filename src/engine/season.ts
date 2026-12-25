@@ -21,7 +21,7 @@ import { PRO } from '../data/balance';
 import { classRank, classScores, earlySigning, generateClass, recruitWeek, signingDay } from './recruiting';
 import { rosterOf, teamRatings } from './team';
 import { academicPrestige, campMult, clearEffectCache, staffWeek } from './staff';
-import { acceptJob, autoBuild, coachingCarousel, coachXp, progressBuild, resolveStaffOffers, seasonReview, seasonStartProgram, weeklyFinance } from './program';
+import { acceptJob, autoBuild, autoFillStaff, coachingCarousel, coachXp, progressBuild, resolveStaffOffers, seasonReview, seasonStartProgram, weeklyFinance } from './program';
 import { COACH, FACILITY_INFO, POSTSEASON } from '../data/balance';
 import { advancePlayoffs, startPostseason } from './postseason';
 import { runDraft, seasonAwards } from './awards';
@@ -432,6 +432,7 @@ function autoBuildIfOn(lg: League): string | null {
 function departures(lg: League, rng: Rng): WeekReport {
   const season = lg.season;
   const left = resolveStaffOffers(lg);
+  if (lg.staffAuto) left.push(...autoFillStaff(lg));
   // the pro season must be finished before its draft
   if (lg.pro && !proSeasonOver(lg)) {
     // anything left of the pro season is simulated now (a live pro game still open is played out by the coordinators)
@@ -487,7 +488,7 @@ function departures(lg: League, rng: Rng): WeekReport {
   const ach = lg.proCareer ? [] : checkAchievements(lg);
   const portal = openPortal(lg, rng);
   const sections = [
-    ...(left.length ? [{ title: 'Staff departures', lines: left }] : []),
+    ...(left.length ? [{ title: 'Your staff', lines: left }] : []),
     { title: `Pro draft: ${draft.mine.length} of your players picked`, lines: draft.mine.length ? draft.mine : ['None of your players were drafted this year.'] },
     ...(portal.mine.length ? [{ title: `Entered the transfer portal (${portal.mine.length})`, lines: portal.mine }] : []),
     { title: `Graduated (${grads.length})`, lines: grads },
