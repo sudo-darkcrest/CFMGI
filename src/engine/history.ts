@@ -6,6 +6,7 @@
 import { ACHIEVEMENTS, HOF, RECORD_STATS, RECORDS } from '../data/balance';
 import { production, statLine } from './awards';
 import { coachXp } from './program';
+import { recordRivalry } from './rivalry';
 import { SI } from './sim';
 import type { Game, League, Player, RecEntry, RecordBook, TeamRecord, TeamSeasonRow } from './types';
 
@@ -73,6 +74,7 @@ export function recordGame(lg: League, g: Game, lines: Iterable<[number, number[
     }
   }
 
+  recordRivalry(lg, g);
   // beat a rival
   if (g.rivalry && (g.home === lg.userTeamId || g.away === lg.userTeamId)) {
     const won = (g.home === lg.userTeamId) === (hp > ap);

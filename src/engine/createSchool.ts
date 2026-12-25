@@ -3,6 +3,7 @@
  * existing school's place. The player picks the name, mascot, location, colors, logo and
  * prestige. This is the one editor tool that changes a rating (prestige), by request.
  */
+import { ensureRivalries } from './rivalry';
 import { CPU_ROLES, DEF_SCHEMES, DIVISIONS, OFF_SCHEMES, POSITIONS, PRESTIGE_RATING_EFFECT, ROSTER_TEMPLATE, STAFF_ROLES } from '../data/balance';
 import { FIRST_NAMES, LAST_NAMES, PLACES } from '../data/names';
 import { assignNumbers, genPlayer } from './player';
@@ -123,7 +124,7 @@ export function createSchool(lg: League, s: SchoolSpec): string {
   conf.teamIds.push(t.id);
   // a conference rival: the closest school in prestige
   const rival = conf.teamIds.map(id => lg.teams[id - 1]).filter(x => x.id !== t.id).sort((a, b) => Math.abs(a.prestige - prestige) - Math.abs(b.prestige - prestige))[0];
-  if (rival) { t.rivals.push(rival.id); rival.rivals.push(t.id); }
+  if (rival) { t.rivals.push(rival.id); rival.rivals.push(t.id); ensureRivalries(lg); }
   buildRoster(lg, t, rng);
   // a head coach and coordinators
   lg.coaches.push({

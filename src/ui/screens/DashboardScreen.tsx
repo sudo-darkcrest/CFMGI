@@ -5,7 +5,11 @@ import { GameLine, resultFor, TeamName, weekLabel } from '../components/Games';
 import { useGame, useLeague } from '../store';
 import { Face, Logo, Ovr, PrestigeStars, Section, Stat } from '../components/common';
 import { DropWarning } from '../components/DropWarning';
+import { RivalryCard } from '../components/RivalryCard';
+import { trophyGame } from '../../engine/rivalry';
 import { StoryCard } from '../components/StoryCard';
+import { currentPlan } from '../../engine/gamePlan';
+import { PLAN_LABEL } from './GamePlanScreen';
 import { weatherText } from '../../engine/weather';
 
 export function DashboardScreen() {
@@ -84,17 +88,23 @@ export function DashboardScreen() {
             const opp = next.home === team.id ? next.away : next.home;
             const ot = lg.teams[opp - 1];
             const orc = records(lg).get(opp)!;
-            return (
+            const plan = currentPlan(lg, opp);
+            return (<>
               <button className="w-full flex items-center gap-4 text-left" onClick={() => showTeam(opp)}>
                 <Logo team={ot} size={56} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-slate-400 text-sm">{next.neutral ? 'Neutral site vs' : next.home === team.id ? 'Home vs' : 'Away at'}{next.kind === 'confChamp' ? ' · Conference championship' : next.name ? ` · ${next.name}` : next.rivalry ? ' · Rivalry game' : ''}</div>
+                  <div className="text-slate-400 text-sm">{next.neutral ? 'Neutral site vs' : next.home === team.id ? 'Home vs' : 'Away at'}{next.kind === 'confChamp' ? ' · Conference championship' : next.name ? ` · ${next.name}` : next.rivalry ? ` · Rivalry game for ${trophyGame(lg, next)?.name ?? 'bragging rights'}` : ''}</div>
                   <div className="font-display text-2xl truncate"><TeamName lg={lg} id={opp} /></div>
                   <div className="text-sm text-slate-400">{recText(orc)} · Team OVR {teamRatings(lg, ot).ovr} · {ot.offScheme} / {ot.defScheme}</div>
                   <div className="text-sm text-slate-300 mt-0.5" title="Rain, snow and wind mean fewer points, more fumbles, shakier kicks and more upsets">Forecast: {weatherText(lg, next)}</div>
                 </div>
               </button>
-            );
+              <button className="mt-3 w-full flex items-center gap-3 text-left text-sm bg-panel2 rounded-lg px-3 py-2 hover:ring-1 hover:ring-accent" onClick={() => go('gameplan')}>
+                <span className="flex-1 min-w-0"><b>Game plan</b> <span className="text-slate-400">({!lg.gamePlan || lg.gamePlan.auto ? 'picked by your staff' : 'yours'})</span><br />
+                  <span className="text-slate-300">Offense: {PLAN_LABEL.attack[plan.attack].toLowerCase()} · Defense: {PLAN_LABEL.focus[plan.focus].toLowerCase()}</span></span>
+                <span className="text-accent whitespace-nowrap">Scouting report ▸</span>
+              </button>
+            </>);
           })() : <p className="text-sm text-slate-400">{lg.phase === 'offseason' ? `The ${lg.season} season is over. Press "Start ${lg.season + 1} season" when you're ready.` : lg.week >= 14 ? 'Your season is over. Other teams are still playing: see Bowls & Playoffs.' : 'Bye week.'}</p>}
           {last && (() => { const r = resultFor(last, team.id)!; const opp = last.home === team.id ? last.away : last.home; return (
             <button className="mt-4 w-full text-left text-sm bg-panel2 rounded-lg px-3 py-2 hover:ring-1 hover:ring-accent" onClick={() => showBox(last.id)}>
@@ -140,9 +150,7 @@ export function DashboardScreen() {
           </Section>
           <Section title="Rivals">
             {rivals.length === 0 ? <div className="text-sm text-slate-500">None yet</div> : rivals.map(t => (
-              <button key={t.id} className="flex items-center gap-2 text-sm hover:text-accent" onClick={() => showTeam(t.id)}>
-                <Logo team={t} size={24} /> {t.school} {t.mascot}
-              </button>
+              <RivalryCard key={t.id} lg={lg} team={team.id} rival={t.id} />
             ))}
           </Section>
         </div>

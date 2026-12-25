@@ -2,6 +2,7 @@
 // expectations, the yearly goal, job security, the head coach's own levels
 // and perks, and the coaching carousel every offseason.
 
+import { rivalrySecurity } from './rivalry';
 import { judgeBonusGoals, makeBonusGoals } from './bonusGoals';
 import { openTalks } from './contract';
 import { acceptStaffTalk, autoStaffTalks, closeStaffTalk, openPoachTalk, openStaffTalk, resolveStaffTalks, staffPayCap, staffTalk } from './staffTalks';
@@ -367,6 +368,8 @@ export function seasonReview(lg: League, rng: Rng, rec: TeamRecord, confChamp: b
     lines.push(`Season goal "${job.goal.text}": ${met ? `met (+${JOB.goalMet}).` : `missed (-${JOB.goalMissed}).`}`);
   }
   if (confChamp) { delta += JOB.confTitle; lines.push(`Conference champions (+${JOB.confTitle}).`); }
+  const rival = rivalrySecurity(lg);
+  if (rival) { delta += rival.delta; lines.push(rival.text); }
   for (const g of bonusMet) { delta += BONUS_GOALS.security; lines.push(`Bonus goal "${g.text}": met (+${BONUS_GOALS.security}).`); }
   if (bonusMet.length) coachXp(lg, BONUS_GOALS.xp * bonusMet.length);
   const media = c.perks?.media ?? 0;

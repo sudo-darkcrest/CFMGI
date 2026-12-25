@@ -2,6 +2,7 @@ import { CONFERENCE_NAMES, OLD_CONFERENCE_NAMES, confAbbr } from '../data/names'
 // Upgrades saves from older versions of the game so nobody loses a career.
 
 import { makeBonusGoals } from './bonusGoals';
+import { ensureRivalries } from './rivalry';
 import { initPro } from './pro';
 import { COACH, SAVE_VERSION } from '../data/balance';
 import { startSeason } from './season';
@@ -112,6 +113,11 @@ export function migrate(lg: League): League {
       if (s && !o.hc) openPoachTalk(lg, s, o.teamId, o.salary);
     }
     lg.version = 12;
+  }
+  if (lg.version < 13) {
+    // rivalry trophies: name one for every pair of rivals, counting the games they already played
+    ensureRivalries(lg);
+    lg.version = 13;
   }
   // bonus goals (added 2026-12-23): older saves get this season's set right away
   if (!lg.job.bonusGoals && lg.job.goalOptions?.length && lg.phase !== 'offseason') lg.job.bonusGoals = makeBonusGoals(lg, lg.job.expectedWins, lg.job.goalOptions);

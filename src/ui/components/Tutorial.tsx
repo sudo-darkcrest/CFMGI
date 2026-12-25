@@ -7,6 +7,7 @@ export const TUTORIAL: { screen: Screen; title: string; text: string }[] = [
   { screen: 'dashboard', title: 'The big yellow button', text: 'The button in the top right plays the next week. If you only want to press one button all season, that is fine: every system has a helper that runs it for you. "Sim to season end" (in the menu on a phone) plays on by itself and stops when something needs you.' },
   { screen: 'roster', title: 'Your roster', text: 'Every player has ratings, a class year and a potential. Tap any player to see his card, stats, abilities and honors.' },
   { screen: 'depth', title: 'Depth chart', text: 'Who starts. Press Auto to let the computer set the best lineup, or move players yourself.' },
+  { screen: 'gameplan', title: 'Game plan', text: 'See what your next opponent likes to do and where they are weak, then pick how to play them. Your staff picks a plan every week unless you untick the box.' },
   { screen: 'practice', title: 'Practice', text: 'Pick what the team works on each week, and spend skill points. Leave the staff boxes ticked and your staff handles it.' },
   { screen: 'recruiting', title: 'Recruiting', text: 'Your future. Call, visit and offer high school players. Staff auto-recruits is on, so your staff does it if you would rather not.' },
   { screen: 'playbook', title: 'Playbook and game day', text: 'Choose your schemes and design your own plays. On game day you can switch between Auto play, Key moments (you call the big plays) and Full control, and change the speed, right on the game screen.' },

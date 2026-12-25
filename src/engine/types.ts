@@ -117,6 +117,30 @@ export interface Game {
   log?: PlayLog[];
   /** short headline for the news feed */
   note?: string;
+  /** the game plan you took into it */
+  plan?: GamePlan;
+}
+
+/** The trophy two rivals play for. */
+export interface Rivalry {
+  name: string;
+  /** picture in public/rivalry */
+  art: string;
+  /** school that has it (0 = never won), since which season, and its wins in a row */
+  holder: number; since: number; streak: number;
+  /** series wins: [lower team id, higher team id] */
+  w: [number, number];
+}
+
+/** What a team prepares for one game. */
+export interface GamePlan {
+  attack: 'run' | 'balanced' | 'pass';
+  /** what the defense gets ready for */
+  focus: 'run' | 'balanced' | 'pass' | 'blitz';
+  tempo: 'slow' | 'normal' | 'fast';
+  fourth: 'safe' | 'normal' | 'bold';
+  /** play concepts practiced this week */
+  featured: string[];
 }
 
 export interface TeamRecord { w: number; l: number; cw: number; cl: number; pf: number; pa: number; streak: number }
@@ -363,6 +387,8 @@ export interface League {
   live?: LiveGame;
   /** the high school class being recruited this season */
   recruiting: RecruitingState;
+  /** your weekly game plan; missing or auto = your staff picks it for each opponent */
+  gamePlan?: { auto: boolean; plan: GamePlan };
   practice: { focus: string; auto: boolean; autoSkill: boolean };
   /** assistant and support staff (yours in full, key coordinators for everyone else, plus the hiring market) */
   staff: Staff[];
@@ -390,6 +416,10 @@ export interface League {
   teamSeasons: Record<number, TeamSeasonRow[]>;
   /** head-to-head between two teams, key "lowId-highId" */
   h2h: Record<string, H2H>;
+  /** rivalry trophies, same keys as h2h */
+  rivalries?: Record<string, Rivalry>;
+  /** your own rivalry games, oldest first */
+  rivalryLog?: { season: number; teamId: number; opp: number; won: boolean; score: string; name: string; art: string }[];
   records: { league: RecordBook; teams: Record<number, RecordBook> };
   /** Hall of Fame (whole league) */
   legends: Legend[];
@@ -515,6 +545,8 @@ export interface LiveGame {
   away_box: TeamBox;
   lines: Record<number, number[]>;
   log: PlayLog[];
+  /** each team's game plan, by team id (missing in pro games) */
+  plans?: Record<number, GamePlan>;
 }
 
 /* ---------------- staff, money and the job (milestone 5) ---------------- */

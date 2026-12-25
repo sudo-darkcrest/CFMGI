@@ -1,9 +1,10 @@
+import { trophyGame } from '../../engine/rivalry';
 import { STAT_KEYS } from '../../data/balance';
 import { rankOf, records, recText } from '../../engine/season';
 import { SI } from '../../engine/sim';
 import type { Game, League, Player, PlayLog, TeamBox } from '../../engine/types';
 import { useGame } from '../store';
-import { Logo } from './common';
+import { Logo, rivalryUrl } from './common';
 import { FieldReplay } from './Field';
 import { useState } from 'react';
 
@@ -43,7 +44,7 @@ export function GameLine({ lg, g, teamId }: { lg: League; g: Game; teamId: numbe
           <Logo team={lg.teams[opp - 1]} size={20} /><TeamName lg={lg} id={opp} />
         </button>
       </td>
-      <td className="text-xs text-slate-500">{g.kind === 'confChamp' ? 'Championship' : g.name ? g.name : g.rivalry ? 'Rivalry' : g.conf ? 'Conference' : ''}</td>
+      <td className="text-xs text-slate-500">{g.kind === 'confChamp' ? 'Championship' : g.name ? g.name : g.rivalry ? trophyGame(lg, g)?.name ?? 'Rivalry' : g.conf ? 'Conference' : ''}</td>
       <td className={`text-right font-semibold ${res ? (res.win ? 'text-good' : 'text-bad') : 'text-slate-500'}`}>{res ? res.text : '-'}</td>
     </tr>
   );
@@ -163,6 +164,7 @@ export function WeekReportModal() {
   if (!lg || !report) return null;
   const g = report.userGame;
   const res = g ? resultFor(g, lg.userTeamId) : null;
+  const trophy = g ? trophyGame(lg, g) : undefined;
   const opp = g ? (g.home === lg.userTeamId ? g.away : g.home) : null;
   const rec = records(lg).get(lg.userTeamId)!;
   const rank = rankOf(lg, lg.userTeamId);
@@ -175,13 +177,14 @@ export function WeekReportModal() {
           <div className={`rounded-lg p-4 mb-4 ${res.win ? 'bg-good/15 border border-good/40' : 'bg-bad/15 border border-bad/40'}`}>
             <div className="font-display text-3xl">{res.win ? 'Victory' : 'Defeat'} <span className="text-xl text-slate-300">{res.text.slice(2)}</span></div>
             <div className="text-slate-300 mt-1 flex items-center gap-2">{g.home === lg.userTeamId ? 'vs' : '@'} <Logo team={lg.teams[opp - 1]} size={20} /> <TeamName lg={lg} id={opp} /></div>
+            {trophy && <div className="mt-3 flex items-center gap-3"><img src={rivalryUrl(trophy.art)} alt="" width={72} height={72} className={res.win ? '' : 'grayscale opacity-60'} /><div><div className="font-display text-xl">{trophy.name}</div><div className="text-sm text-slate-300">{res.win ? 'It comes home with you.' : `${lg.teams[opp - 1].school} keeps it until next year.`}</div></div></div>}
             <button className="btn mt-3" onClick={() => { closeReport(); showBox(g.id); }}>Box score</button>
           </div>
         ) : report.week > 0 && !report.sections && <div className="rounded-lg p-4 mb-4 bg-panel2">{report.week <= 13 ? 'Bye week. Your team rested.' : 'Your season is over. Watch the championships.'}</div>}
         {!report.sections && <div className="text-sm mb-3">Record <b>{recText(rec)}</b> ({rec.cw}-{rec.cl} conference){rank ? <> · Ranked <b>No. {rank}</b></> : ' · Unranked'}</div>}
         {report.headlines.length > 0 && (
           <ul className="text-sm space-y-1.5 mb-4 max-h-60 overflow-y-auto">
-            {report.headlines.map((h, i) => <li key={i} className="text-slate-300">• {h}</li>)}
+            {report.headlines.filter(h => !trophy || !h.includes(trophy.name)).map((h, i) => <li key={i} className="text-slate-300">• {h}</li>)}
           </ul>
         )}
         {report.sections?.map(sec => (
