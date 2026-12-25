@@ -8,6 +8,7 @@ import { startSeason } from './season';
 import { generateClass } from './recruiting';
 import { makeRng } from './rng';
 import { seasonStartProgram } from './program';
+import { openPoachTalk } from './staffTalks';
 import { resetNil } from './portal';
 import { setupProgram } from '../gen/league';
 import { initHistory } from './history';
@@ -102,6 +103,15 @@ export function migrate(lg: League): League {
     // the professional league: 40 teams, their coaches and a season in progress
     if (!lg.pro) initPro(lg);
     lg.version = 11;
+  }
+  if (lg.version < 12) {
+    // contract talks with assistants: offers already on the table become talks
+    lg.staffTalks = [];
+    for (const o of lg.staffOffers) {
+      const s = lg.staff.find(x => x.id === o.staffId);
+      if (s && !o.hc) openPoachTalk(lg, s, o.teamId, o.salary);
+    }
+    lg.version = 12;
   }
   // bonus goals (added 2026-12-23): older saves get this season's set right away
   if (!lg.job.bonusGoals && lg.job.goalOptions?.length && lg.phase !== 'offseason') lg.job.bonusGoals = makeBonusGoals(lg, lg.job.expectedWins, lg.job.goalOptions);

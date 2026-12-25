@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { STAFF, STAFF_ORDER, STAFF_ROLES, type StaffRole } from '../../data/balance';
 import { askingSalary, buyPerk, canHire, fire, hire, staffOfTeam, staffPayroll, staffPool, staffXpNext } from '../../engine/staff';
 import { answerStaffOffer } from '../../engine/program';
+import { extendBlocked, staffTalk, startExtension } from '../../engine/staffTalks';
 import { fmtMoney } from '../../engine/team';
 import type { Staff } from '../../engine/types';
 import { Face, Section, Stat, Tip } from '../components/common';
 import { useGame, useLeague } from '../store';
+import { StaffTalkCard } from './StaffTalkCard';
 
 const R_NAMES: Record<string, string> = { call: 'Play calling', dev: 'Development', rec: 'Recruiting', scout: 'Scouting', mot: 'Motivation', loy: 'Loyalty', amb: 'Ambition' };
 const R_SHORT: Record<string, string> = { call: 'CALL', dev: 'DEV', rec: 'REC', scout: 'SCT', mot: 'MOT', loy: 'LOY', amb: 'AMB' };
@@ -52,9 +54,14 @@ export function StaffScreen() {
   const payroll = staffPayroll(lg, me.id), pool = staffPool(lg, me);
   const market = lg.staff.filter(s => s.teamId === null && (role === 'all' || s.role === role))
     .sort((a, b) => STAFF_ORDER.indexOf(a.role) - STAFF_ORDER.indexOf(b.role) || b.level - a.level);
+  const byId = (id: number) => lg.staff.find(x => x.id === id);
+  const talks = lg.staffTalks.flatMap(t => { const s = byId(t.staffId); return s ? [{ t, s }] : []; });
+  const hcOffers = lg.staffOffers.filter(o => o.hc).flatMap(o => { const s = byId(o.staffId); return s ? [{ o, s }] : []; });
+  const nTalks = talks.length + hcOffers.length;
+  const lastYear = mine.filter(s => !extendBlocked(lg, s)).length;
   const tabs = [
     ['mine', 'Your staff'], ['market', `Hiring market (${lg.staff.filter(s => s.teamId === null).length})`],
-    ['offers', `Offers for your staff${lg.staffOffers.length ? ` (${lg.staffOffers.length})` : ''}`], ['tree', `Coaching tree (${lg.job.tree.length})`],
+    ['offers', `Contract talks${nTalks ? ` (${nTalks})` : ''}`], ['tree', `Coaching tree (${lg.job.tree.length})`],
   ] as const;
 
   return (
@@ -73,13 +80,13 @@ export function StaffScreen() {
         <div className="flex-1" />
         <label className="flex items-center gap-2 text-sm cursor-pointer">
           <input type="checkbox" checked={lg.staffAuto} onChange={e => touch(l => { l.staffAuto = e.target.checked; })} />
-          <Tip tip="Your staff spends its own perk points, re-signs people whose contracts run out, matches offers from other schools when you can afford it, and fills empty jobs from the market each offseason.">Auto-manage staff</Tip>
+          <Tip tip="Your staff spends its own perk points, handles contract talks (re-signs people whose contracts run out and answers offers from other schools at a fair price, never past your salary pool), and fills empty jobs from the market each offseason.">Auto-manage staff</Tip>
         </label>
       </div>
 
       {tab === 'mine' && (
         <Section title="Your staff">
-          <p className="text-xs text-slate-400 mb-3">Assistants earn XP from wins and signed recruits. Each level adds a perk point (click a lit perk to spend it) and sharpens their key ratings. An empty job counts as an average coach.</p>
+          <p className="text-xs text-slate-400 mb-3">Assistants earn XP from wins and signed recruits. Each level adds a perk point (click a lit perk to spend it) and sharpens their key ratings. An empty job counts as an average coach.{lastYear > 0 && ` ${lastYear} ${lastYear === 1 ? 'contract is' : 'contracts are'} in the last year: press Talk to sign early. It costs a little less, and other schools leave him alone this offseason.`}</p>
           <div className="overflow-x-auto">
             <table className="grid">
               <thead><tr><th>Job</th><th>Name</th><th className="text-right">Age</th><th>Level</th><th>Key ratings</th><th>Perks</th><th className="text-right">Salary</th><th className="text-right">Yrs</th><th /></tr></thead>
@@ -97,9 +104,11 @@ export function StaffScreen() {
                       <td><Ratings s={s} /></td>
                       <td><Perks s={s} mine /></td>
                       <td className="text-right">{fmtMoney(s.salary)}</td>
-                      <td className="text-right">{s.years}</td>
-                      <td><button className="btn text-xs py-0.5!" title={`Fire him. You pay half of what's left on his contract: ${fmtMoney(Math.round(s.salary * s.years * STAFF.buyout))}.`}
-                        onClick={() => touch(l => { const b = fire(l, s.id); notify(`${s.first} ${s.last} was let go${b ? ` (buyout ${fmtMoney(b)})` : ''}.`); })}>Fire</button></td>
+                      <td className={`text-right ${s.years <= 1 ? 'text-accent font-semibold' : ''}`}>{s.years}</td>
+                      <td><div className="flex flex-col items-start gap-1">{staffTalk(lg, s.id)
+                        ? <button className="btn btn-primary text-xs py-0.5! whitespace-nowrap" onClick={() => setTab('offers')}>Talks</button>
+                        : !extendBlocked(lg, s) && <button className="btn text-xs py-0.5!" title="Talk about a new deal before his contract runs out" onClick={() => { touch(l => notify(startExtension(l, s.id))); setTab('offers'); }}>Talk</button>}<button className="btn text-xs py-0.5!" title={`Fire him. You pay half of what's left on his contract: ${fmtMoney(Math.round(s.salary * s.years * STAFF.buyout))}.`}
+                        onClick={() => touch(l => { const b = fire(l, s.id); notify(`${s.first} ${s.last} was let go${b ? ` (buyout ${fmtMoney(b)})` : ''}.`); })}>Fire</button></div></td>
                     </tr>
                   ));
                   for (let i = people.length; i < STAFF_ROLES[r].count; i++) rows.push(
@@ -151,30 +160,25 @@ export function StaffScreen() {
       )}
 
       {tab === 'offers' && (
-        <Section title="Offers for your staff">
-          <p className="text-xs text-slate-400 mb-3">Other schools try to hire your best assistants in the offseason. Match the offer to keep him (he gets the raise), or let him go. Unanswered offers are accepted at the next offseason step. Nobody turns down a head coaching job.</p>
-          {lg.staffOffers.length ? (
-            <table className="grid">
-              <thead><tr><th>Assistant</th><th>School</th><th>Job</th><th className="text-right">Salary now</th><th className="text-right">Offer</th><th /></tr></thead>
-              <tbody>{lg.staffOffers.map(o => {
-                const s = lg.staff.find(x => x.id === o.staffId);
-                if (!s) return null;
-                return (
-                  <tr key={o.staffId}>
-                    <td className="font-semibold">{s.first} {s.last} <span className="text-xs text-slate-400">({STAFF_ROLES[s.role].name})</span></td>
-                    <td>{lg.teams[o.teamId - 1].school}</td>
-                    <td>{o.hc ? 'Head coach' : STAFF_ROLES[s.role].name}</td>
-                    <td className="text-right">{fmtMoney(s.salary)}</td>
-                    <td className="text-right">{fmtMoney(o.salary)}</td>
-                    <td className="whitespace-nowrap">
-                      {!o.hc && <button className="btn btn-primary text-xs py-0.5! mr-1" onClick={() => touch(l => notify(answerStaffOffer(l, o.staffId, true)))}>Match</button>}
-                      <button className="btn text-xs py-0.5!" onClick={() => touch(l => notify(answerStaffOffer(l, o.staffId, false)))}>{o.hc ? 'Wish him luck' : 'Let him go'}</button>
-                    </td>
-                  </tr>
-                );
-              })}</tbody>
-            </table>
-          ) : <p className="text-sm text-slate-400">No offers right now.</p>}
+        <Section title="Contract talks">
+          <p className="text-xs text-slate-400 mb-3">
+            Talks open when a contract runs out or another school makes an offer. Loyal assistants settle for less, ambitious ones ask for more, and a safe job for you helps. An offer far below what he wants is an insult and costs patience.
+            If you do nothing by the next offseason step, a coach whose contract ran out signs for what he asks (if it fits your salary pool), and a coach with an offer from another school leaves. Nobody turns down a head coaching job.
+          </p>
+          <div className="space-y-3">
+            {hcOffers.map(({ o, s }) => (
+              <div key={o.staffId} className="rounded border border-line p-3 flex flex-wrap items-center gap-3">
+                <Face kind="coach" id={`s${s.id}`} size={40} />
+                <div className="flex-1 min-w-48">
+                  <div className="font-semibold">{s.first} {s.last} <span className="text-xs text-slate-400">({STAFF_ROLES[s.role].name})</span></div>
+                  <div className="text-sm text-slate-300">{lg.teams[o.teamId - 1].school} wants him as head coach for {fmtMoney(o.salary)} a year. He joins your coaching tree.</div>
+                </div>
+                <button className="btn" onClick={() => touch(l => notify(answerStaffOffer(l, o.staffId, false)))}>Wish him luck</button>
+              </div>
+            ))}
+            {talks.map(({ t, s }) => <StaffTalkCard key={s.id} t={t} s={s} />)}
+          </div>
+          {!nTalks && <p className="text-sm text-slate-400">No talks right now. In the last year of a contract you can talk early from the Your staff tab.</p>}
         </Section>
       )}
 
