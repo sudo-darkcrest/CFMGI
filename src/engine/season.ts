@@ -29,7 +29,8 @@ import { checkAbilities } from './abilities';
 import { closePortal, openPortal, resetNil } from './portal';
 import { academyAuto, academyCamp, academyOverflow, academyPractice, academySeasonEnd } from './academy';
 import { archiveSeason, checkAchievements, endCareers, recordGame, seasonRecords } from './history';
-import type { ClassYear, Game, League, Player, PlayLog, Position, TeamRecord } from './types';
+import { planReview } from './gamePlan';
+import type { ClassYear, Game, GamePlan, League, Player, PlayLog, Position, TeamRecord } from './types';
 
 /* ---------------- records and standings ---------------- */
 
@@ -134,12 +135,12 @@ function applyResult(lg: League, g: Game, rng: Rng) {
 }
 
 /** Write a finished game into the league: box scores, season stats and (for the user's games) player lines and the play log. */
-export function recordResult(lg: League, g: Game, r: SimResult & { log?: PlayLog[] }) {
+export function recordResult(lg: League, g: Game, r: SimResult & { log?: PlayLog[]; plans?: Record<number, GamePlan> }) {
   g.played = true;
   g.home_box = r.home; g.away_box = r.away;
   if (r.ot) g.ot = r.ot;
   const userGame = g.home === lg.userTeamId || g.away === lg.userTeamId;
-  if (userGame) { g.lines = []; if (r.log) g.log = r.log; }
+  if (userGame) { g.lines = []; if (r.log) g.log = r.log; if (r.plans?.[lg.userTeamId]) g.plan = r.plans[lg.userTeamId]; }
   for (const [pid, line] of r.lines) {
     const p = lg.players[pid];
     if (!p) continue;
@@ -249,6 +250,8 @@ function advanceCollegeWeek(lg: League): WeekReport {
     const opp = home ? userGame.away : userGame.home;
     const text = `${my > their ? 'Win' : 'Loss'}: ${name(me)} ${my}, ${name(opp)} ${their}${userGame.ot ? ` (${userGame.ot}OT)` : ''}.`;
     lg.news.push({ season: lg.season, week, text, teamIds: [me, opp] });
+    const review = planReview(userGame, me);
+    if (review) headlines.unshift(review);
   }
 
   if (week < SEASON.regularWeeks) {

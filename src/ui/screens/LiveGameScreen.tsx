@@ -91,7 +91,7 @@ function OffensePanel({ lg, live }: { lg: League; live: LiveGame }) {
           return (
             <button key={p.id} title={c.desc} onClick={() => callPlay({ off: p.id })}
               className={`text-left rounded-lg border px-2.5 py-2 hover:border-accent ${p.id === suggestion ? 'border-accent bg-accent/10' : 'border-line bg-panel2'}`}>
-              <div className="text-sm font-semibold">{c.name}</div>
+              <div className="text-sm font-semibold">{c.name}{live.plans?.[live.poss]?.featured.includes(p.concept) && <span className="ml-1.5 text-[10px] uppercase text-accent" title="In your game plan: practiced this week">Featured</span>}</div>
               <div className="text-[11px] text-slate-400">{TYPE_LABEL[c.type]}{c.depth > 0 ? ` · ${c.depth} yds` : ''}</div>
             </button>
           );

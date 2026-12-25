@@ -2,6 +2,8 @@
 
 export const SAVE_VERSION = 12;
 
+import type { GamePlan } from '../engine/types';
+
 /** Rating keys, in the order they are stored in Player.ratings. */
 export const RATING_KEYS = [
   // Physical
@@ -230,6 +232,34 @@ export const PBP = {
   twoPoint: 0.45,
   /** points a team must trail by (or less) before it starts hurrying late */
   hurryInside: 1200,
+};
+
+/* ---------------- weekly game plan ---------------- */
+
+/** A plan that changes nothing. */
+export const PLAN_DEFAULT: GamePlan = { attack: 'balanced', focus: 'balanced', tempo: 'normal', fourth: 'normal', featured: [] };
+
+export const GAME_PLAN = {
+  /** added to the coordinator's chance of a pass */
+  attackPass: { run: -0.12, balanced: 0, pass: 0.1 },
+  /** seconds added to the running clock between snaps */
+  tempoRunoff: { slow: 5, normal: 0, fast: -10 },
+  /** how much more often the defense makes each call */
+  focusCalls: {
+    balanced: {}, run: { runstop: 2.2, cover1: 1.1, cover4: 0.6, cover2: 0.7 }, pass: { cover2: 1.4, cover4: 1.7, runstop: 0.35 },
+    blitz: { firezone: 2.4, cover0: 2.2, cover2: 0.7 },
+  } as Record<GamePlan['focus'], Record<string, number>>,
+  /** bold 4th downs: go for it with this many yards to go or fewer, from this yard line on */
+  boldDist: 3, boldFrom: 45,
+  featuredMax: 3,
+  /** the coordinator calls a featured play this many times as often */
+  featuredWeight: 2.2,
+  /** a featured play's practice edge fades to nothing after this many calls in a game */
+  featuredFresh: 10,
+  /** one step of preparation: yards on a run, completion chance on a pass; a fresh featured play is worth this many steps */
+  runStep: 0.35, compStep: 0.025, featuredSteps: 1,
+  /** how clear a mismatch has to be before a staff leans on it (standard deviations) */
+  staff: { lean: 0.6, focus: 0.45, rateWeight: 4, tempo: 3 },
 };
 
 /* ---------------- Milestone 4: program management ---------------- */

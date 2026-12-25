@@ -5,7 +5,7 @@
 // the user is not controlling. Pure TypeScript (no React) so it can run in a
 // Web Worker.
 
-import { PASS_RATE, PBP, SIM, type RKey, type StatKey } from '../data/balance';
+import { GAME_PLAN, PASS_RATE, PBP, SIM, type RKey, type StatKey } from '../data/balance';
 import {
   CONCEPTS, DEF_CALLS, DEF_STYLE, defCallOf, playOf, targetRole, type DefCall, type OffPlay, type PlayType, type Role,
 } from '../data/playbook';
@@ -18,7 +18,8 @@ import { nearestStandard } from './customDefense';
 import { has } from './abilities';
 import { teamBook } from './customPlays';
 import { depthChart } from './team';
-import type { Game, League, LiveGame, Player, PlayLog, Position, Team, TeamBox } from './types';
+import { BASE_CALLS, basePass, planCalls, planEdge, planFeatures, planFourth, planPass, planRunoff, plansFor } from './gamePlan';
+import type { Game, GamePlan, League, LiveGame, Player, PlayLog, Position, Team, TeamBox } from './types';
 
 /* ---------------- lineups ---------------- */
 
@@ -97,6 +98,9 @@ export const margin = (lg: League, live: LiveGame, team: number) =>
   isHome(lg, live, team) ? live.home_box.pts - live.away_box.pts : live.away_box.pts - live.home_box.pts;
 const tIdx = (lg: League, live: LiveGame, team: number) => (isHome(lg, live, team) ? 0 : 1);
 
+/** stand-in games for pro teams have ids from here up (see proLive.ts) */
+export const PRO_GAME_IDS = 9_000_000;
+
 export function startLive(lg: League, game: Game, seed: number): LiveGame {
   const rng = makeRng(seed);
   const kicker = rng.chance(0.5) ? game.home : game.away;
@@ -112,6 +116,8 @@ export function startLive(lg: League, game: Game, seed: number): LiveGame {
       if (p) (live.lines[p.id] ??= emptyLine())[SI.gp] = 1;
     }
   }
+  // pro games use the pro mode's own game plans
+  if (game.id < PRO_GAME_IDS) live.plans = plansFor(lg, game);
   return live;
 }
 
@@ -172,11 +178,15 @@ function patDecision(live: LiveGame, diff: number): string {
 
 function fourthDown(live: LiveGame, diff: number, fgDist: number, range: number, rng: Rng): 'go' | 'PUNT' | 'FG' {
   const inRange = fgDist <= range;
+  const style = planFourth(live);
   if (live.q >= 5) return inRange && (live.dist > 2 || diff < 0) && diff >= -3 ? 'FG' : 'go';
   const late = live.q === 4 && live.clock < 240;
   if (late && diff < 0) return diff >= -3 && inRange ? 'FG' : 'go';
   if (late && diff === 0) return inRange ? 'FG' : live.yl > 50 ? 'go' : 'PUNT';
   if (live.q === 4 && live.clock < 480 && diff < -8 && live.yl > 30) return 'go';
+  // the game plan: a bold coach goes for it more, a safe one takes the points or punts
+  if (style === 'bold' && live.dist <= GAME_PLAN.boldDist && live.yl >= GAME_PLAN.boldFrom) return 'go';
+  if (style === 'safe') return inRange ? 'FG' : 'PUNT';
   if (live.dist <= 1 && live.yl >= 40 && rng.chance(0.55)) return 'go';
   if (live.dist <= 2 && live.yl >= 58 && live.yl < 70 && rng.chance(0.5)) return 'go';
   if (live.yl >= 97 && rng.chance(0.45)) return 'go';
@@ -188,11 +198,8 @@ function fourthDown(live: LiveGame, diff: number, fgDist: number, range: number,
 const RUN_TYPES: PlayType[] = ['run_in', 'run_out', 'option'];
 
 function aiPlay(side: Side, live: LiveGame, diff: number, rng: Rng, _g: Game): string {
-  let pass = PASS_RATE[side.team.offScheme] ?? 0.5;
   const { down, dist } = live;
-  if (down === 1) pass -= 0.03;
-  if (down === 2 && dist >= 8) pass += 0.12;
-  if (down >= 3) pass += dist >= 7 ? 0.3 : dist <= 2 ? -0.3 : 0.05;
+  let pass = basePass(PASS_RATE[side.team.offScheme] ?? 0.5, down, dist) + planPass(live);
   if (live.q >= 3 && diff < 0) pass += 0.2 * Math.min(1, -diff / 10) * (live.q >= 4 ? 1.5 : 1);
   if (halfEnding(live) && diff <= 0) pass += 0.3;
   if (live.q === 4 && diff > 0) pass -= live.clock < 300 ? 0.35 : 0.2;
@@ -209,13 +216,13 @@ function aiPlay(side: Side, live: LiveGame, diff: number, rng: Rng, _g: Game): s
     : dist <= 2 ? { run_in: 3, option: 1.5, run_out: 1 } : { run_in: 2, run_out: 1.6, option: 1.6 };
   const plays = side.book.filter(p => p.formation !== 'Goal Line' && (w[CONCEPTS[p.concept].type] ?? 0) > 0);
   if (!plays.length) return side.book[0].id;
-  return pickWeighted(rng, plays, plays.map(p => w[CONCEPTS[p.concept].type]!)).id;
+  return pickWeighted(rng, plays, plays.map(p => w[CONCEPTS[p.concept].type]! * (planFeatures(live, p.concept) ? GAME_PLAN.featuredWeight : 1))).id;
 }
 
 /** What the defensive coordinator would call. */
 export function aiDefense(lg: League, live: LiveGame, rng: Rng): string {
   const defTeam = lg.teams[other(gameOf(lg, live), live.poss) - 1];
-  const w: Record<string, number> = { cover3: 3, cover2: 2, cover4: 1.4, cover1: 2, firezone: 1, cover0: 0.4, runstop: 1, prevent: 0 };
+  const w: Record<string, number> = { ...BASE_CALLS };
   const { down, dist } = live;
   if (down >= 3 && dist >= 7) { w.cover2 *= 1.5; w.cover4 *= 1.6; w.firezone *= 1.6; w.cover0 *= 1.4; w.runstop *= 0.2; }
   if (dist <= 2) { w.runstop *= 3; w.cover0 *= 1.5; w.cover4 *= 0.4; w.cover2 *= 0.5; }
@@ -223,6 +230,7 @@ export function aiDefense(lg: League, live: LiveGame, rng: Rng): string {
   const lead = -margin(lg, live, live.poss);
   if (live.q >= 4 && live.clock < 180 && lead >= 4 && live.yl < 70) { w.prevent = lead >= 9 ? 5 : 2; w.cover0 = 0; }
   for (const [k, m] of Object.entries(DEF_STYLE[defTeam.defScheme] ?? {})) w[k] *= m ?? 1;
+  for (const [k, m] of Object.entries(planCalls(live, defTeam.id))) w[k] *= m;
   // your coordinator mixes in the calls you designed, when the situation suits them
   if (defTeam.id === lg.userTeamId) for (const c of DEF_CALLS) if (c.id.startsWith('cdef:')) w[c.id] = (w[nearestStandard(c)] ?? 1) * 0.9;
   const ids = Object.keys(w);
@@ -295,7 +303,8 @@ function resolveRun(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, play
   const boxAdj = (7 - dc.box) * PBP.run.boxEffect * (wide ? 0.5 : 1);
   const blitz = dc.rushers >= 5;
   const optionBonus = c.type === 'option' && dc.coverage === 'man' ? 0.6 : 0;
-  const mean = PBP.run.base + (power - stop - Math.min(2, readers) * 1.2) * PBP.run.perPoint + boxAdj + optionBonus - (blitz ? 0.5 : 0) + homeEdge(lg, live, live.poss) + (o.edge.off - d.edge.def) * PBP.run.perPoint;
+  const plan = planEdge(live, d.team.id, play.concept, true);
+  const mean = plan.run + PBP.run.base + (power - stop - Math.min(2, readers) * 1.2) * PBP.run.perPoint + boxAdj + optionBonus - (blitz ? 0.5 : 0) + homeEdge(lg, live, live.poss) + (o.edge.off - d.edge.def) * PBP.run.perPoint;
   let yards = Math.round(rng.normal(mean, PBP.run.sd + (blitz ? 1.5 : 0) + (wide ? 1 : 0)));
   let why = '';
   const dbSpd = avg(dbs(d).map(p => r(p, 'spd')));
@@ -311,6 +320,8 @@ function resolveRun(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, play
     else if (power - stop > 8 && yards >= 4) why = `Your blockers are pushing them around (run game ${Math.round(power)} vs run defense ${Math.round(stop)}).`;
     else if (stop - power > 8 && yards <= 2) why = `Their front is winning (run defense ${Math.round(stop)} vs run game ${Math.round(power)}).`;
     else if (optionBonus && yards >= 4) why = 'Man coverage turned defenders away from the ball: the option read was easy.';
+    else if (plan.note && yards >= 5) why = plan.note;
+    else if (plan.against && yards <= 2) why = plan.against;
     else if (yards < 0) why = 'Penetration in the backfield blew the play up.';
     else why = yards >= 6 ? 'Good blocking and a clean cut.' : 'The defense swarmed to the ball.';
   }
@@ -387,8 +398,12 @@ function resolvePass(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, pla
   if (t === 'screen') {
     if (dc.rushers >= 5) { adj += 0.1; good ||= 'The screen burned the blitz.'; } else if (dc.id === 'prevent' || dc.box <= 6) { adj -= 0.04; bad ||= 'Plenty of defenders were waiting for the screen.'; }
   }
+  const plan = planEdge(live, d.team.id, play.concept, false);
+  adj += plan.comp;
   if (matchup > 0.06) good ||= `${name(target)} (${target?.ovr}) beat ${name(cover)} (${cover?.ovr}) in coverage.`;
   if (matchup < -0.06) bad ||= `${name(cover)} (${cover?.ovr}) blanketed ${name(target)} (${target?.ovr}).`;
+  if (plan.note) good ||= plan.note;
+  if (plan.against) bad ||= plan.against;
   if (pressured) bad = `Pressure: ${dc.rushers} rushers hurried the throw.`;
   const base = PBP.pass.base[t] ?? 0.6;
   const pComp = clamp(base + (acc - 60) / 160 + (r(target, 'cth') - 60) / 250 + matchup + adj - (pressured ? 0.14 : 0) + homeEdge(lg, live, live.poss) / 20 + (o.edge.off - d.edge.def) / 120 - liveWx(lg, live).acc, 0.08, 0.93);
@@ -467,7 +482,7 @@ class Engine {
       const diff = margin(this.lg, live, off);
       const hurry = (live.q === 4 && diff < 0 && live.clock < PBP.hurryInside) || (live.q === 2 && live.clock < 120);
       const milk = live.q === 4 && diff > 0 && live.clock < 600;
-      let runoff = hurry ? PBP.runoff.hurry : milk ? PBP.runoff.milk : PBP.runoff.normal;
+      let runoff = hurry ? PBP.runoff.hurry : milk ? PBP.runoff.milk : PBP.runoff.normal + planRunoff(live);
       // timeouts: the trailing defense stops the clock late; a hurrying offense saves time too
       const defI = 1 - tIdx(this.lg, live, off), offI = tIdx(this.lg, live, off);
       if (live.q === 4 && live.clock - secs < 180 && diff > 0 && live.timeouts[defI] > 0 && diff <= 16) {
@@ -870,12 +885,12 @@ export function simLive(lg: League, live: LiveGame, untilUser?: string): void {
   if (live.phase !== 'over') live.phase = 'over'; // safety net, never expected
 }
 
-export interface GameResult { home: TeamBox; away: TeamBox; ot: number; lines: Map<number, number[]>; log: PlayLog[] }
+export interface GameResult { home: TeamBox; away: TeamBox; ot: number; lines: Map<number, number[]>; log: PlayLog[]; plans?: Record<number, GamePlan> }
 
 export function liveResult(live: LiveGame): GameResult {
   return {
     home: live.home_box, away: live.away_box, ot: Math.max(0, live.q - 4),
-    lines: new Map(Object.entries(live.lines).map(([k, v]) => [Number(k), v])), log: live.log,
+    lines: new Map(Object.entries(live.lines).map(([k, v]) => [Number(k), v])), log: live.log, plans: live.plans,
   };
 }
 

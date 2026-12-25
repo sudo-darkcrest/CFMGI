@@ -117,6 +117,19 @@ export interface Game {
   log?: PlayLog[];
   /** short headline for the news feed */
   note?: string;
+  /** the game plan you took into it */
+  plan?: GamePlan;
+}
+
+/** What a team prepares for one game. */
+export interface GamePlan {
+  attack: 'run' | 'balanced' | 'pass';
+  /** what the defense gets ready for */
+  focus: 'run' | 'balanced' | 'pass' | 'blitz';
+  tempo: 'slow' | 'normal' | 'fast';
+  fourth: 'safe' | 'normal' | 'bold';
+  /** play concepts practiced this week */
+  featured: string[];
 }
 
 export interface TeamRecord { w: number; l: number; cw: number; cl: number; pf: number; pa: number; streak: number }
@@ -363,6 +376,8 @@ export interface League {
   live?: LiveGame;
   /** the high school class being recruited this season */
   recruiting: RecruitingState;
+  /** your weekly game plan; missing or auto = your staff picks it for each opponent */
+  gamePlan?: { auto: boolean; plan: GamePlan };
   practice: { focus: string; auto: boolean; autoSkill: boolean };
   /** assistant and support staff (yours in full, key coordinators for everyone else, plus the hiring market) */
   staff: Staff[];
@@ -515,6 +530,8 @@ export interface LiveGame {
   away_box: TeamBox;
   lines: Record<number, number[]>;
   log: PlayLog[];
+  /** each team's game plan, by team id (missing in pro games) */
+  plans?: Record<number, GamePlan>;
 }
 
 /* ---------------- staff, money and the job (milestone 5) ---------------- */

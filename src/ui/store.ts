@@ -36,7 +36,7 @@ function endProLive(lg: League): WeekReport | null {
 /** Every school gets its own mascot drawing (uploaded logos are kept). */
 function applyMascotArt(lg: League) { assignUniqueMascots(lg.teams); }
 
-export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal' | 'history' | 'editor' | 'academy' | 'lifestyle' | 'pro' | 'proRoster' | 'proMarket';
+export type Screen = 'title' | 'newgame' | 'dashboard' | 'roster' | 'schedule' | 'standings' | 'rankings' | 'stats' | 'team' | 'league' | 'settings' | 'live' | 'playbook' | 'recruiting' | 'depth' | 'practice' | 'staff' | 'facilities' | 'finances' | 'job' | 'postseason' | 'awards' | 'portal' | 'history' | 'editor' | 'academy' | 'lifestyle' | 'pro' | 'proRoster' | 'proMarket' | 'gameplan';
 
 interface State {
   screen: Screen;

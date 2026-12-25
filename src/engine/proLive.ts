@@ -9,7 +9,7 @@
  * Pure TypeScript (no React).
  */
 import { DEF_SCHEMES, OFF_SCHEMES, PRO, PRO_LIVE, PRO_TEAMS, PRO_TEAM_INFO } from '../data/balance';
-import { liveResult, startLive } from './pbp';
+import { PRO_GAME_IDS, liveResult, startLive } from './pbp';
 import { calcOvr, genPlayer } from './player';
 import { depth, SLOTS as PC_SLOTS } from './proCareer';
 import { proPlayoffs } from './pro';
@@ -112,7 +112,7 @@ function build(lg: League, s: { week: number; round?: string; h: number; a: numb
   const theirs = lg.coaches.find(c => c.pro === oppIdx && c.id !== pc.coachId);
   if (theirs) coaches.push({ ...theirs, teamId: 3 - userId, role: 'HC', isUser: false });
   const game: Game = {
-    id: 9_000_000 + (lg.season % 1000) * 100 + (s.round ? 50 + s.round.length : s.week), season: lg.season, week: Math.min(s.week, PRO.weeks), divisionId: 1,
+    id: PRO_GAME_IDS + (lg.season % 1000) * 100 + (s.round ? 50 + s.round.length : s.week), season: lg.season, week: Math.min(s.week, PRO.weeks), divisionId: 1,
     kind: s.round ? 'playoff' : 'regular', home: 1, away: 2, neutral: s.round === 'Pro Championship', conf: false, rivalry: false, played: false, name: s.round,
   };
   cache = { key, teams, players, game, coaches, userId };

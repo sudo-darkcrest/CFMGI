@@ -23,6 +23,7 @@ import { LiveGameScreen } from './screens/LiveGameScreen';
 import { PlaybookScreen } from './screens/PlaybookScreen';
 import { RecruitingScreen } from './screens/RecruitingScreen';
 import { DepthChartScreen } from './screens/DepthChartScreen';
+import { GamePlanScreen } from './screens/GamePlanScreen';
 import { PracticeScreen } from './screens/PracticeScreen';
 import { StaffScreen } from './screens/StaffScreen';
 import { FacilitiesScreen } from './screens/FacilitiesScreen';
@@ -65,6 +66,7 @@ const NAV: { screen: Screen; label: string; icon: string }[] = [
   { screen: 'pro', label: 'Pro League', icon: 'star' },
   { screen: 'stats', label: 'Stats', icon: 'stats' },
   { screen: 'depth', label: 'Depth Chart', icon: 'depth' },
+  { screen: 'gameplan', label: 'Game Plan', icon: 'play' },
   { screen: 'practice', label: 'Practice', icon: 'practice' },
   { screen: 'recruiting', label: 'Recruiting', icon: 'recruiting' },
   { screen: 'portal', label: 'Transfer Portal', icon: 'portal' },
@@ -246,6 +248,7 @@ export function App() {
           {screen === 'playbook' && <PlaybookScreen />}
           {screen === 'recruiting' && <RecruitingScreen />}
           {screen === 'depth' && <DepthChartScreen />}
+          {screen === 'gameplan' && <GamePlanScreen />}
           {screen === 'practice' && <PracticeScreen />}
           {screen === 'staff' && <StaffScreen />}
           {screen === 'facilities' && <FacilitiesScreen />}
