@@ -183,6 +183,9 @@ function LogRow({ p, lg, onClick, active }: { p: PlayLog; lg: League; onClick: (
   );
 }
 
+/** the play shown on the field: the newest one that isn't a kickoff */
+const onField = (live: LiveGame): PlayLog | null => [...live.log].reverse().find(p => p.call || p.kind !== 'kickoff') ?? live.log[live.log.length - 1] ?? null;
+
 export function LiveGameScreen() {
   const real = useLeague();
   // a pro game runs in its own stand-in league (both teams built for the game engine)
@@ -194,10 +197,13 @@ export function LiveGameScreen() {
   const speed = lg.settings.gameSpeed ?? 1;
   const liveMode = lg.settings.gameMode === 'instant' ? 'quick' : (lg.settings.gameMode ?? 'key');
   const waiting = live ? needsUserCall(lg, live, liveMode) : null;
+  const watched = useRef<PlayLog | null>(null);
   // auto play: when no call is needed from you, the next snap starts once this one has been shown
   useEffect(() => {
     if (!live || live.phase === 'over' || paused || waiting || replayIndex !== null) return;
-    const id = window.setTimeout(() => playOne(), live.log.length ? replayMs(speed) + 700 / speed : 400);
+    // a kickoff that isn't shown on the field needs only a short beat
+    const now = onField(live), wait = !now ? 400 : (now === watched.current ? 900 / speed : replayMs(now, speed) + 700 / speed);
+    const id = window.setTimeout(() => { watched.current = now; playOne(); }, wait);
     return () => window.clearTimeout(id);
   }, [live, live?.log.length, live?.phase, paused, waiting, replayIndex, speed, playOne]);
   const heard = useRef(live?.log.length ?? 0);
@@ -223,7 +229,7 @@ export function LiveGameScreen() {
   }
   const mode = liveMode;
   const who = waiting;
-  const shown = replayIndex !== null ? live.log[replayIndex] : [...live.log].reverse().find(p => p.call || p.kind !== 'kickoff') ?? live.log[live.log.length - 1] ?? null;
+  const shown = replayIndex !== null ? live.log[replayIndex] : onField(live);
   const latest = live.log[live.log.length - 1];
   const recent = live.log.map((p, i) => ({ p, i })).reverse().slice(0, 120);
   return (
