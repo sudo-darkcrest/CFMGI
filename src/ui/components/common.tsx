@@ -125,14 +125,17 @@ export const FACILITY_STAGE_START = [1, 4, 7, 10];
 export const facilityUrl = (key: string, lvl: number) => `${BASE}facilities/${key}-${facilityStage(lvl)}.webp`;
 
 /** Drawn faces: picked from the person's id so they never change, or a face the player chose. */
-export const PLAYER_FACES = 96, COACH_FACES = 64;
+export const PLAYER_FACES = 128, COACH_FACES = 64;
+/** How many player faces there were before League.newFacesFrom: players older than that keep picking from these. */
+const OLD_PLAYER_FACES = 96;
 const faceHash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
-export function faceIndex(kind: 'player' | 'coach', id: number | string, face?: number) {
-  const n = kind === 'player' ? PLAYER_FACES : COACH_FACES;
+export function faceIndex(kind: 'player' | 'coach', id: number | string, face?: number, newFrom = 0) {
+  const n = kind === 'coach' ? COACH_FACES : Number(id) < newFrom ? OLD_PLAYER_FACES : PLAYER_FACES;
   return ((face ?? faceHash(`${kind}${id}`)) % n + n) % n;
 }
-export function Face({ kind, id, face, size = 48, className = '' }: { kind: 'player' | 'coach'; id: number | string; face?: number; size?: number; className?: string }) {
-  const i = faceIndex(kind, id, face);
+/** Pass League.newFacesFrom as newFrom for players. */
+export function Face({ kind, id, face, newFrom, size = 48, className = '' }: { kind: 'player' | 'coach'; id: number | string; face?: number; newFrom?: number; size?: number; className?: string }) {
+  const i = faceIndex(kind, id, face, newFrom);
   return <img src={`${BASE}faces/${kind === 'player' ? 'players' : 'coaches'}/${String(i).padStart(2, '0')}.webp`} width={size} height={size} alt="" loading="lazy"
     className={`shrink-0 rounded-full bg-slate-800 object-cover ${className}`} style={{ width: size, height: size }} />;
 }

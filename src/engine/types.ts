@@ -373,6 +373,8 @@ export interface League {
   players: Record<number, Player>;
   coaches: Coach[];
   nextIds: { player: number; coach: number; game: number; staff: number };
+  /** players with an id below this were in the save before faces 96-127 were drawn, and keep their old face; missing = everyone uses all faces */
+  newFacesFrom?: number;
   created: number;
   /** this season's games, every division */
   games: Game[];

@@ -124,7 +124,7 @@ export function DashboardScreen() {
           <div className="grid sm:grid-cols-2 gap-2">
             {stars.map(p => (
               <button key={p.id} onClick={() => showPlayer(p.id)} className="flex items-center gap-3 bg-panel2 rounded-lg px-3 py-2 text-left hover:ring-1 hover:ring-accent">
-                <Face kind="player" id={p.id} size={36} />
+                <Face kind="player" id={p.id} newFrom={lg.newFacesFrom} size={36} />
                 <div className="w-8 text-center font-display text-lg text-slate-400">{p.pos}</div>
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold truncate">{p.first} {p.last}</div>

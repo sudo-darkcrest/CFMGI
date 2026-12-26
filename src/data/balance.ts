@@ -1,6 +1,6 @@
 // Every balance number lives here so the game can be tuned in one place.
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 import type { GamePlan } from '../engine/types';
 
