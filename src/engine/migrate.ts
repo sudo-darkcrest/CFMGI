@@ -119,6 +119,11 @@ export function migrate(lg: League): League {
     ensureRivalries(lg);
     lg.version = 13;
   }
+  if (lg.version < 14) {
+    // 32 more player faces: everyone already in the save keeps the face he has
+    lg.newFacesFrom = lg.nextIds.player;
+    lg.version = 14;
+  }
   // bonus goals (added 2026-12-23): older saves get this season's set right away
   if (!lg.job.bonusGoals && lg.job.goalOptions?.length && lg.phase !== 'offseason') lg.job.bonusGoals = makeBonusGoals(lg, lg.job.expectedWins, lg.job.goalOptions);
   lg.version = SAVE_VERSION;

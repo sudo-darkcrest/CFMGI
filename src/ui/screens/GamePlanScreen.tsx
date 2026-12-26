@@ -115,7 +115,7 @@ export function GamePlanScreen() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
           {rep.stars.map(p => (
             <button key={p.id} onClick={() => showPlayer(p.id)} className="flex items-center gap-2 bg-panel2 rounded-lg px-3 py-2 text-left hover:ring-1 hover:ring-accent">
-              <Face kind="player" id={p.id} size={32} />
+              <Face kind="player" id={p.id} newFrom={lg.newFacesFrom} size={32} />
               <div className="flex-1 min-w-0"><div className="font-semibold text-sm truncate">{p.first} {p.last}</div><div className="text-xs text-slate-400">{p.pos} · {p.year}</div></div>
               <Ovr v={p.ovr} />
             </button>
