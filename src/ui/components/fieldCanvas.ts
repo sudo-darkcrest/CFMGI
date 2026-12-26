@@ -28,6 +28,12 @@ type Frame = [number, number, number, number, number, number]; // x, y, w, h, fe
 const FRAMES = sheet.frames as unknown as Record<'skill' | 'big', Record<string, Record<string, Frame[]>>>;
 const PX = 46; // sprite pixels per yard
 const SKIN = ['#e3b08a', '#c68a5e', '#8d5a3a', '#5f3b26'].map(rgb);
+/** which skin tone (always 0-3) the player in this spot has: fixed for a team, so it doesn't change between plays */
+export function skinOf(teamId: number, spot: string): number {
+  let h = teamId >>> 0;
+  for (const c of spot) h = (h * 33 + c.charCodeAt(0)) >>> 0;
+  return ((h ^ (h >>> 5)) >>> 0) % SKIN.length; // >>> 0: ^ can give a negative number
+}
 let layers: Uint8ClampedArray | null = null, loading: Promise<void> | null = null;
 
 /** load the picture sheet once */

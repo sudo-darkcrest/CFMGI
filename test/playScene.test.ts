@@ -3,6 +3,7 @@ import { newLeague } from '../src/gen/league';
 import { playByPlayGame } from '../src/engine/pbp';
 import type { PlayLog } from '../src/engine/types';
 import { ballAt, buildScene, holderAt, lookAt, posAt, sceneSeconds } from '../src/ui/components/playScene';
+import { skinOf } from '../src/ui/components/fieldCanvas';
 import sheet from '../src/data/playerSprites.json';
 
 const lg = newLeague({ seed: 7, coach: { first: 'A', last: 'B', age: 40, hometown: 'X', background: 'Play caller' as const }, careerMode: 'coach' as const, start: 'pick' as const });
@@ -61,5 +62,11 @@ describe('live game replay', () => {
       }
       const b = ballAt(s, s.dur); expect(Number.isFinite(b.x + b.y + b.z)).toBe(true);
     }
+  });
+
+  it('gives every player on every team a real skin tone', () => {
+    const spots = new Set(logs.flatMap(p => buildScene(p).actors.map(a => a.id))), seen = new Set<number>();
+    for (let team = 1; team <= 600; team++) for (const s of spots) seen.add(skinOf(team, s));
+    expect([...seen].sort()).toEqual([0, 1, 2, 3]);
   });
 });
