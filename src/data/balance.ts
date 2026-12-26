@@ -174,6 +174,13 @@ export const PASS_RATE: Record<string, number> = {
   'Air Raid': 0.64, 'Spread Option': 0.48, 'Pro Style': 0.52, 'West Coast': 0.56, 'Power Run': 0.4, Pistol: 0.5, Flexbone: 0.28, RPO: 0.5,
 };
 
+/**
+ * Blowouts: once a team leads by more than `from` points it rests starters and plays it safe, and the
+ * trailing team plays loose. Each extra point of lead costs the leader (and gives the trailer) `perPoint`
+ * rating points, up to `max`. From the third quarter on, neither side hurries and the clock keeps running.
+ */
+export const BLOWOUT = { from: 17, perPoint: 0.5, max: 10 };
+
 export const SIM = {
   possessions: 12,          // per team per game, before randomness
   possessionsSd: 1.3,
@@ -183,9 +190,9 @@ export const SIM = {
   fgTryRate: 0.16,
   toRate: 0.1,
   /** how strongly a 10-point rating edge shifts drive outcomes (logit units) */
-  edge: 0.75,
+  edge: 0.65,
   /** random swing per game in rating points: realistic setting uses the low end, arcade the high end */
-  gameNoise: [4, 7] as [number, number],
+  gameNoise: [3, 5.5] as [number, number],
   /** arcade adds this much to the TD rate (more big plays) */
   arcadeTdBoost: 0.06,
 };
@@ -218,8 +225,10 @@ export const PBP = {
   /** college clock stops briefly after a first down */
   firstDownStop: 6,
   /** share of the quick sim's game-to-game swing used by the play-by-play engine (balance pass) */
-  formShare: 1.6,
-  run: { base: 3.4, perPoint: 1 / 7, sd: 3.6, boxEffect: 0.75, breakaway: 0.08, fumble: 0.011, rb2Share: 0.33 },
+  formShare: 1.3,
+  /** how strongly the receiver-against-cover-man matchup moves completions */
+  matchup: 0.6,
+  run: { base: 3.4, perPoint: 0.1, sd: 3.6, boxEffect: 0.75, breakaway: 0.08, fumble: 0.011, rb2Share: 0.33 },
   pass: {
     base: { screen: 0.74, quick: 0.64, short: 0.57, medium: 0.47, deep: 0.32, pa_short: 0.6, pa_deep: 0.35 } as Record<string, number>,
     int: { screen: 0.008, quick: 0.018, short: 0.022, medium: 0.03, deep: 0.045, pa_short: 0.02, pa_deep: 0.04 } as Record<string, number>,

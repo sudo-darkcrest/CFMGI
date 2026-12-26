@@ -5,13 +5,13 @@
 // the user is not controlling. Pure TypeScript (no React) so it can run in a
 // Web Worker.
 
-import { GAME_PLAN, PASS_RATE, PBP, SIM, type RKey, type StatKey } from '../data/balance';
+import { BLOWOUT, GAME_PLAN, PASS_RATE, PBP, SIM, type RKey, type StatKey } from '../data/balance';
 import {
   CONCEPTS, DEF_CALLS, DEF_STYLE, defCallOf, playOf, targetRole, type DefCall, type OffPlay, type PlayType, type Role,
 } from '../data/playbook';
 import { rating } from './player';
 import { clamp, makeRng, type Rng } from './rng';
-import { emptyLine, SI } from './sim';
+import { blowoutEase, emptyLine, SI } from './sim';
 import { staffEdge } from './staff';
 import { weatherFx } from './weather';
 import { nearestStandard } from './customDefense';
@@ -276,7 +276,7 @@ function homeEdge(lg: League, live: LiveGame, team: number) {
   const g = gameOf(lg, live);
   if (!g) return 0;
   const opp = g.home === team ? g.away : g.home;
-  const f = (form(lg, g.id, team) - form(lg, g.id, opp)) / 8;
+  const f = (form(lg, g.id, team) - form(lg, g.id, opp) - blowoutEase(margin(lg, live, team))) / 8;
   if (g.neutral) return f;
   const e = (SIM.homeEdge + (lg.teams[g.home - 1].facilities.stadium - 5) * 0.3) / 8;
   return (g.home === team ? e : -e) + f;
@@ -406,7 +406,7 @@ function resolvePass(lg: League, live: LiveGame, rng: Rng, o: Side, d: Side, pla
   if (plan.against) bad ||= plan.against;
   if (pressured) bad = `Pressure: ${dc.rushers} rushers hurried the throw.`;
   const base = PBP.pass.base[t] ?? 0.6;
-  const pComp = clamp(base + (acc - 60) / 160 + (r(target, 'cth') - 60) / 250 + matchup + adj - (pressured ? 0.14 : 0) + homeEdge(lg, live, live.poss) / 20 + (o.edge.off - d.edge.def) / 120 - liveWx(lg, live).acc, 0.08, 0.93);
+  const pComp = clamp(base + (acc - 60) / 160 + (r(target, 'cth') - 60) / 250 + matchup * PBP.matchup + adj - (pressured ? 0.14 : 0) + homeEdge(lg, live, live.poss) / 20 + (o.edge.off - d.edge.def) / 120 - liveWx(lg, live).acc, 0.08, 0.93);
   const pInt = clamp((PBP.pass.int[t] ?? 0.025) + (pressured ? 0.02 : 0) - ((r(qb, 'iq') + r(qb, 'awr')) / 2 - 60) / 2000
     + ((dc.coverage === 'man' ? r(cover, 'mcv') : r(cover, 'zcv')) - 60) / 2500 + (deepBall && dc.deep >= 2 ? 0.01 : 0)
     + (has(cover, 'ballhawk') || has(d.fs, 'ballhawk') ? 0.012 : 0), 0.003, 0.1);
@@ -480,8 +480,9 @@ class Engine {
     if (clockRuns && live.phase === 'play') {
       const off = live.poss;
       const diff = margin(this.lg, live, off);
-      const hurry = (live.q === 4 && diff < 0 && live.clock < PBP.hurryInside) || (live.q === 2 && live.clock < 120);
-      const milk = live.q === 4 && diff > 0 && live.clock < 600;
+      const decided = live.q >= 3 && Math.abs(diff) > BLOWOUT.from;
+      const hurry = !decided && ((live.q === 4 && diff < 0 && live.clock < PBP.hurryInside) || (live.q === 2 && live.clock < 120));
+      const milk = decided || (live.q === 4 && diff > 0 && live.clock < 600);
       let runoff = hurry ? PBP.runoff.hurry : milk ? PBP.runoff.milk : PBP.runoff.normal + planRunoff(live);
       // timeouts: the trailing defense stops the clock late; a hurrying offense saves time too
       const defI = 1 - tIdx(this.lg, live, off), offI = tIdx(this.lg, live, off);
