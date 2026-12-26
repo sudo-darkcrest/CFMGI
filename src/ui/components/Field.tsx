@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FORMATIONS } from '../../data/playbook';
 import type { League, PlayLog } from '../../engine/types';
-import { drawPlay, loadPlayers, uniformsFor, type Cast, type Paint } from './fieldCanvas';
+import { drawPlay, loadPlayers, skinOf, uniformsFor, type Cast, type Paint } from './fieldCanvas';
 import { buildScene, sceneSeconds } from './playScene';
 
 /** How long a play's replay runs at a given speed (ms). */
@@ -46,7 +46,7 @@ export function FieldReplay({ lg, play, height, speed = 1 }: { lg: League; play:
     const paint: Paint = { offColor: oc[0], defColor: dc[0], offName: offTeam?.abbr ?? '', defName: defTeam?.abbr ?? '' };
     const cast: Cast = {
       off: offHome ? kit.home : kit.away, def: offHome ? kit.away : kit.home,
-      skin: id => { let h = (id[0] === 'd' ? defTeam?.id : offTeam?.id) ?? 1; for (const c of id) h = (h * 33 + c.charCodeAt(0)) >>> 0; return (h ^ (h >>> 5)) % 4; },
+      skin: id => skinOf((scene?.actors.find(a => a.id === id)?.side === 'd' ? defTeam?.id : offTeam?.id) ?? 1, id),
       tag: id => { const pid = scene?.actors.find(a => a.id === id)?.pid, p = pid !== undefined ? lg.players[pid] : undefined; return p ? `#${p.num} ${p.last}` : null; },
     };
     return { paint, cast };
@@ -62,9 +62,11 @@ export function FieldReplay({ lg, play, height, speed = 1 }: { lg: League; play:
       if (!w || !h) return;
       const pw = Math.round(w * r), ph = Math.round(h * r);
       if (el.width !== pw || el.height !== ph) { el.width = pw; el.height = ph; }
-      const c = el.getContext('2d')!;
+      const c = el.getContext('2d');
+      if (!c) return; // phones low on memory can refuse a canvas
       c.setTransform(r, 0, 0, r, 0, 0); c.imageSmoothingQuality = 'high';
-      drawPlay(c, scene, clock.current, w, h, look.paint, look.cast);
+      // a drawing problem must never take the whole game down with it
+      try { drawPlay(c, scene, clock.current, w, h, look.paint, look.cast); } catch (e) { console.error('replay drawing failed', e); }
     };
     const tick = (now: number) => {
       if (!live) return;
